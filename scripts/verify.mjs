@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { compilePolicy, createHistory, patchClauseThreshold } from '../src/engine/policy-compiler.js';
-import { evaluateRequest, replay } from '../src/engine/replay-engine.js';
+import { computeGraphImpact, evaluateRequest, replay } from '../src/engine/replay-engine.js';
 import { createReceipt, verifyReceipt } from '../src/engine/receipt.js';
 import { Q4_FINANCE_LEDGER as LEDGER, SAMPLE_POLICIES, LEDGER_LABEL } from '../src/data/q4-finance-ledger.js';
 import { applySampleGoalLinks } from '../src/data/sample-graph.js';
+import { POLICY_PACKS, applyPackGoalLinks } from '../src/data/policy-packs.js';
 
 const TEAMS = ['Marketing', 'Engineering', 'Support', 'HR', 'Sales', 'Operations'];
 
@@ -116,6 +118,37 @@ check('inline edit then undo restores the text and the results', () => {
   history.undo();
   return changed && history.current.source === main.text && isDeepStrictEqual(run(main, history.current), result);
 });
+
+check('procurement drafts compile, replay and hash byte-identically to the frozen recording', () => {
+  const frozen = JSON.parse(readFileSync(new URL('../test/fixtures/frozen-procurement.json', import.meta.url), 'utf8'));
+  return frozen.cases.every((c) => {
+    const requests = c.goals ? applySampleGoalLinks(LEDGER) : LEDGER;
+    const draft = compilePolicy(c.text, { knownTeams: c.knownTeams });
+    const replayed = replay({ draft, requests, announcementTeam: c.announcementTeam, spaceTeams: frozen.spaceTeams });
+    return JSON.stringify(draft) === c.ast && JSON.stringify(replayed) === c.replay
+      && createReceipt({ ast: draft, requests, result: replayed, timestamp: '2026-12-19T09:00:00.000Z', mode: 'sample' }).contentHash === c.contentHash;
+  });
+});
+
+/* Regression figures of the other sample packs, recorded from a run: [flipped, US dollars, undecided, undecided without goal health]. */
+const PACKS = {
+  'revops-q1': [10, 23490, 4], 'revops-goal': [17, 43630, 3, 11], 'revops-tight': [16, 45900, 3],
+  'ops-travel-q1': [24, 53960, 3], 'ops-goal-travel': [23, 36970, 2, 18], 'ops-strict-caps': [31, 56640, 3],
+  'hr-q1': [13, 42080, 4], 'hr-goal-backed': [17, 42640, 4, 16], 'hr-contractor-tight': [24, 70800, 3],
+};
+for (const pack of POLICY_PACKS.slice(1)) {
+  const knownTeams = [...new Set(pack.requests.flatMap((r) => r.teams ?? []))].sort();
+  const requests = applyPackGoalLinks(pack.requests, pack.id);
+  for (const policy of pack.policies) {
+    const draft = compilePolicy(policy.text, { knownTeams });
+    const input = { draft, requests, announcementTeam: policy.announcementTeam, spaceTeams: pack.spaceTeams.teams };
+    const { summary } = replay(input);
+    const health = computeGraphImpact(input).undecided.withoutHealth;
+    const actual = [summary.flipped, summary.flippedAmount, summary.undecided, ...(health === undefined ? [] : [health])];
+    check(`${pack.shortName} / ${policy.title}: ${summary.flipped} flipped, ${summary.undecided} undecided`,
+      () => !draft.diagnostics.some((d) => d.severity !== 'info') && isDeepStrictEqual(actual, PACKS[policy.id]));
+  }
+}
 
 console.log(failed ? `${failed} check(s) failed` : 'All checks passed');
 process.exitCode = failed ? 1 : 0;

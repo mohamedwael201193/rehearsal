@@ -24,7 +24,7 @@ const PROBES = [
   ['Contractors over $2,000 go to the VP.', [[V, { ...gt(2000), cat: 'contractors' }]]],
   ['Marketing may spend up to $1,500 per purchase on events.', [[A, { ...le(1500), team: 'Marketing', cat: 'events' }]]],
   ['Purchases up to $500 per month are auto-approved.', U],
-  ['Purchases over $500 per person need Finance approval.', U],
+  ['Purchases over $500 per month need Finance approval.', U],
   ['Spend of $500 to $5,000 needs Finance approval.', [[F, { ...ge(500), ...le(5000) }]]],
   ['Purchases greater than $500 need Finance approval.', [[F, gt(500)]]],
   ['Purchases under $500, except software, are auto-approved.', [[A, lt(500), ['software']]]],

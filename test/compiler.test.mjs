@@ -390,7 +390,7 @@ test('non-string input throws TypeError', () => {
 });
 
 test('Unicode is kept with exact spans and not guessed', () => {
-  const ast = compile('• Purchases under €500 are auto-approved.\n• Travel goes to Finance. 🚀 İstanbul rules apply.');
+  const ast = compile('• Purchases under £500 are auto-approved.\n• Travel goes to Finance. 🚀 İstanbul rules apply.');
   assert.deepEqual(ast.clauses.map((c) => c.kind), ['unparsed', 'rule', 'unparsed']);
 });
 

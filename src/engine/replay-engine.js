@@ -4,10 +4,11 @@ const SEVERITY = { AUTO_APPROVED: 0, NEEDS_FINANCE: 1, NEEDS_VP: 2, REFUSED: 3 }
 const OUTCOMES = [...Object.keys(SEVERITY), 'UNDECIDED'];
 const DIRECTIONS = ['TIGHTENED', 'NEWLY_BLOCKED', 'LOOSENED', 'UNCHANGED', 'UNRESOLVED'];
 const FLIPS = new Set(['TIGHTENED', 'NEWLY_BLOCKED', 'LOOSENED']);
-const FACT_ORDER = ['amount', 'currency', 'team_membership', 'goal_link', 'vendor_status', 'category', 'policy_coverage'];
+const FACT_ORDER = ['amount', 'currency', 'percent', 'days', 'attendees', 'team_membership', 'goal_link', 'goal_health', 'vendor_status', 'category', 'policy_coverage'];
 const FACT_WORDS = {
   amount: 'the amount', currency: 'a US dollar amount', team_membership: "the requester's team",
-  goal_link: 'whether it is linked to a goal', vendor_status: 'the vendor status', category: 'the category', policy_coverage: 'a clause that covers it',
+  percent: 'the discount percentage', days: 'the number of days', attendees: 'the number of attendees',
+  goal_link: 'whether it is linked to a goal', goal_health: "the linked goal's health", vendor_status: 'the vendor status', category: 'the category', policy_coverage: 'a clause that covers it',
 };
 
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -26,25 +27,41 @@ function assertRequest(request) {
   }
 }
 
+/* Is `value` outside the bounds? Both are compared at `scale` to avoid floating point noise. */
+function outside(range, value, scale, factor = 1) {
+  const at = Math.round(value * scale);
+  if (range.min != null) {
+    const min = Math.round(range.min * scale) * factor;
+    if (at < min || (at === min && !range.minInclusive)) return true;
+  }
+  if (range.max != null) {
+    const max = Math.round(range.max * scale) * factor;
+    if (at > max || (at === max && !range.maxInclusive)) return true;
+  }
+  return false;
+}
+
+const bounded = (range) => Boolean(range) && (range.min != null || range.max != null);
+
 /* Three-valued AND over one condition set: false wins, then unknown, then true. */
 function testConditions(conditions = {}, request) {
   const facts = [];
   let failed = false;
-  const { amount, teams, vendorStatus, categories, recurring, emergency, goalLinked } = conditions;
-  if (amount && (amount.min != null || amount.max != null)) {
+  const { amount, percent, days, teams, vendorStatus, categories, recurring, emergency, goalLinked, goalHealth } = conditions;
+  if (bounded(amount)) {
     if (!Number.isFinite(request.amount)) facts.push('amount');
-    else if (request.currency !== 'USD') facts.push('currency');
-    else {
-      const value = Math.round(request.amount * 100);
-      if (amount.min != null) {
-        const min = Math.round(amount.min * 100);
-        if (value < min || (value === min && !amount.minInclusive)) failed = true;
-      }
-      if (amount.max != null) {
-        const max = Math.round(amount.max * 100);
-        if (value > max || (value === max && !amount.maxInclusive)) failed = true;
-      }
-    }
+    // No exchange rates: a rule in one currency never reads an amount in another.
+    else if (request.currency !== (amount.currency ?? 'USD')) facts.push('currency');
+    else if (amount.per === 'person') {
+      // amount / attendees against the limit, compared as amount against limit x attendees.
+      if (!Number.isInteger(request.attendees) || request.attendees < 1) facts.push('attendees');
+      else if (outside(amount, request.amount, 100, request.attendees)) failed = true;
+    } else if (outside(amount, request.amount, 100)) failed = true;
+  }
+  for (const [range, fact] of [[percent, 'percent'], [days, 'days']]) {
+    if (!bounded(range)) continue;
+    if (!Number.isFinite(request[fact])) facts.push(fact);
+    else if (outside(range, request[fact], 1e6)) failed = true;
   }
   const oneOf = (allowed, actual, fact) => {
     if (!allowed?.length) return;
@@ -57,6 +74,18 @@ function testConditions(conditions = {}, request) {
   if (goalLinked !== null && goalLinked !== undefined) {
     if (request.goalLinked === null || request.goalLinked === undefined) facts.push('goal_link');
     else if (Boolean(request.goalLinked) !== goalLinked) failed = true;
+  }
+  if (goalHealth?.length) {
+    if (request.goalLinked === null || request.goalLinked === undefined) {
+      if (!facts.includes('goal_link')) facts.push('goal_link');
+    } else if (!request.goalLinked) failed = true;
+    else {
+      const goals = Array.isArray(request.goals) ? request.goals : [];
+      if (!goals.some((goal) => goalHealth.includes(goal?.state))) {
+        if (!goals.length || goals.some((goal) => goal?.state == null)) facts.push('goal_health');
+        else failed = true;
+      }
+    }
   }
   if (recurring === true && request.recurring !== true) failed = true;
   if (emergency === true && request.emergency !== true) failed = true;
@@ -84,6 +113,22 @@ function evaluationOrder(ast) {
   return [...clausePriority(ast), ...ast.clauses.filter((c) => c.kind === 'fallback' && c.enabled !== false)];
 }
 
+/* The named approver, only when nothing still open could send the request to someone else. */
+const approverOf = (hit, unknown) => (hit.approver && unknown
+  .filter((clause) => clause.verdict === hit.verdict)
+  .every((clause) => clause.approver === hit.approver) ? { approver: hit.approver } : {});
+
+/* Names the currency the open clauses are written in. */
+function currencyWords(clauses, request) {
+  const wanted = new Set(clauses
+    .flatMap((clause) => [clause.conditions, ...(clause.exceptions ?? []).map((x) => x.conditions)])
+    .filter((c) => c?.amount)
+    .map((c) => c.amount.currency ?? 'USD')
+    .filter((currency) => currency !== request.currency));
+  return [...wanted].sort().map((c) => (c === 'USD' ? 'a US dollar amount' : c === 'EUR' ? 'a euro amount' : `an amount in ${c}`)).join(' or ')
+    || FACT_WORDS.currency;
+}
+
 function evaluateOrdered(order, request) {
   const unknown = [];
   const facts = new Set();
@@ -98,7 +143,7 @@ function evaluateOrdered(order, request) {
   }
   if (hit && unknown.every((clause) => clause.verdict === hit.verdict)) {
     return {
-      verdict: hit.verdict, matchedClauseId: hit.id, missingFacts: [],
+      verdict: hit.verdict, matchedClauseId: hit.id, missingFacts: [], ...approverOf(hit, unknown),
       explanation: `Clause ${hit.id} gives ${hit.verdict}: "${hit.rawText}"`,
     };
   }
@@ -108,7 +153,7 @@ function evaluateOrdered(order, request) {
     verdict: 'UNDECIDED',
     matchedClauseId: unknown[0]?.id ?? null,
     missingFacts,
-    explanation: `Undecided. Missing: ${missingFacts.map((fact) => FACT_WORDS[fact]).join(', ')}.`,
+    explanation: `Undecided. Missing: ${missingFacts.map((fact) => (fact === 'currency' ? currencyWords(unknown, request) : FACT_WORDS[fact])).join(', ')}.`,
   };
 }
 
@@ -129,6 +174,7 @@ export function gateOutcome(ast, request, blocking) {
       if (blocking.has(clause.verdict) && unknownBefore.every((c) => blocking.has(c.verdict))) {
         return {
           verdict: clause.verdict, matchedClauseId: clause.id, missingFacts: outcome.missingFacts, certain: true,
+          ...approverOf(clause, unknownBefore),
           explanation: `Clause ${clause.id} gives ${clause.verdict}: "${clause.rawText}"`,
         };
       }
@@ -244,6 +290,8 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
   const flippedRequests = [];
   const reviewHours = [];
   const finance = { before: 0, after: 0 };
+  // Money in other currencies is counted apart and never added to the dollar totals.
+  const others = new Map();
   let flippedCents = 0;
   let undecidedCents = 0;
 
@@ -268,6 +316,15 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
       if (undecided) row.undecided += 1;
       else row.decided += 1;
       if (flipped) { row.flipped += 1; row.flippedCents += value; }
+    }
+
+    if (Number.isFinite(request.amount) && request.currency && request.currency !== 'USD') {
+      if (!others.has(request.currency)) others.set(request.currency, { requests: 0, flipped: 0, flippedCents: 0, undecided: 0, undecidedCents: 0 });
+      const other = others.get(request.currency);
+      const minor = Math.round(request.amount * 100);
+      other.requests += 1;
+      if (flipped) { other.flipped += 1; other.flippedCents += minor; }
+      if (undecided) { other.undecided += 1; other.undecidedCents += minor; }
     }
 
     const name = countingTeam(request, clauseById.get(outcome.matchedClauseId));
@@ -302,6 +359,7 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
       resolutionProvenance: knownTeams(request.teams) ? request.teamProvenance ?? 'UNKNOWN' : 'UNKNOWN',
       explanation: outcome.explanation,
       amount: request.amount ?? null,
+      ...(outcome.approver && { approver: outcome.approver }),
     };
   });
 
@@ -325,6 +383,12 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
       byDirection: Object.fromEntries(DIRECTIONS.map((name) => [
         name, { count: byDirection[name].count, amount: byDirection[name].cents / 100 },
       ])),
+      ...(others.size && {
+        otherCurrencies: Object.fromEntries([...others].sort(([a], [b]) => compare(a, b)).map(([code, o]) => [code, {
+          requests: o.requests, flipped: o.flipped, flippedAmount: o.flippedCents / 100,
+          undecided: o.undecided, undecidedAmount: o.undecidedCents / 100,
+        }])),
+      }),
     },
     teams: [...teams.values()]
       .sort((a, b) => (a.team === 'Unknown') - (b.team === 'Unknown') || compare(a.team, b.team))
@@ -342,6 +406,9 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
     audienceGap: findAudienceGap(flippedRequests, sorted, announcementTeam, peopleTeams, spaceTeams),
   };
 }
+
+export const usesGoalHealth = (ast) => Boolean(ast?.clauses?.some((c) => c.enabled !== false
+  && [c.conditions, ...(c.exceptions ?? []).map((x) => x.conditions)].some((set) => set?.goalHealth?.length)));
 
 /* Measures exactly how many decisions each Teamwork Graph edge settles by replaying without that edge. */
 export function computeGraphImpact({ draft, requests, baseline = null, announcementTeam = null, peopleTeams = null, spaceTeams = null } = {}) {
@@ -375,6 +442,19 @@ export function computeGraphImpact({ draft, requests, baseline = null, announcem
     spaceTeams,
   });
   const missedTeams = full.audienceGap?.missedTeams ?? [];
+  // Only for drafts that read goal health: the same links, with every goal's state unread.
+  let health = null;
+  if (usesGoalHealth(draft)) {
+    const without = replay({
+      draft,
+      requests: requests.map((r) => ({ ...r, goals: (r.goals ?? []).map((g) => ({ ...g, state: null })) })),
+      baseline,
+      announcementTeam,
+      peopleTeams,
+      spaceTeams,
+    }).summary.undecided;
+    health = { answersDecided: Math.max(0, without - full.summary.undecided), undecidedWithout: without };
+  }
   return {
     // Ablation ladder from the same engine: full graph, teams edge removed, goals edge removed, both removed.
     undecided: {
@@ -382,7 +462,9 @@ export function computeGraphImpact({ draft, requests, baseline = null, announcem
       withoutTeams: withoutTeams.summary.undecided,
       withoutGoals: withoutGoals.summary.undecided,
       withoutGraph: withoutBoth.summary.undecided,
+      ...(health && { withoutHealth: health.undecidedWithout }),
     },
+    ...(health && { health }),
     teams: {
       answersDecided: teamsDecided,
       undecidedWithout: withoutTeams.summary.undecided,

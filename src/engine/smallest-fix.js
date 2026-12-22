@@ -3,6 +3,7 @@
 // and ranks them by goal progress, fewest other answers moved, and smallest dollar change.
 import { patchClauseThreshold, patchClauseTeam, toggleClause } from './policy-compiler.js';
 import { replay } from './replay-engine.js';
+import { THRESHOLD_UNITS, formatThreshold } from './units.js';
 
 export const FIX_GOALS = {
   fewer_undecided: { id: 'fewer_undecided', label: 'Fewer undecided' },
@@ -18,7 +19,16 @@ export function clauseRef(clause) {
   return `${n ? `Clause ${n}` : 'Clause'}${short ? ` (${short})` : ''}`;
 }
 
-const formatMoney = (n) => `$${Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+/* The values past requests actually have for one kind of threshold, in the same currency and basis. */
+function observedValues(requests, unit, { currency = 'USD', per = null } = {}) {
+  const values = requests.map((r) => {
+    if (unit !== 'amount') return r[unit];
+    if ((r.currency ?? 'USD') !== currency) return null;
+    if (per !== 'person') return r.amount;
+    return Number.isInteger(r.attendees) && r.attendees >= 1 ? r.amount / r.attendees : null;
+  });
+  return [...new Set(values.filter((v) => Number.isFinite(v) && v > 0))].sort((a, b) => a - b);
+}
 
 function metricFor(result, goal) {
   if (goal === 'fewer_undecided') return result.summary.undecided;
@@ -74,26 +84,22 @@ export function suggestFixes({
     };
   }
 
-  const realAmounts = [...new Set(
-    requests
-      .map((r) => r.amount)
-      .filter((a) => Number.isFinite(a) && a > 0)
-  )].sort((a, b) => a - b);
-
   const candidates = [];
   const seenKeys = new Set();
 
   for (const clause of ast.clauses) {
     if (clause.enabled === false || clause.kind === 'unparsed') continue;
 
-    // 1. Threshold edits: try nearby real request amounts (+/- 1 and exact boundary amounts)
-    const amountTokens = (clause.tokens ?? []).filter((t) => t.type === 'amount' && t.scope !== 'exception');
-    for (const tok of amountTokens) {
+    // 1. Threshold edits: try nearby real request values (+/- 1 and exact boundary values)
+    const thresholdTokens = (clause.tokens ?? []).filter((t) => THRESHOLD_UNITS.includes(t.type) && t.scope !== 'exception');
+    for (const tok of thresholdTokens) {
+      const unit = tok.type;
+      const money = { currency: tok.currency ?? 'USD', per: tok.per ?? null };
       const current = tok.value;
       const nearby = new Set();
-      // Whole-dollar thresholds only: a suggested "$1,000.50" reads like a mistake to a finance owner.
-      for (const amt of realAmounts) {
-        for (const whole of new Set([Math.floor(amt), Math.ceil(amt)])) {
+      // Whole-number thresholds only: a suggested "$1,000.50" reads like a mistake to a finance owner.
+      for (const value of observedValues(requests, unit, money)) {
+        for (const whole of new Set([Math.floor(value), Math.ceil(value)])) {
           if (whole > 0 && whole !== current) nearby.add(whole);
           if (whole > 1 && whole - 1 !== current) nearby.add(whole - 1);
           if (whole + 1 !== current) nearby.add(whole + 1);
@@ -101,21 +107,24 @@ export function suggestFixes({
       }
       const sortedNearby = [...nearby]
         .sort((a, b) => Math.abs(a - current) - Math.abs(b - current))
-        .filter((v) => Number.isInteger(v))
+        .filter((v) => Number.isInteger(v) && (unit !== 'percent' || v <= 100))
         .slice(0, 14);
 
       for (const nextVal of sortedNearby) {
-        const key = `patch:${clause.id}:${tok.field}:${nextVal}`;
+        const key = unit === 'amount' ? `patch:${clause.id}:${tok.field}:${nextVal}` : `patch:${clause.id}:${unit}:${tok.field}:${nextVal}`;
         if (seenKeys.has(key)) continue;
         seenKeys.add(key);
         try {
-          const nextAst = patchClauseThreshold(ast, clause.id, tok.field, nextVal);
+          const nextAst = patchClauseThreshold(ast, clause.id, tok.field, nextVal, unit);
           candidates.push({
             id: key,
             kind: 'threshold',
+            unit,
             clauseId: clause.id,
-            label: `Change ${formatMoney(current)} to ${formatMoney(nextVal)} in ${clauseRef(clause)}`,
-            dollarsMoved: Math.abs(nextVal - current),
+            label: `Change ${formatThreshold(current, unit, money)} to ${formatThreshold(nextVal, unit, money)} in ${clauseRef(clause)}`,
+            thresholdMoved: Math.abs(nextVal - current),
+            // Only a US dollar threshold moves dollars.
+            dollarsMoved: unit === 'amount' && money.currency === 'USD' ? Math.abs(nextVal - current) : 0,
             nextAst,
             nextText: nextAst.source,
             disabledClauseIds: nextAst.clauses.filter((c) => !c.enabled).map((c) => c.id),
@@ -186,6 +195,7 @@ export function suggestFixes({
       goalDelta,
       otherAnswersMoved,
       dollarsMoved: Math.round(cand.dollarsMoved * 100) / 100,
+      ...(cand.unit && { unit: cand.unit, thresholdMoved: Math.round(cand.thresholdMoved * 100) / 100 }),
       summary: nextResult.summary,
       finance: nextResult.finance,
       nextText: cand.nextText,
@@ -198,6 +208,7 @@ export function suggestFixes({
     b.goalDelta - a.goalDelta
     || a.otherAnswersMoved - b.otherAnswersMoved
     || a.dollarsMoved - b.dollarsMoved
+    || (a.thresholdMoved ?? 0) - (b.thresholdMoved ?? 0)
     || (a.id < b.id ? -1 : 1)
   );
 

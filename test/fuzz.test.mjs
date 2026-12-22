@@ -7,7 +7,7 @@ import { createReceipt, verifyReceipt } from '../src/engine/receipt.js';
 import { createPolicyValidator, BLOCKING_VERDICTS, BYPASS_LABELS } from '../src/forge/validator.js';
 
 export const FUZZ_SEED = 20261222;
-export const FUZZ_TOTAL_CASES = 10_500;
+export const FUZZ_TOTAL_CASES = 15_500;
 
 const VALID_VERDICTS = new Set(['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED', 'UNDECIDED']);
 const TEAMS = ['Marketing', 'Engineering', 'Support', 'Finance', 'HR', 'Sales', 'Operations', 'Customer Success', 'IT', 'People'];
@@ -237,4 +237,148 @@ test('fuzz 4/4 (2,500 cases): workflow validator 100% consistency with replay en
   }
   assert.ok(undecidedSeen > 0, 'fuzz must reach UNDECIDED verdicts');
   assert.ok(certainUndecidedBlocks > 0, 'fuzz must reach UNDECIDED cases the gate can still block');
+});
+
+/* ---- New units, checked against an oracle that never reads the compiled AST. ----
+   One case = one random policy evaluated on one random request: 5,000 cases. */
+
+const APPROVE = [
+  { words: 'are auto-approved', verdict: 'AUTO_APPROVED' },
+  { words: 'are refused', verdict: 'REFUSED' },
+  { words: 'need VP approval', verdict: 'NEEDS_VP' },
+  { words: 'need Finance approval', verdict: 'NEEDS_FINANCE' },
+  { words: 'need CFO approval', verdict: 'NEEDS_VP', approver: 'CFO' },
+  { words: 'need VP Sales approval', verdict: 'NEEDS_VP', approver: 'VP Sales' },
+  { words: 'need Manager approval', verdict: 'NEEDS_FINANCE', approver: 'Manager' },
+  { words: 'need Ops Lead approval', verdict: 'NEEDS_FINANCE', approver: 'Ops Lead' },
+];
+const OPS = { over: (v, t) => v > t, under: (v, t) => v < t, 'up to': (v, t) => v <= t, 'at least': (v, t) => v >= t };
+const HEALTH = { 'on-track': 'ON_TRACK', 'at-risk': 'AT_RISK', 'off-track': 'OFF_TRACK' };
+const LIMITS = { percent: [5, 10, 15, 20], days: [3, 5, 10, 15], amount: [100, 150, 500, 5000] };
+
+function randomRule(rng) {
+  const noun = pick(rng, ['Discounts', 'Leave', 'Offsites', 'Purchases']);
+  const measures = [];
+  const kind = pick(rng, noun === 'Discounts' ? ['percent', 'percent', 'amount', 'both']
+    : noun === 'Purchases' ? ['amount', 'none'] : ['days', 'days', 'amount']);
+  const add = (unit) => {
+    const m = { unit, op: pick(rng, Object.keys(OPS)), limit: pick(rng, LIMITS[unit]) };
+    if (unit === 'amount') {
+      m.currency = rng() < 0.3 ? 'EUR' : 'USD';
+      m.per = rng() < 0.3;
+    }
+    measures.push(m);
+  };
+  if (kind === 'both') { add('percent'); add('amount'); } else if (kind !== 'none') add(kind);
+  const team = rng() < 0.25 ? pick(rng, ['Sales', 'Operations']) : null;
+  const health = rng() < 0.3 ? pick(rng, Object.keys(HEALTH)) : null;
+  return { noun, team, health, measures, ...pick(rng, APPROVE) };
+}
+
+function sentence(rule) {
+  const bounds = rule.measures.map((m) => {
+    if (m.unit === 'percent') return `${m.op} ${m.limit}%`;
+    if (m.unit === 'days') return `${m.op} ${m.limit} days`;
+    return `${m.op} ${m.currency === 'EUR' ? '€' : '$'}${m.limit.toLocaleString('en-US')}${m.per ? ' per person' : ''}`;
+  }).join(' and ');
+  const goal = rule.health ? ` linked to an ${rule.health} goal` : '';
+  const subject = rule.team ? `${rule.team} ${rule.noun.toLowerCase()}` : rule.noun;
+  return `${subject}${bounds ? ` ${bounds}` : ''}${goal} ${rule.words}.`;
+}
+
+const CATEGORY_OF = { Discounts: 'discounts', Leave: 'leave', Offsites: 'offsites', Purchases: null };
+
+/* true, false, or the list of facts that are missing. */
+function oracleRule(rule, request) {
+  const missing = [];
+  let no = false;
+  for (const m of rule.measures) {
+    if (m.unit !== 'amount') {
+      if (request[m.unit] === null) missing.push(m.unit);
+      else if (!OPS[m.op](request[m.unit], m.limit)) no = true;
+    } else if (request.amount === null) missing.push('amount');
+    else if (request.currency !== m.currency) missing.push('currency');
+    else if (m.per && !request.attendees) missing.push('attendees');
+    else if (!OPS[m.op](request.amount, m.per ? m.limit * request.attendees : m.limit)) no = true;
+  }
+  if (CATEGORY_OF[rule.noun]) {
+    if (request.category === null) missing.push('category');
+    else if (request.category !== CATEGORY_OF[rule.noun]) no = true;
+  }
+  if (rule.team) {
+    if (request.teams === null) missing.push('team_membership');
+    else if (!request.teams.includes(rule.team)) no = true;
+  }
+  if (rule.health) {
+    if (request.goalLinked === null) missing.push('goal_link');
+    else if (!request.goalLinked) no = true;
+    else if (!request.goals.some((g) => g.state === HEALTH[rule.health])) {
+      if (request.goals.some((g) => g.state === null)) missing.push('goal_health');
+      else no = true;
+    }
+  }
+  if (no) return false;
+  return missing.length ? missing : true;
+}
+
+function oracle(rules, request) {
+  const weight = (r) => [r.team, CATEGORY_OF[r.noun], r.health, r.health].filter(Boolean).length;
+  const order = rules.map((rule, index) => ({ rule, index })).sort((a, b) =>
+    (b.rule.verdict === 'REFUSED') - (a.rule.verdict === 'REFUSED')
+    || (a.rule.verdict === 'REFUSED' ? 0 : weight(b.rule) - weight(a.rule))
+    || a.index - b.index);
+  const open = [];
+  const missing = new Set();
+  let hit = null;
+  for (const { rule } of order) {
+    const state = oracleRule(rule, request);
+    if (state === true) { hit = rule; break; }
+    if (state !== false) { open.push(rule); state.forEach((fact) => missing.add(fact)); }
+  }
+  const answer = hit ?? { verdict: 'NEEDS_FINANCE' };
+  if (open.some((rule) => rule.verdict !== answer.verdict)) return { verdict: 'UNDECIDED', missing: [...missing].sort() };
+  const agreed = answer.approver && open.every((rule) => rule.approver === answer.approver);
+  return { verdict: answer.verdict, approver: agreed ? answer.approver : undefined, missing: [] };
+}
+
+function unitRequest(rng, i) {
+  const maybe = (value) => (rng() < 0.12 ? null : value);
+  const around = (unit) => pick(rng, LIMITS[unit]) + pick(rng, [-1, 0, 0, 1, 0.5]);
+  const attendees = rng() < 0.15 ? null : pick(rng, [1, 2, 5, 10]);
+  const goalLinked = maybe(rng() < 0.7);
+  return {
+    id: `U-${i}`,
+    amount: maybe(rng() < 0.5 ? around('amount') : around('amount') * (attendees ?? 1)),
+    currency: rng() < 0.25 ? 'EUR' : 'USD',
+    percent: maybe(around('percent')),
+    days: maybe(around('days')),
+    attendees,
+    category: maybe(pick(rng, ['discounts', 'leave', 'offsites', 'travel'])),
+    teams: maybe([pick(rng, ['Sales', 'Operations', 'HR'])]),
+    goalLinked,
+    goals: goalLinked ? [{ id: 'g', state: pick(rng, ['ON_TRACK', 'AT_RISK', 'OFF_TRACK', null]) }] : [],
+  };
+}
+
+test('fuzz 5/5 (5,000 cases): percent, days, euros, per person and goal health match an independent oracle', () => {
+  const rng = mulberry32(FUZZ_SEED + 4);
+  const seen = new Set();
+  for (let i = 0; i < 5000; i++) {
+    const rules = Array.from({ length: randInt(rng, 1, 4) }, () => randomRule(rng));
+    const text = [...rules.map(sentence), 'Everything else goes to Finance.'].join('\n');
+    const ast = compilePolicy(text, { knownTeams: TEAMS });
+    assert.equal(ast.clauses.filter((c) => c.kind === 'unparsed').length, 0, text);
+    const request = unitRequest(rng, i);
+    const actual = evaluateRequest(ast, request);
+    const expected = oracle(rules, request);
+    const context = `${text}\n${JSON.stringify(request)}`;
+    assert.equal(actual.verdict, expected.verdict, context);
+    assert.equal(actual.approver, expected.approver, context);
+    assert.deepEqual([...actual.missingFacts].sort(), expected.missing, context);
+    seen.add(expected.verdict);
+    expected.missing.forEach((fact) => seen.add(fact));
+  }
+  for (const value of ['UNDECIDED', 'AUTO_APPROVED', 'NEEDS_VP', 'percent', 'days', 'currency', 'attendees', 'goal_health', 'goal_link']) {
+    assert.ok(seen.has(value), `the fuzz must reach ${value}`);
+  }
 });

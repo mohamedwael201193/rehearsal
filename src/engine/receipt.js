@@ -1,5 +1,5 @@
 import { sha256Hex } from './sha256.js';
-import { replay } from './replay-engine.js';
+import { replay, usesGoalHealth } from './replay-engine.js';
 
 const SCHEMA = 'rehearsal-receipt/1';
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -48,6 +48,10 @@ function ruleUsesGoals(ast) {
 
 function twgSnapshotHashOf(requests, ast = null) {
   const includeGoals = ruleUsesGoals(ast);
+  // Goal health is part of the snapshot only when a rule reads it.
+  const goalKey = usesGoalHealth(ast)
+    ? (g) => `${g.id || g.key || g.name}:${g.state ?? 'UNREAD'}`
+    : (g) => g.id || g.key || g.name;
   const entries = new Set(requests.map((request) => canonicalJson(includeGoals
     ? {
         accountId: request.requester?.accountId ?? null,
@@ -55,7 +59,7 @@ function twgSnapshotHashOf(requests, ast = null) {
         provenance: request.teamProvenance ?? 'UNKNOWN',
         requestId: request.id ?? null,
         goalLinked: request.goalLinked ?? null,
-        goals: Array.isArray(request.goals) ? request.goals.map((g) => g.id || g.key || g.name).sort(compare) : [],
+        goals: Array.isArray(request.goals) ? request.goals.map(goalKey).sort(compare) : [],
       }
     : {
         accountId: request.requester?.accountId ?? null,
