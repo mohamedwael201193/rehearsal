@@ -6,8 +6,10 @@ import { applyPackGoalLinks, getPolicyPack, DEFAULT_PACK_ID } from '../../src/da
 import { createReceipt, canonicalJson, sha256 } from '../../src/engine/receipt.js';
 import { Q4_FINANCE_LEDGER, SAMPLE_POLICIES, LEDGER_LABEL } from '../../src/data/q4-finance-ledger.js';
 
+import { weeklyDigestFrom } from './workspace/cw33.js';
+
 export const HANDLERS = ['getWorkspaceContext', 'compilePolicy', 'runRehearsal', 'suggestFixes',
-  'getIssueCheck', 'getWeeklyDrift', 'getWorkflowGate', 'listProjects', 'seedSampleJiraRequests', 'saveTeamOverride',
+  'getIssueCheck', 'getWeeklyDrift', 'getWeeklyDigest', 'getNewlyUnlinkedGoals', 'getWorkflowGate', 'listProjects', 'seedSampleJiraRequests', 'saveTeamOverride',
   'listSpaces', 'publishToConfluence', 'getReceiptHistory'];
 
 const ok = (data) => ({ ok: true, data });
@@ -126,6 +128,12 @@ export function createDemoBridge() {
         records,
       });
     },
+    getWeeklyDigest: (input) => {
+      const pack = getPolicyPack(input.packId ?? DEFAULT_PACK_ID);
+      const run = rehearse({ packId: pack.id, text: input.text || pack.policies[0].text });
+      return ok({ ...weeklyDigestFrom(run), sample: true });
+    },
+    getNewlyUnlinkedGoals: () => ok({ checked: false, unlinked: [] }),
     listProjects: () => ok({ projects: [] }),
     seedSampleJiraRequests: unavailable,
     saveTeamOverride: ({ accountId, teams }) => {

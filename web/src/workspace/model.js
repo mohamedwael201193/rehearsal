@@ -1,4 +1,5 @@
 // Pure helpers for the workspace. No React, no DOM.
+import { approverOf } from './cw33.js';
 import { replay } from '../../../src/engine/replay-engine.js';
 import { formatMoney, formatThreshold, THRESHOLD_UNITS } from '../../../src/engine/units.js';
 export const money = (n) => (Number.isFinite(n)
@@ -17,6 +18,7 @@ export const FACT_WORDS = {
   percent: 'the discount percentage', days: 'the number of days', attendees: 'the number of attendees',
   goal_link: 'whether it is linked to a goal', goal_health: "the linked goal's health",
   vendor_status: 'the vendor status', category: 'the category', policy_coverage: 'a rule that covers it',
+  created_at: 'the request date', vendor: 'the vendor name', period_spend: 'the running total for the period',
   hours: 'the number of hours', cadence: 'how often it is paid',
 };
 
@@ -73,7 +75,7 @@ export const answerWords = (verdict, approver, first) => approver ?? verdictWord
 
 export function changeWords(trace, first) {
   const before = verdictWords(trace.previousOutcome, first) ?? 'No record';
-  const after = answerWords(trace.rehearsedOutcome, trace.approver, first);
+  const after = answerWords(trace.rehearsedOutcome, approverOf(trace), first);
   return trace.previousOutcome === trace.rehearsedOutcome ? `Still ${after}` : `${before} to ${after}`;
 }
 
@@ -94,6 +96,7 @@ export function clauseParts(clause) {
   clause.tokens.forEach((token, index) => {
     let editable = false;
     if (THRESHOLD_UNITS.includes(token.type)) editable = !token.scope;
+    if (token.type === 'cap') editable = true;
     if (token.type === 'team') {
       editable = !seenTeams.has(token.value);
       seenTeams.add(token.value);

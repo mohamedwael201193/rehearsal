@@ -33,6 +33,8 @@ export function useRehearsal(bridge) {
   const [disabledEdges, setDisabledEdges] = useState({ teams: false, goals: false, space: false });
   const [useSampleGraph, setUseSampleGraph] = useState(false);
   const [weeklyDrift, setWeeklyDrift] = useState(null);
+  const [weeklyDigest, setWeeklyDigest] = useState(null);
+  const [unlinked, setUnlinked] = useState(null);
   const [workflowGate, setWorkflowGate] = useState(null);
   // Set when the first Jira load found 0 matching issues and the 48-request sample is shown instead.
   const [jiraFallback, setJiraFallback] = useState(null);
@@ -63,7 +65,9 @@ export function useRehearsal(bridge) {
     setDisabledEdges((prev) => ({ ...prev, [edge]: !prev[edge] }));
   }, []);
 
-  const policies = packId === DEFAULT_PACK_ID && context?.samplePolicies?.length ? context.samplePolicies : activePack.policies;
+  // The server list may predate a pack draft, so any missing one is added.
+  const policies = packId === DEFAULT_PACK_ID && context?.samplePolicies?.length
+    ? [...context.samplePolicies, ...activePack.policies.filter((p) => !context.samplePolicies.some((s) => s.id === p.id))] : activePack.policies;
   const knownTeams = useMemo(
     () => teamNames(data.knownTeams?.length ? data.knownTeams : FALLBACK_TEAMS, overrides),
     [data.knownTeams, overrides],
@@ -216,6 +220,9 @@ export function useRehearsal(bridge) {
         await loadInitial();
         const driftRes = await bridge.getWeeklyDrift?.({});
         if (live && driftRes?.ok) setWeeklyDrift(driftRes.data);
+        bridge.getNewlyUnlinkedGoals?.({}).then((res) => { if (live && res?.ok) setUnlinked(res.data); });
+        const digestRes = await bridge.getWeeklyDigest?.({});
+        if (live && digestRes?.ok) setWeeklyDigest(digestRes.data);
         const gateRes = await bridge.getWorkflowGate?.({});
         if (live && gateRes?.ok) setWorkflowGate(gateRes.data);
       }
@@ -229,6 +236,9 @@ export function useRehearsal(bridge) {
     let live = true;
     bridge.getWeeklyDrift?.({ packId, text: ast.source, announcementTeam }).then((res) => {
       if (live && res?.ok) setWeeklyDrift(res.data);
+    });
+    bridge.getWeeklyDigest?.({ packId, text: ast.source }).then((res) => {
+      if (live && res?.ok) setWeeklyDigest(res.data);
     });
     return () => { live = false; };
   }, [forge, bridge, packId, ast.source, announcementTeam]);
@@ -381,7 +391,7 @@ export function useRehearsal(bridge) {
     simulateEmpty, setSimulateEmpty,
     disabledEdges, toggleEdge,
     useSampleGraph, setUseSampleGraph,
-    graphImpact, spaceTeams, weeklyDrift, workflowGate, forge,
+    graphImpact, spaceTeams, weeklyDrift, weeklyDigest, unlinked, workflowGate, forge,
     announcementTeam, setAnnouncementTeam,
     assignTeam, ownerDecisions, setOwnerDecision,
     selectedId, select,

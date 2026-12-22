@@ -697,3 +697,11 @@
 .ws .ws-rovo-line, .ws-rovo-line { margin: 0; padding: 12px 20px 16px; }
 
 .ws-sample-warning { margin: 0 0 12px; padding: 12px 16px; background: #8a1c1c; color: #fff; font-size: 15px; font-weight: 600; line-height: 1.4; border-radius: 6px; }
+
+.ws-inspector.has-extra { height: auto; }
+.ws-lanes table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ws-lanes th, .ws-lanes td { padding: 4px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+.ws-lanes th:first-child { text-align: left; }
+.ws-digest { flex: 1 1 100%; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+.ws-digest ul { margin: 4px 0; padding-left: 18px; }
+.ws-drift { flex-wrap: wrap; }

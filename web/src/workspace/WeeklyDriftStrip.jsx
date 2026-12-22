@@ -1,4 +1,26 @@
 import { money } from './model.js';
+import { countedLine, digestRows } from './cw33.js';
+
+const LOOP = ['Jira trigger', 'Issue check', 'Workflow gate', 'Weekly digest', 'Rovo agent', 'MCP server'];
+const Loop = () => (
+  <div className="ws-drift-loop" aria-label="Weekly operating loop">{LOOP.map((s) => <span key={s}>{s}</span>)}</div>
+);
+
+function Digest({ digest, unlinked }) {
+  const rows = digestRows(digest);
+  const goals = unlinked?.checked ? unlinked.unlinked ?? [] : null;
+  if (!rows.length && !goals && !digest?.message) return null;
+  return (
+    <div className="ws-digest" data-testid="weekly-digest">
+      {digest?.sample && <p><strong>Sample data</strong>: 48 invented requests.</p>}
+      {!rows.length && digest?.message && <p>{digest.message}</p>}
+      <ul>
+        {rows.map((row) => <li key={row.id}>{row.label}: <strong>{row.count}</strong>{row.detail && ` (${row.detail})`}</li>)}
+        {goals && <li>Newly unlinked goals: <strong>{goals.length}</strong>{goals.length > 0 && ` (${goals.slice(0, 3).map((g) => g.issueKey).join(', ')})`}</li>}
+      </ul>
+    </div>
+  );
+}
 
 /* First-class weekly operating loop strip: shows how Business Teams use Rehearsal
    every week via Jira triggers, issue rule checks, and the optional workflow gate. */
@@ -14,12 +36,7 @@ export default function WeeklyDriftStrip({ r, onRehearseFix }) {
           <span>No published policy yet. Publish a receipt, then each week use the drift check, issue check, workflow gate and Rovo agent.</span>
         </div>
         <div className="ws-drift-right">
-          <div className="ws-drift-loop" aria-label="Active Forge loop">
-            <span>Drift check</span>
-            <span>Issue check</span>
-            <span>Workflow gate</span>
-            <span>Rovo agent</span>
-          </div>
+          <Loop />
           <button
             type="button"
             className="ws-drift-btn"
@@ -28,6 +45,7 @@ export default function WeeklyDriftStrip({ r, onRehearseFix }) {
             Rehearse a rule
           </button>
         </div>
+        <Digest digest={r.weeklyDigest} unlinked={r.unlinked} />
       </div>
     );
   }
@@ -60,6 +78,7 @@ export default function WeeklyDriftStrip({ r, onRehearseFix }) {
         <strong>
           {drift.total} {reqWord} this week · {diffText}.
         </strong>
+        {countedLine(drift.counted) && <span className="ws-drift-note">{countedLine(drift.counted)}</span>}
         {drift.waitingForGraph > 0 && (
           <span className="ws-drift-note">
             {drift.waitingForGraph} waiting for team or goal when opened.
@@ -67,18 +86,14 @@ export default function WeeklyDriftStrip({ r, onRehearseFix }) {
         )}
       </div>
       <div className="ws-drift-right">
-        <div className="ws-drift-loop" aria-label="Weekly Forge operating loop">
-          <span>Drift check</span>
-          <span>Issue check</span>
-          <span>Workflow gate</span>
-          <span>Rovo agent</span>
-        </div>
+        <Loop />
         {drift.total > 0 && (
           <button type="button" className="ws-drift-btn" onClick={rehearseThese} data-testid="rehearse-drift-btn">
             Rehearse a fix for this week&apos;s drift
           </button>
         )}
       </div>
+      <Digest digest={r.weeklyDigest} unlinked={r.unlinked} />
     </div>
   );
 }

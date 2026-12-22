@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Counter, Meter, Press, SPRING_UI, SPRING_VALUE, EASE_DRAW } from '../motion/index.js';
 import { currencyNote, dollarSegments, financeFlows, financeWords, flowWords, hasDollars, money, readiness, verdictWords } from './model.js';
+import Lanes from './Lanes.jsx';
 
 const ANSWERS = [['AUTO_APPROVED', 'Approve'], ['NEEDS_FINANCE', 'Finance'], ['NEEDS_VP', 'VP'], ['REFUSED', 'Refuse']];
 const INSTANT = { duration: 0 };
@@ -270,6 +271,7 @@ export default function Instruments({ view, result, instant, ...rest }) {
   return (
     <div className="ws-dials">
       <FinanceQueue first={rest.r.firstReview} finance={view.finance} traces={view.traces} instant={instant} />
+      {view.done && <Lanes routing={result.routing} />}
       <DollarImpact summary={view.summary} finished={result.summary} instant={instant} dollars={hasDollars(rest.requests)} />
       <Readiness view={view} result={result} {...rest} />
     </div>

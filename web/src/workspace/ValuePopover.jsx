@@ -11,9 +11,10 @@ const PHONE = '(max-width: 720px)';
 export default function ValuePopover({ anchorKey, rootRef, kind, value, teams, currency, per, sentence, onPreview, onCommit, onClose }) {
   const ref = useRef(null);
   const numeric = kind !== 'team';
-  const [spec] = useState(() => (numeric ? sliderSpec(value, kind) : null));
-  const show = (n) => formatThreshold(n, kind, { currency: currency ?? 'USD' });
-  const name = kind === 'percent' ? 'Percentage' : kind === 'days' ? 'Days' : kind === 'hours' ? 'Hours' : `Amount${per ? ` per ${per}` : ''}`;
+  const unit = kind === 'cap' ? 'amount' : kind;
+  const [spec] = useState(() => (numeric ? sliderSpec(value, unit) : null));
+  const show = (n) => formatThreshold(n, unit, { currency: currency ?? 'USD' });
+  const name = kind === 'percent' ? 'Percentage' : kind === 'days' ? 'Days' : kind === 'hours' ? 'Hours' : kind === 'cap' ? 'Period limit' : `Amount${per ? ` per ${per}` : ''}`;
   const unitWords = kind === 'percent' ? 'percent' : kind === 'days' || kind === 'hours' ? kind : { EUR: 'euros', GBP: 'pounds' }[currency] ?? 'dollars';
   const limit = (n) => Math.max(0, kind === 'percent' ? Math.min(100, n) : n);
   const [typed, setTyped] = useState(null);
@@ -70,7 +71,7 @@ export default function ValuePopover({ anchorKey, rootRef, kind, value, teams, c
 
   const step = (next) => { setTyped(null); onPreview(limit(next)); onCommit(); };
   const submit = () => {
-    const next = typed === null ? null : parseAmount(typed, kind);
+    const next = typed === null ? null : parseAmount(typed, unit);
     setTyped(null);
     if (next !== null && next !== value) { onPreview(next); onCommit(); }
   };

@@ -1,4 +1,6 @@
 import { announcementWords, answerWords, FACT_WORDS, howToAdd, shapeOf, TEAM_SOURCE_WORDS } from './model.js';
+import { approverOf, fxLine, periodLine } from './cw33.js';
+import { FX_NOTE } from '../../../src/engine/fx.js';
 import Value from './Value.jsx';
 import { Shape } from './Instruments.jsx';
 
@@ -30,7 +32,7 @@ export default function Inspector({ first, heading, ast, request, trace, gap, pe
     </div>
   );
   return (
-    <div className="ws-inspector" data-testid="inspector" data-request={request.id}>
+    <div className={`ws-inspector${trace.periodSpend || trace.fx ? ' has-extra' : ''}`} data-testid="inspector" data-request={request.id}>
       <p className="ws-inspect-label">{heading}</p>
       <p className="ws-inspect-head">
         <span className="ws-key">{request.key}</span>
@@ -43,12 +45,14 @@ export default function Inspector({ first, heading, ast, request, trace, gap, pe
         ) : (
           <>
             <Shape kind={shapeOf(trace)} />
-            {answer(trace.previousOutcome)} to <strong>{answerWords(trace.rehearsedOutcome, trace.approver, first)}</strong>
+            {answer(trace.previousOutcome)} to <strong>{answerWords(trace.rehearsedOutcome, approverOf(trace), first)}</strong>
             {trace.rehearsedOutcome === 'UNDECIDED' && ownerDecision && `, you chose ${answer(ownerDecision)}`}
           </>
         )}
       </p>
       <p className="ws-inspect-why">{pending ? 'The draft has not reached this request.' : <>{why.lead}{why.text && <>: <q>{why.text}</q></>}</>}</p>
+      {!pending && trace.periodSpend && <p className="ws-inspect-why" data-testid="period-line">{periodLine(trace.periodSpend)}</p>}
+      {!pending && trace.fx && <p className="ws-inspect-why">{fxLine(trace.fx)}. {FX_NOTE}</p>}
       <dl>
         <div>
           <dt>Team</dt>

@@ -1,6 +1,9 @@
 /* Pure receipt layout: replay result + receipt -> printed rows, .txt, .json. */
 import { LEDGER_LABEL } from '../../../src/data/q4-finance-ledger.js';
 
+import { approverOf, fxLines, periodLine, periodTotals } from '../workspace/cw33.js';
+import { FX_NOTE } from '../../../src/engine/fx.js';
+
 export const COLUMNS = 42;
 export const DIGEST_LABEL = 'Tamper-evident SHA-256 digest';
 
@@ -112,7 +115,8 @@ export function buildReceipt({
   const dollars = !requests.length || requests.some((q) => q.currency === 'USD' && Number.isFinite(q.amount));
   const approvers = {};
   for (const trace of differs ? [] : result.traces ?? []) {
-    if (trace.approver) approvers[trace.approver] = (approvers[trace.approver] ?? 0) + 1;
+    const who = approverOf(trace);
+    if (who) approvers[who] = (approvers[who] ?? 0) + 1;
   }
   const dataLabel = sample ? LEDGER_LABEL : sourceLabel || run?.label || 'Jira requests';
 
@@ -140,6 +144,13 @@ export function buildReceipt({
     rows.push({ type: 'rule', dashed: true }, { type: 'heading', text: 'Named approvers' });
     for (const [who, count] of Object.entries(approvers).sort()) rows.push({ type: 'pair', label: who, value: plural(count, 'request', 'requests') });
   }
+  const totals = differs ? [] : periodTotals(result.traces);
+  if (totals.length) {
+    rows.push({ type: 'rule', dashed: true }, { type: 'heading', text: 'Period totals' });
+    for (const p of totals) rows.push({ type: 'text', text: periodLine(p) });
+  }
+  const rates = differs ? [] : fxLines(result.traces);
+  if (rates.length) rows.push({ type: 'rule', dashed: true }, { type: 'heading', text: 'Currency' }, ...[...rates, FX_NOTE].map((text) => ({ type: 'text', text })));
   rows.push({ type: 'rule', dashed: true }, { type: 'heading', text: 'People' });
   rows.push(...peopleRows(differs ? null : result.audienceGap));
   if (!differs) rows.push({ type: 'heading', text: 'Teams came from' }, ...provenanceRows(requests));

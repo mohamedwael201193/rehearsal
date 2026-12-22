@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { approverOf, fxLine, periodLine } from './cw33.js';
+import { FX_NOTE } from '../../../src/engine/fx.js';
 import { FACT_WORDS, howToAdd, valueWords } from './model.js';
 
 const VERDICT_LABELS = {
@@ -49,13 +51,15 @@ export default function IssueRuleCheck({ bridge, issueKey }) {
     <div className="ws-issue-check" data-testid="issue-rule-check">
       <div className="ws-ic-row">
         <span className={`ws-ic-verdict is-${(d.verdict || 'UNDECIDED').toLowerCase()}`}>
-          {d.approver ? `Needs ${d.approver} approval` : VERDICT_LABELS[d.verdict] ?? d.verdict}
+          {approverOf(d) ? `Needs ${approverOf(d)} approval` : VERDICT_LABELS[d.verdict] ?? d.verdict}
         </span>
         <span className={`ws-ic-status is-${(d.comparison || 'UNDECIDED').toLowerCase()}`}>
           {COMPARISON_LABELS[d.comparison] ?? d.comparison}
         </span>
       </div>
       {valueWords(d) !== 'No amount' && <p className="ws-ic-sub">Request: {valueWords(d)}</p>}
+      {d.periodSpend && <p className="ws-ic-sub">{periodLine(d.periodSpend)}</p>}
+      {d.fx && <p className="ws-ic-sub">{fxLine(d.fx)}. {FX_NOTE}</p>}
       {d.decidingSentence && (
         <p className="ws-ic-clause">“{d.decidingSentence}”</p>
       )}
