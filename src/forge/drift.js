@@ -116,7 +116,7 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
   async function getWeeklyDrift({ projectKey = null } = {}) {
     const activeRule = await storage.getActiveRule();
     if (!activeRule?.policyText) {
-      return { hasActiveRule: false, activeRule: null, windowDays: 7, total: 0, differs: 0, matches: 0, waitingForGraph: 0, issueKeys: [], records: [] };
+      return { hasActiveRule: false, activeRule: null, windowDays: 7, total: 0, differs: 0, matches: 0, dollarsAtRisk: 0, waitingForGraph: 0, issueKeys: [], records: [] };
     }
     const cutoff = now() - WEEK_MS;
     const all = await storage.listDriftRecords(50);
@@ -129,6 +129,7 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
     });
 
     const differs = records.filter((r) => r.comparison === 'DIFFERS').length;
+    const dollarsAtRisk = Math.round(records.filter((r) => r.comparison === 'DIFFERS').reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
     const matches = records.filter((r) => r.comparison === 'MATCHES').length;
     const waitingForGraph = records.filter((r) => r.status === 'WAITING_FOR_GRAPH').length;
     return {
@@ -143,6 +144,7 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
       total: records.length,
       differs,
       matches,
+      dollarsAtRisk,
       waitingForGraph,
       issueKeys: records.map((r) => r.issueKey),
       records,

@@ -3,6 +3,7 @@ import { patchClauseTeam, patchClauseThreshold } from '../../../src/engine/polic
 import { replay } from '../../../src/engine/replay-engine.js';
 import Score from '../score/Score.jsx';
 import PlaybackDeck from '../play/PlaybackDeck.jsx';
+import PackBar from './PackBar.jsx';
 import DraftBar from './DraftBar.jsx';
 import GraphStrip from './GraphStrip.jsx';
 import WeeklyDriftStrip from './WeeklyDriftStrip.jsx';
@@ -27,6 +28,7 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
   const [openKey, setOpenKey] = useState(null);
   const [preview, setPreview] = useState(null);
   const [inspectId, setInspect] = useState(null);
+  const [fixesOpen, setFixesOpen] = useState(false);
   const pending = useRef(null);
   const latest = useRef(r);
   latest.current = r;
@@ -123,7 +125,14 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
               </span>
             </div>
           )}
-          <WeeklyDriftStrip r={r} />
+          <WeeklyDriftStrip
+            r={r}
+            onRehearseFix={() => {
+              setFixesOpen(true);
+              rootRef.current?.querySelector('[data-testid="smallest-fix"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }}
+          />
+          <PackBar r={r} />
           <DraftBar r={r} />
           <PlaybackDeck playback={playback} requests={r.requests} result={result} />
           <Instruments
@@ -136,7 +145,7 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
             <div className="ws-cell ws-rule">
               <h3 className="ws-title">The rule</h3>
               <PolicyEditor r={r} ast={ast} decidingId={decidingId} openKey={openKey} onOpen={(key) => { onCommit(); setOpenKey(key); }} />
-              <SmallestFixPanel r={r} onPreviewAst={setPreview} />
+              <SmallestFixPanel r={r} onPreviewAst={setPreview} open={fixesOpen} onOpenChange={setFixesOpen} />
               <label className="ws-graph">
                 <span className="ws-switch">
                   <input type="checkbox" role="switch" checked={r.simulateEmpty} onChange={(e) => r.setSimulateEmpty(e.target.checked)} />

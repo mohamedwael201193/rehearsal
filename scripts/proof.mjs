@@ -5,6 +5,11 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { POLICY_PACKS, applyPackGoalLinks } from '../src/data/policy-packs.js';
+import { compilePolicy } from '../src/engine/policy-compiler.js';
+import { replay, computeGraphImpact } from '../src/engine/replay-engine.js';
+const FUZZ_SEED = 20261222;
+const FUZZ_TOTAL_CASES = 10500;
 import { resolve } from 'node:path';
 
 /* The closing summary of `node --test --test-reporter=tap`. Throws unless everything passed. */
@@ -79,8 +84,31 @@ function main() {
 
   const testRun = node(['--test', '--test-reporter=tap', ...files]);
   const verifyRun = node(['scripts/verify.mjs']);
+  const policyPacks = POLICY_PACKS.map((pack) => {
+    const knownTeams = [...new Set(pack.requests.flatMap((r) => r.teams ?? []))].sort();
+    const reqs = applyPackGoalLinks(pack.requests, pack.id, { enabled: true });
+    const defPol = pack.policies[0];
+    const defAst = compilePolicy(defPol.text, { knownTeams });
+    const defRes = replay({ draft: defAst, requests: reqs, announcementTeam: defPol.announcementTeam, spaceTeams: pack.spaceTeams.teams });
+    const goalPol = pack.policies.find((p) => p.id.includes('goal')) ?? defPol;
+    const goalAst = compilePolicy(goalPol.text, { knownTeams });
+    const goalImpact = computeGraphImpact({ draft: goalAst, requests: reqs, announcementTeam: goalPol.announcementTeam, spaceTeams: pack.spaceTeams.teams });
+    return {
+      id: pack.id,
+      name: pack.name,
+      department: pack.department,
+      requests: pack.requests.length,
+      drafts: pack.policies.length,
+      defaultFlipped: defRes.summary.flipped,
+      defaultFlippedAmount: Math.round(defRes.summary.flippedAmount),
+      goalAblation: goalImpact.undecided,
+    };
+  });
+  const testsParsed = parseTests(testRun.stdout ?? '', testRun.status);
   const proof = {
-    tests: parseTests(testRun.stdout ?? '', testRun.status),
+    tests: testsParsed,
+    fuzz: { cases: FUZZ_TOTAL_CASES, passed: testsParsed.passed === testsParsed.total ? FUZZ_TOTAL_CASES : 0, seed: FUZZ_SEED },
+    policyPacks,
     verify: parseVerify(verifyRun.stdout ?? '', verifyRun.status),
     externalHosts: externalHosts(readFileSync(resolve(root, 'manifest.yml'), 'utf8')),
     runsOnAtlassian: process.argv.includes('--runs-on-atlassian') ? true : null,

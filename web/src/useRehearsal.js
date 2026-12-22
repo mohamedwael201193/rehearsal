@@ -4,26 +4,29 @@ import {
   activeSpaceTeamsFor, applyGraphEdges, compileDraft, localGraphImpact, localReplay, publishInput, teamNames,
 } from './rehearsalModel.js';
 import { createReceipt } from '../../src/engine/receipt.js';
-import { Q4_FINANCE_LEDGER, SAMPLE_POLICIES, LEDGER_LABEL } from '../../src/data/q4-finance-ledger.js';
+import { POLICY_PACKS, getPolicyPack, DEFAULT_PACK_ID } from '../../src/data/policy-packs.js';
 
-const LEDGER_TEAMS = [...new Set(Q4_FINANCE_LEDGER.flatMap((q) => q.teams ?? []))].sort();
 const NONE = [];
 
-function sampleRun() {
+function sampleRun(packId = DEFAULT_PACK_ID) {
+  const pack = getPolicyPack(packId);
+  const packTeams = [...new Set(pack.requests.flatMap((q) => q.teams ?? []))].sort();
   return {
-    mode: 'ledger', source: 'DEMO_LEDGER', label: LEDGER_LABEL, fetched: Q4_FINANCE_LEDGER.length,
-    skipped: 0, truncated: false, requests: Q4_FINANCE_LEDGER, teamLookup: 'not_used',
-    graph: { status: 'not_used', errors: [] }, warnings: [], overrides: [], knownTeams: LEDGER_TEAMS, audienceGap: null,
+    mode: 'ledger', source: 'DEMO_LEDGER', packId: pack.id, label: pack.label, fetched: pack.requests.length,
+    skipped: 0, truncated: false, requests: pack.requests, teamLookup: 'not_used',
+    graph: { status: 'not_used', errors: [] }, warnings: [], overrides: [], knownTeams: packTeams, audienceGap: null,
   };
 }
-const emptyRun = () => ({ ...sampleRun(), mode: 'jira', source: 'JIRA_LIVE', label: '', fetched: 0, requests: NONE });
+const emptyRun = () => ({ ...sampleRun(DEFAULT_PACK_ID), mode: 'jira', source: 'JIRA_LIVE', label: '', fetched: 0, requests: NONE });
 
 export function useRehearsal(bridge) {
   const forge = bridge.mode === 'forge';
   const [context, setContext] = useState(null);
-  const [data, setData] = useState(forge ? emptyRun : sampleRun);
-  const [policyId, setPolicyId] = useState(SAMPLE_POLICIES[0].id);
-  const [announcementTeam, setAnnouncementTeam] = useState(SAMPLE_POLICIES[0].announcementTeam);
+  const [packId, setPackId] = useState(DEFAULT_PACK_ID);
+  const activePack = useMemo(() => getPolicyPack(packId), [packId]);
+  const [data, setData] = useState(forge ? emptyRun : () => sampleRun(DEFAULT_PACK_ID));
+  const [policyId, setPolicyId] = useState(() => getPolicyPack(DEFAULT_PACK_ID).policies[0].id);
+  const [announcementTeam, setAnnouncementTeam] = useState(() => getPolicyPack(DEFAULT_PACK_ID).policies[0].announcementTeam);
   const [disabledEdges, setDisabledEdges] = useState({ teams: false, goals: false, space: false });
   const [useSampleGraph, setUseSampleGraph] = useState(false);
   const [weeklyDrift, setWeeklyDrift] = useState(null);
@@ -51,7 +54,7 @@ export function useRehearsal(bridge) {
     setDisabledEdges((prev) => ({ ...prev, [edge]: !prev[edge] }));
   }, []);
 
-  const policies = context?.samplePolicies ?? SAMPLE_POLICIES;
+  const policies = packId === DEFAULT_PACK_ID && context?.samplePolicies?.length ? context.samplePolicies : activePack.policies;
   const knownTeams = useMemo(
     () => teamNames(data.knownTeams?.length ? data.knownTeams : LEDGER_TEAMS, overrides),
     [data.knownTeams, overrides],
@@ -162,15 +165,31 @@ export function useRehearsal(bridge) {
     return () => { live = false; };
   }, [bridge]);
 
-  // Keep demo weekly drift in sync with the active draft on the hosted page.
+  // Keep demo weekly drift in sync with the active pack and draft on the hosted page.
   useEffect(() => {
     if (forge) return;
     let live = true;
-    bridge.getWeeklyDrift?.({ text: ast.source, announcementTeam }).then((res) => {
+    bridge.getWeeklyDrift?.({ packId, text: ast.source, announcementTeam }).then((res) => {
       if (live && res?.ok) setWeeklyDrift(res.data);
     });
     return () => { live = false; };
-  }, [forge, bridge, ast.source, announcementTeam]);
+  }, [forge, bridge, packId, ast.source, announcementTeam]);
+
+  const selectPack = (nextPackId) => {
+    const nextPack = getPolicyPack(nextPackId);
+    setPackId(nextPack.id);
+    setData(sampleRun(nextPack.id));
+    setJiraFallback(null);
+    setDisabledEdges({ teams: false, goals: false, space: false });
+    setPolicyId(nextPack.policies[0].id);
+    setAnnouncementTeam(nextPack.policies[0].announcementTeam);
+    setDecisions({});
+    setSelectedId(null);
+    if (!histories.current.has(nextPack.policies[0].id)) {
+      histories.current.set(nextPack.policies[0].id, createHistory(compile(nextPack.policies[0].text)));
+    }
+    bump();
+  };
 
   const selectPolicy = (id) => {
     if (id === 'custom') {
@@ -282,6 +301,7 @@ export function useRehearsal(bridge) {
 
   return {
     mode: bridge.mode, context, bridge,
+    packId, activePack, packs: POLICY_PACKS, selectPack,
     policies, policyId, selectPolicy,
     title: policies.find((p) => p.id === policyId)?.title ?? 'Your own policy',
     setCustomText,

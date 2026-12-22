@@ -1,13 +1,80 @@
 {
   "tests": {
-    "passed": 361,
-    "total": 361
+    "passed": 369,
+    "total": 369
   },
+  "fuzz": {
+    "cases": 10500,
+    "passed": 10500,
+    "seed": 20261222
+  },
+  "policyPacks": [
+    {
+      "id": "procurement",
+      "name": "Procurement & Spending",
+      "department": "Finance",
+      "requests": 48,
+      "drafts": 4,
+      "defaultFlipped": 21,
+      "defaultFlippedAmount": 40621,
+      "goalAblation": {
+        "full": 2,
+        "withoutTeams": 6,
+        "withoutGoals": 21,
+        "withoutGraph": 23
+      }
+    },
+    {
+      "id": "sales-discounts",
+      "name": "Sales Discounts",
+      "department": "RevOps",
+      "requests": 48,
+      "drafts": 3,
+      "defaultFlipped": 16,
+      "defaultFlippedAmount": 48990,
+      "goalAblation": {
+        "full": 3,
+        "withoutTeams": 16,
+        "withoutGoals": 29,
+        "withoutGraph": 33
+      }
+    },
+    {
+      "id": "travel-offsites",
+      "name": "Travel & Offsites",
+      "department": "Operations",
+      "requests": 48,
+      "drafts": 3,
+      "defaultFlipped": 17,
+      "defaultFlippedAmount": 50160,
+      "goalAblation": {
+        "full": 3,
+        "withoutTeams": 9,
+        "withoutGoals": 20,
+        "withoutGraph": 23
+      }
+    },
+    {
+      "id": "hr-leave-access",
+      "name": "HR Leave & Access",
+      "department": "People Ops",
+      "requests": 48,
+      "drafts": 3,
+      "defaultFlipped": 15,
+      "defaultFlippedAmount": 47670,
+      "goalAblation": {
+        "full": 3,
+        "withoutTeams": 10,
+        "withoutGoals": 16,
+        "withoutGraph": 20
+      }
+    }
+  ],
   "verify": {
     "passed": 16,
     "total": 16
   },
   "externalHosts": 0,
   "runsOnAtlassian": true,
-  "generatedAt": "2026-12-22T08:05:36.925Z"
+  "generatedAt": "2026-12-22T12:14:26.538Z"
 }

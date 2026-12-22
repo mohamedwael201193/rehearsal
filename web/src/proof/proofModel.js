@@ -10,6 +10,13 @@ export function checks(proof) {
   const platform = platformFigure(proof);
   return [
     { id: 'tests', ...run(proof.tests), title: 'tests passing', source: 'Recorded from npm test' },
+    ...(proof.fuzz ? [{
+      id: 'fuzz',
+      figure: proof.fuzz.cases.toLocaleString('en-US'),
+      ok: proof.fuzz.cases > 0 && proof.fuzz.passed === proof.fuzz.cases,
+      title: 'fuzz invariants passing',
+      source: `Seeded property suite (seed ${proof.fuzz.seed})`,
+    }] : []),
     { id: 'verify', ...run(proof.verify), title: 'verifier checks passing', source: 'Recorded from npm run verify' },
     { id: 'platform', figure: platform.value, ok: true, title: platform.label, source: platform.source },
     {

@@ -2,7 +2,7 @@
 import { compilePolicy, toggleClause } from '../../src/engine/policy-compiler.js';
 import { replay, computeGraphImpact } from '../../src/engine/replay-engine.js';
 import { suggestFixes } from '../../src/engine/smallest-fix.js';
-import { applySampleGoalLinks, SAMPLE_SPACE_TEAMS } from '../../src/data/sample-graph.js';
+import { applyPackGoalLinks, getPolicyPack, DEFAULT_PACK_ID } from '../../src/data/policy-packs.js';
 import { createReceipt, canonicalJson, sha256 } from '../../src/engine/receipt.js';
 import { Q4_FINANCE_LEDGER, SAMPLE_POLICIES, LEDGER_LABEL } from '../../src/data/q4-finance-ledger.js';
 
@@ -36,18 +36,20 @@ export function createDemoBridge() {
   const overrides = {};
 
   const rehearse = (input) => {
+    const pack = getPolicyPack(input.packId ?? DEFAULT_PACK_ID);
     const disabled = new Set(input.disabledEdges ?? []);
     const emptyTeams = Boolean(input.simulateEmptyGraph) || disabled.has('teams');
     const disableGoals = disabled.has('goals');
     const disableSpace = disabled.has('space');
-    let requests = Q4_FINANCE_LEDGER.map((r) => {
+    let requests = pack.requests.map((r) => {
       const manual = overrides[r.requester.accountId];
       if (manual) return { ...r, teams: manual, teamProvenance: 'MANUAL_OVERRIDE' };
       return emptyTeams ? { ...r, teams: null, teamProvenance: 'UNKNOWN' } : r;
     });
-    requests = applySampleGoalLinks(requests, { enabled: !disableGoals });
-    const spaceTeams = disableSpace ? [] : SAMPLE_SPACE_TEAMS.teams;
-    const knownTeams = [...new Set([...TEAMS, ...Object.values(overrides).flat(), ...(input.knownTeams ?? [])])].sort();
+    requests = applyPackGoalLinks(requests, pack.id, { enabled: !disableGoals });
+    const spaceTeams = disableSpace ? [] : pack.spaceTeams.teams;
+    const packTeams = [...new Set(pack.requests.flatMap((r) => r.teams ?? []))];
+    const knownTeams = [...new Set([...TEAMS, ...packTeams, ...Object.values(overrides).flat(), ...(input.knownTeams ?? [])])].sort();
     let ast = compilePolicy(input.text, { knownTeams });
     for (const id of input.disabledClauseIds ?? []) {
       if (ast.clauses.some((c) => c.id === id)) ast = toggleClause(ast, id, false);
@@ -55,7 +57,7 @@ export function createDemoBridge() {
     const result = replay({ draft: ast, requests, announcementTeam: input.announcementTeam ?? null, peopleTeams: overrides, spaceTeams });
     const graphImpact = computeGraphImpact({ draft: ast, requests, announcementTeam: input.announcementTeam ?? null, peopleTeams: overrides, spaceTeams });
     return {
-      mode: 'ledger', source: 'DEMO_LEDGER', label: LEDGER_LABEL, fetched: requests.length, skipped: 0, truncated: false,
+      mode: 'ledger', source: 'DEMO_LEDGER', label: pack.label, packId: pack.id, fetched: requests.length, skipped: 0, truncated: false,
       requests, result, traces: result.traces, summary: result.summary, audienceGap: result.audienceGap,
       graphImpact,
       graphEdges: {
@@ -85,7 +87,12 @@ export function createDemoBridge() {
       blocks: ['REFUSED', 'NEEDS_VP', 'NEEDS_FINANCE'], hasActiveRule: false, activeRule: null, demo: true,
     }),
     getWeeklyDrift: (input) => {
-      const run = rehearse({ text: input.text || SAMPLE_POLICIES[0].text, announcementTeam: input.announcementTeam ?? null });
+      const pack = getPolicyPack(input.packId ?? DEFAULT_PACK_ID);
+      const run = rehearse({
+        packId: pack.id,
+        text: input.text || pack.policies[0].text,
+        announcementTeam: input.announcementTeam ?? pack.policies[0].announcementTeam,
+      });
       const recent = run.requests.slice(-7);
       const traceById = new Map(run.result.traces.map((t) => [t.requestId, t]));
       const records = recent.map((req) => {
@@ -100,13 +107,17 @@ export function createDemoBridge() {
           comparison: differs ? 'DIFFERS' : 'MATCHES',
         };
       });
+      const drifted = records.filter((r) => r.comparison === 'DIFFERS');
+      const dollarsAtRisk = Math.round(drifted.reduce((s, r) => s + (Number(r.amount) || 0), 0) * 100) / 100;
       return ok({
         hasActiveRule: true,
-        demoLabel: 'If this draft had been live',
+        demoLabel: 'Weekly drift monitor',
+        department: pack.department,
         windowDays: 7,
         total: records.length,
-        differs: records.filter((r) => r.comparison === 'DIFFERS').length,
+        differs: drifted.length,
         matches: records.filter((r) => r.comparison === 'MATCHES').length,
+        dollarsAtRisk,
         waitingForGraph: 0,
         issueKeys: records.map((r) => r.issueKey),
         records,

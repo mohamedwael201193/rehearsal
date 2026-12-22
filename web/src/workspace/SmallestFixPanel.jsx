@@ -1,8 +1,14 @@
 import { useMemo, useState } from 'react';
 import { FIX_GOALS, suggestFixes } from '../../../src/engine/smallest-fix.js';
 
-export default function SmallestFixPanel({ r, onPreviewAst }) {
-  const [open, setOpen] = useState(false);
+export default function SmallestFixPanel({ r, onPreviewAst, open: controlledOpen, onOpenChange }) {
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlledOpen ?? localOpen;
+  const setOpen = (v) => {
+    const next = typeof v === 'function' ? v(open) : v;
+    setLocalOpen(next);
+    onOpenChange?.(next);
+  };
   const [goal, setGoal] = useState('fewer_finance');
 
   const analysis = useMemo(() => {

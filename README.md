@@ -7,7 +7,8 @@
   <img alt="Runs on Atlassian: Eligible" src="https://img.shields.io/badge/Runs_on_Atlassian-Eligible-059669?style=for-the-badge&labelColor=0F172A">
   <img alt="0 external hosts" src="https://img.shields.io/badge/External_hosts-0-2563EB?style=for-the-badge&labelColor=0F172A">
   <img alt="Jira, Confluence and Teamwork Graph" src="https://img.shields.io/badge/Jira_%2B_Confluence-Teamwork_Graph-2563EB?style=for-the-badge&labelColor=0F172A">
-  <img alt="Tests: 361 of 361 passing" src="https://img.shields.io/badge/Tests-361%2F361-059669?style=for-the-badge&labelColor=0F172A">
+  <img alt="Tests: 369 of 369 passing" src="https://img.shields.io/badge/Tests-369%2F369-059669?style=for-the-badge&labelColor=0F172A">
+  <img alt="Fuzz: 10,500 invariants passing" src="https://img.shields.io/badge/Fuzz-10%2C500%20invariants-2563EB?style=for-the-badge&labelColor=0F172A">
   <img alt="Verify: 16 of 16 checks passing" src="https://img.shields.io/badge/Verify-16%2F16-059669?style=for-the-badge&labelColor=0F172A">
   <img alt="Teamwork Graph: 5 curated queries" src="https://img.shields.io/badge/Teamwork_Graph-5_queries-2563EB?style=for-the-badge&labelColor=0F172A">
 </p>
@@ -67,7 +68,7 @@ Rehearsal fills that gap: it compiles the draft rule, replays it on past purchas
 
 ## Tour of the product
 
-Screenshots are from the current interface build (desktop at 1440 px, phone at 390 px, Forge shell at 1280 px), running on the 48-request sample quarter. The hero screenshots show the current suite, **361 of 361**, as recorded in `web/src/proof.json`.
+Screenshots are from the current interface build (desktop at 1440 px, phone at 390 px, Forge shell at 1280 px), running on the 48-request sample quarter. The hero screenshots show the current suite, **369 of 369** unit tests plus **10,500 seeded deterministic fuzz cases**, as recorded in `web/src/proof.json`.
 
 ### 1 · Open mid-replay
 
@@ -144,7 +145,16 @@ The built-in sample quarter holds **48 invented requests** (FIN-101 to FIN-148),
 
 **Safety rule.** A missing graph scope returns empty results silently. Rehearsal treats "no goal" or "not in team" as false only when the edge returned data elsewhere in the run or the roster was fully paged; otherwise the fact stays unknown and the request stays undecided.
 
-**Weekly drift.** A Jira trigger checks each new or updated request against the published rule, and the issue's Rule check shows the verdict and the deciding sentence. The weekly summary compares the rule's answer with the human decision. Event triggers have no signed-in user, so they never query the graph; graph-dependent checks are resolved when a person opens the issue, using that person's access.
+**Weekly drift operating loop.** Business teams use Rehearsal every week, not just during quarterly policy rewrites. A live Jira trigger (`avi:jira:created:issue`, `avi:jira:updated:issue`) checks each new or updated request against the published rule, the `jira:issueContext` panel (`Rule check`) displays the verdict and deciding sentence on the ticket, and the optional `jira:workflowValidator` (`rehearsal-policy-gate`) blocks unapproved transitions. At the top of the workspace, the **Weekly Drift Monitor** tracks how many requests drifted this week, their dollar exposure, and offers a one-click **Rehearse a fix for this week's drift** action that jumps straight to the largest drifting request and opens deterministic Smallest Fix suggestions. Event triggers have no signed-in user, so they never query the graph; graph-dependent checks resolve when a person opens the issue using their own access.
+
+**Multi-department Business Policy Packs.** One click in the workspace switches both the 48-request Q4 ledger and the plain-English policy drafts across four Business Team domains — all running through the exact same deterministic compiler, 3-valued logic, 5 Teamwork Graph queries, live edge ablation, Smallest Fix, and SHA-256 receipt:
+
+| Business Team Pack | Department | Requests | Default Draft Flips | Goal-Backed Graph Ablation (Undecided) |
+|---|---|---:|---:|---|
+| **Procurement & Spending** (default) | Finance | 48 | 21 / 48 ($40,621) | **2 → 6 → 21 → 23** |
+| **Sales Discounts** | RevOps | 48 | 16 / 48 ($48,990) | **3 → 16 → 29 → 33** |
+| **Travel & Offsites** | Operations | 48 | 17 / 48 ($50,160) | **3 → 9 → 20 → 23** |
+| **HR Leave & Access** | People Ops | 48 | 15 / 48 ($47,670) | **3 → 10 → 16 → 20** |
 
 **Smallest fix.** Given a goal (fewer undecided, fewer Finance reviews, no new refusals), Rehearsal tests real edits, such as moving one threshold to a nearby request amount, switching off one sentence or changing one team, and offers the least disruptive ones, worded as "Best of N edits tested".
 
@@ -187,9 +197,9 @@ All five curated queries, "Remove this edge", the issue Rule check with the "Thi
 <details>
 <summary><b>Test suite and verifier</b></summary>
 
-- `npm test`: **361 of 361 tests passed** (Node test runner).
+- `npm test`: **369 of 369 tests passed** (Node test runner), including **10,500 seeded deterministic property/fuzz cases** (`test/fuzz.test.mjs`, seed `20261222`) verifying zero exceptions/NaN verdicts, strict determinism and SHA-256 receipt parity, Teamwork Graph ablation monotonicity, Smallest Fix whole-dollar soundness, and 100% workflow validator consistency.
 - `npm run verify`: **16 of 16 checks passed**, including the four sample drafts above, receipt verification, pinned content hash, tamper detection on one amount and one policy character, and the Teamwork Graph off-switch leaving team-dependent requests undecided.
-- `web/src/proof.json`, which the interface reads for its proof wall, records `tests: 361/361`, `verify: 16/16`, `externalHosts: 0` and `runsOnAtlassian: true`, generated by `node scripts/proof.mjs --runs-on-atlassian`.
+- `web/src/proof.json`, which the interface reads for its proof wall, records `tests: 369/369`, `fuzz: 10,500/10,500`, `policyPacks: 4`, `verify: 16/16`, `externalHosts: 0` and `runsOnAtlassian: true`, generated by `node scripts/proof.mjs --runs-on-atlassian`.
 
 </details>
 
@@ -235,7 +245,7 @@ New Teamwork Graph scopes need `forge install --upgrade` and approval by an orga
 
 - `src/engine/`: policy compiler, replay engine, receipt and portable SHA-256.
 - `src/forge/`: resolver handlers, Jira and Confluence adapters, Teamwork Graph client, storage.
-- `src/data/`: the 48-request sample quarter and sample drafts.
+- `src/data/`: the 4 multi-department Business Policy Packs (48 requests each) and sample Teamwork Graph links.
 - `web/`: React interface shared by the Forge app and the hosted demo.
 - `scripts/`: `verify.mjs` and `proof.mjs`.
 - `test/`: Node test runner suites.

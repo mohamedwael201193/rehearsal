@@ -15,6 +15,10 @@ const CATEGORIES = [
   ['events', /events?|conferences?|sponsorships?/],
   ['contractors', /contractors?|freelancers?|agency|agencies/],
   ['training', /training|courses?/],
+  ['discounts', /discounts?|price\s+concessions?|rebates?/],
+  ['offsites', /offsites?|retreats?/],
+  ['leave', /(?:extended\s+)?leave|sabbaticals?|time[ -]?off/],
+  ['access', /(?:contractor\s+)?access|permissions?|licen[sc]es?/],
 ];
 
 const AUX = String.raw`(?:(?:is|are|will be|must be|shall be|be|must|will|shall)\s+)?`;
@@ -69,7 +73,7 @@ const THAT_RE = /(?<![\p{L}])(above|over|more than|below|under|less than)\s+(?:t
 
 const AMBIGUOUS_RE = /(?<![\p{L}])(?:reasonabl[ey]|significant(?:ly)?|large|small|usually|appropriate(?:ly)?|as needed|should consider|may require)(?![\p{L}])/iu;
 const FALLBACK_RE = /(?<![\p{L}])(?:everything else|all other(?:\s+(?:purchases|requests|spending|spend|orders|expenses))?|all others|anything else|otherwise)(?![\p{L}])/giu;
-const SUBJECT_RE = /(?<![\p{L}])(?:purchases?|requests?|orders?|spend|spending|expenses?|anything|everything|items?)(?![\p{L}])/iu;
+const SUBJECT_RE = /(?<![\p{L}])(?:purchases?|requests?|orders?|deals?|trips?|spend|spending|expenses?|anything|everything|items?)(?![\p{L}])/iu;
 const VENDOR_RE = /(?<![\p{L}\p{N}-])(new|unverified|approved|existing)\s+(?:vendors?|suppliers?)(?![\p{L}])/giu;
 const GOAL_NOT_LINKED_RE = /(?<![\p{L}\p{N}-])(?:not\s+(?:linked|tied|backed)\s+(?:to|by)\s+(?:a|any)\s+(?:company\s+|team\s+)?goals?|without\s+(?:a|any)\s+(?:linked\s+)?(?:company\s+|team\s+)?goals?|unlinked\s+to\s+(?:a|any)\s+goals?)(?![\p{L}])/giu;
 const GOAL_LINKED_RE = /(?<![\p{L}\p{N}-])(?:(?:linked|tied)\s+to\s+(?:a|any)\s+(?:company\s+|team\s+)?goals?|backed\s+by\s+(?:a|any)\s+(?:company\s+|team\s+)?goals?|with\s+(?:a|any)\s+linked\s+(?:company\s+|team\s+)?goals?)(?![\p{L}])/giu;
@@ -79,7 +83,7 @@ buy buying expense expenses cost costs costing item items of for from by to on i
 and or but then also still always never regardless team teams group department vendor vendors supplier suppliers
 amount value total price priced worth valued that those this these it they them their who which anything everything
 made submitted raised placed if when where dollars usd services service related staff member members
-please size type category involving at paid`.split(/\s+/));
+please size type category involving at paid deal deals trip trips concession concessions stipend stipends`.split(/\s+/));
 
 const blank = (s, start, end) => s.slice(0, start) + '\u0001'.repeat(end - start) + s.slice(end);
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');

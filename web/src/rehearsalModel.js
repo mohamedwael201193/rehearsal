@@ -1,7 +1,7 @@
 // Pure part of useRehearsal: what is on screen, built the same way the server builds it.
 import { compilePolicy, toggleClause } from '../../src/engine/policy-compiler.js';
 import { replay, computeGraphImpact } from '../../src/engine/replay-engine.js';
-import { applySampleGoalLinks, SAMPLE_SPACE_TEAMS } from '../../src/data/sample-graph.js';
+import { applyPackGoalLinks, getPolicyPack, DEFAULT_PACK_ID } from '../../src/data/policy-packs.js';
 
 export function teamNames(base, overrides = {}) {
   return [...new Set([...base, ...Object.values(overrides).flat()])].sort();
@@ -24,22 +24,22 @@ export function applyTeams(requests, overrides, simulateEmpty) {
   });
 }
 
-export function applyGraphEdges(requests, { overrides = {}, disabledEdges = {}, useSampleGraph = false, isLedger = false } = {}) {
+export function applyGraphEdges(requests, { overrides = {}, disabledEdges = {}, useSampleGraph = false, isLedger = false, packId = DEFAULT_PACK_ID } = {}) {
   const withTeams = applyTeams(requests, overrides, Boolean(disabledEdges.teams));
   if (disabledEdges.goals) {
     return withTeams.map((r) => ({ ...r, goalLinked: null, goals: [], goalProvenance: 'UNKNOWN' }));
   }
   const hasLiveGoals = withTeams.some((r) => r.goalLinked !== null && r.goalLinked !== undefined && r.goalProvenance === 'TEAMWORK_GRAPH_LIVE');
   if (isLedger || (useSampleGraph && !hasLiveGoals)) {
-    return applySampleGoalLinks(withTeams, { enabled: true });
+    return applyPackGoalLinks(withTeams, packId, { enabled: true });
   }
   return withTeams;
 }
 
-export function activeSpaceTeamsFor({ disabledEdges = {}, serverSpaceTeams = [], useSampleGraph = false, isLedger = false } = {}) {
+export function activeSpaceTeamsFor({ disabledEdges = {}, serverSpaceTeams = [], useSampleGraph = false, isLedger = false, packId = DEFAULT_PACK_ID } = {}) {
   if (disabledEdges.space) return [];
   if (serverSpaceTeams?.length) return serverSpaceTeams;
-  if (isLedger || useSampleGraph) return SAMPLE_SPACE_TEAMS.teams;
+  if (isLedger || useSampleGraph) return getPolicyPack(packId).spaceTeams.teams;
   return [];
 }
 
