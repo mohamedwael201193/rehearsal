@@ -339,8 +339,23 @@ export function computeGraphImpact({ draft, requests, baseline = null, announcem
   });
   const teamsDecided = Math.max(0, withoutTeams.summary.undecided - full.summary.undecided);
   const goalsDecided = Math.max(0, withoutGoals.summary.undecided - full.summary.undecided);
+  const withoutBoth = replay({
+    draft,
+    requests: requests.map((r) => ({ ...r, teams: null, teamProvenance: 'UNKNOWN', goalLinked: null, goals: [], goalProvenance: 'UNKNOWN' })),
+    baseline,
+    announcementTeam,
+    peopleTeams: null,
+    spaceTeams,
+  });
   const missedTeams = full.audienceGap?.missedTeams ?? [];
   return {
+    // Ablation ladder from the same engine: full graph, teams edge removed, goals edge removed, both removed.
+    undecided: {
+      full: full.summary.undecided,
+      withoutTeams: withoutTeams.summary.undecided,
+      withoutGoals: withoutGoals.summary.undecided,
+      withoutGraph: withoutBoth.summary.undecided,
+    },
     teams: {
       answersDecided: teamsDecided,
       undecidedWithout: withoutTeams.summary.undecided,

@@ -235,7 +235,28 @@ export function createHandlers(deps) {
     }
     const liveTeams = { status: liveTeamNames.size ? (liveTeamsStatus === 'not_used' ? 'ok' : liveTeamsStatus) : liveTeamsStatus, teams: [...liveTeamNames].sort() };
 
+    // Curated query 5: atlassianGoalUpdates — latest health of each linked goal (display context only).
+    let goalUpdates = { status: 'empty', rows: {} };
+    if (ledger) {
+      goalUpdates = { status: disableGoals ? 'empty' : 'sample', rows: {} };
+    } else if (!disableGoals && typeof twg.fetchGoalUpdates === 'function') {
+      const goalIds = [...new Set(requests.flatMap((r) => (r.goals ?? []).map((g) => g.id)).filter(Boolean))];
+      if (goalIds.length) {
+        const remaining = () => Math.max(0, LOOKUP_DEADLINE_MS - (now() - started));
+        try {
+          goalUpdates = await twg.fetchGoalUpdates(goalIds.slice(0, 12), { timeLimitMs: Math.min(3000, remaining()) });
+        } catch { goalUpdates = { status: 'unavailable', rows: {} }; }
+        requests = requests.map((r) => ({
+          ...r,
+          goals: (r.goals ?? []).map((g) => ({ ...g, state: goalUpdates.rows?.[g.id]?.state ?? g.state ?? null })),
+        }));
+      } else if (useSampleGraph) {
+        goalUpdates = { status: 'sample', rows: {} };
+      }
+    }
+
     const graphEdges = {
+      goalUpdates: { status: goalUpdates.status },
       teams: {
         status: ledger ? (simulateEmpty ? 'empty' : 'sample') : graph.status,
         rosterStatus: rosterEdge.status,
@@ -337,6 +358,25 @@ export function createHandlers(deps) {
       if (!drift) return { hasActiveRule: false, issueKey: payload.issueKey ?? context?.extension?.issue?.key ?? null };
       const issueKey = text(payload.issueKey ?? context?.extension?.issue?.key, 'issueKey', 60, { optional: true }) || null;
       return drift.getIssueCheck({ issueKey, viewerId, cloudId: cloudIdFromContext(context) });
+    }),
+
+    // Status for the optional workflow gate shown in Jira & Setup. Reads app storage only.
+    getWorkflowGate: handle(async () => {
+      let rule = null;
+      try { rule = await storage.getActiveRule(); } catch { rule = null; }
+      return {
+        validatorName: 'Rehearsal spending policy gate',
+        bypassLabels: ['rehearsal-approved', 'finance-approved'],
+        blocks: ['REFUSED', 'NEEDS_VP', 'NEEDS_FINANCE'],
+        hasActiveRule: Boolean(rule?.policyText),
+        activeRule: rule?.policyText ? {
+          firstSentence: String(rule.policyText).split('\n').map((l) => l.trim()).find(Boolean) ?? null,
+          digest: rule.digest ?? null,
+          pageId: rule.pageId ?? null,
+          projectKey: rule.projectKey ?? null,
+          publishedAt: rule.publishedAt ?? null,
+        } : null,
+      };
     }),
 
     getWeeklyDrift: handle(async (payload) => {

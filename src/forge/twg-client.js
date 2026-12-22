@@ -5,6 +5,7 @@ export const OPERATION = 'rehearsal_userTeams';
 export const GOALS_OPERATION = 'rehearsal_requestGoals';
 export const ROSTER_OPERATION = 'rehearsal_teamRoster';
 export const SPACE_TEAMS_OPERATION = 'rehearsal_spaceTeams';
+export const GOAL_UPDATES_OPERATION = 'rehearsal_goalUpdates';
 
 const userTeamsQuery = (after) => `
   query rehearsal_userTeams($userId: ID!, $first: Int${after ? ', $after: String' : ''}) {
@@ -32,6 +33,17 @@ const teamRosterQuery = (after) => `
     }
   }
 `;
+
+// The goal's latest status update, as its owner last reported it.
+const GOAL_UPDATES_QUERY = `
+  query rehearsal_goalUpdates($g: ID!, $first: Int) {
+    atlassianGoalUpdates(goalId: $g, first: $first) {
+      edges { node { __typename ... on AtlassianGoalUpdate { newState createdAt } } }
+    }
+  }
+`;
+const GOAL_ARI = /^ari:cloud:townsquare:[^\s/]+:goal\x2f[^\s]+$/i;
+const GOAL_STATES = new Set(['PENDING', 'ON_TRACK', 'AT_RISK', 'OFF_TRACK', 'DONE', 'PAUSED', 'CANCELLED', 'ARCHIVED']);
 
 const spaceTeamsQuery = (after) => `
   query rehearsal_spaceTeams($spaceAri: ID!, $first: Int${after ? ', $after: String' : ''}) {
@@ -381,5 +393,47 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
     return { status, rows, teams, complete: allComplete && !errors.length && teams.length > 0, errors };
   }
 
-  return { resolveTeams, requestGoals, teamRoster, spaceTeams };
+
+  /* Curated query: atlassianGoalUpdates (operation rehearsal_goalUpdates).
+     Reads the latest status update of each linked goal (on track, at risk, off track, ...).
+     Display context only: goal health never changes a replayed answer.
+     Never throws: a tenant without the Goals app, a missing scope or a timeout answers an empty map. */
+  async function fetchGoalUpdates(goalIds, { simulateEmpty = false, timeLimitMs = budgetMs } = {}) {
+    const ids = [...new Set((goalIds || []).map((id) => String(id)).filter((id) => GOAL_ARI.test(id)))];
+    if (simulateEmpty || !ids.length) return { status: 'empty', rows: {}, errors: [] };
+    const rows = {};
+    const errors = [];
+    const deadline = now() + Math.min(budgetMs, timeLimitMs);
+    let next = 0;
+    const fetchOne = async (id) => {
+      let failure;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (now() >= deadline) { failure ??= { budget: true, message: 'time budget exceeded' }; break; }
+        try {
+          const conn = await withDeadline(
+            executeGraph(GOAL_UPDATES_QUERY, { g: id, first: 1 }, GOAL_UPDATES_OPERATION, 'atlassianGoalUpdates'),
+            deadline
+          );
+          const node = conn.edges[0]?.node;
+          const state = GOAL_STATES.has(node?.newState) ? node.newState : null;
+          rows[id] = state ? { state, createdAt: typeof node.createdAt === 'string' ? node.createdAt : null } : null;
+          return;
+        } catch (err) {
+          if (needsConsent(err)) throw err;
+          failure = err;
+          if (err.budget || [401, 403, 429].includes(err.status)) break;
+        }
+      }
+      rows[id] = null;
+      errors.push({ goalId: id, reason: failure?.budget ? 'TIME_BUDGET' : 'QUERY_ERROR', message: String(failure?.message || 'Error').slice(0, 160) });
+    };
+    const worker = async () => { while (next < ids.length) await fetchOne(ids[next++]); };
+    await Promise.all(Array.from({ length: Math.min(concurrency, 4, ids.length) }, worker));
+    const found = Object.values(rows).filter(Boolean).length;
+    let status = found ? 'live' : 'empty';
+    if (errors.length) status = found ? 'partial' : 'unavailable';
+    return { status, rows, errors };
+  }
+
+  return { resolveTeams, requestGoals, teamRoster, spaceTeams, fetchGoalUpdates };
 }

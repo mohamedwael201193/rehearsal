@@ -7,7 +7,7 @@ import { createReceipt, canonicalJson, sha256 } from '../../src/engine/receipt.j
 import { Q4_FINANCE_LEDGER, SAMPLE_POLICIES, LEDGER_LABEL } from '../../src/data/q4-finance-ledger.js';
 
 export const HANDLERS = ['getWorkspaceContext', 'compilePolicy', 'runRehearsal', 'suggestFixes',
-  'getIssueCheck', 'getWeeklyDrift', 'listProjects', 'seedSampleJiraRequests', 'saveTeamOverride',
+  'getIssueCheck', 'getWeeklyDrift', 'getWorkflowGate', 'listProjects', 'seedSampleJiraRequests', 'saveTeamOverride',
   'listSpaces', 'publishToConfluence', 'getReceiptHistory'];
 
 const ok = (data) => ({ ok: true, data });
@@ -60,6 +60,7 @@ export function createDemoBridge() {
       graphImpact,
       graphEdges: {
         teams: { status: emptyTeams ? 'empty' : 'sample', disabled: emptyTeams, answersDecided: graphImpact.teams.answersDecided },
+        goalUpdates: { status: disableGoals ? 'empty' : 'sample' },
         goals: { status: disableGoals ? 'empty' : 'sample', sample: true, disabled: disableGoals, answersDecided: graphImpact.goals.answersDecided },
         space: { status: disableSpace ? 'empty' : 'sample', sample: true, disabled: disableSpace, linkedTeams: spaceTeams, missedTeams: graphImpact.space.missedTeams },
       },
@@ -79,6 +80,10 @@ export function createDemoBridge() {
       return ok(suggestFixes({ ast: run.ast, requests: run.requests, goal: input.goal || 'fewer_finance', announcementTeam: input.announcementTeam ?? null, knownTeams: run.knownTeams, limit: input.limit || 3 }));
     },
     getIssueCheck: () => ok({ hasActiveRule: false, issueKey: null }),
+    getWorkflowGate: () => ok({
+      validatorName: 'Rehearsal spending policy gate', bypassLabels: ['rehearsal-approved', 'finance-approved'],
+      blocks: ['REFUSED', 'NEEDS_VP', 'NEEDS_FINANCE'], hasActiveRule: false, activeRule: null, demo: true,
+    }),
     getWeeklyDrift: (input) => {
       const run = rehearse({ text: input.text || SAMPLE_POLICIES[0].text, announcementTeam: input.announcementTeam ?? null });
       const recent = run.requests.slice(-7);

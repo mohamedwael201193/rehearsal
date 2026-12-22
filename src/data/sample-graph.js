@@ -2,11 +2,12 @@
 // Used only on the demo ledger or when a user explicitly enables "Use sample graph" on an empty site.
 import { Q4_FINANCE_LEDGER } from './q4-finance-ledger.js';
 
+// state: the goal's latest status update (what atlassianGoalUpdates returns as newState), sample values.
 export const SAMPLE_GOALS = [
-  { id: 'ari:cloud:townsquare:demo:goal/g-enterprise', key: 'GOAL-12', name: 'Launch Enterprise Tier' },
-  { id: 'ari:cloud:townsquare:demo:goal/g-support', key: 'GOAL-18', name: 'Cut Support Resolution Time 30%' },
-  { id: 'ari:cloud:townsquare:demo:goal/g-soc2', key: 'GOAL-24', name: 'SOC 2 Type II Readiness' },
-  { id: 'ari:cloud:townsquare:demo:goal/g-pipeline', key: 'GOAL-31', name: 'Q1 Pipeline Growth' },
+  { id: 'ari:cloud:townsquare:demo:goal/g-enterprise', key: 'GOAL-12', name: 'Launch Enterprise Tier', state: 'ON_TRACK' },
+  { id: 'ari:cloud:townsquare:demo:goal/g-support', key: 'GOAL-18', name: 'Cut Support Resolution Time 30%', state: 'AT_RISK' },
+  { id: 'ari:cloud:townsquare:demo:goal/g-soc2', key: 'GOAL-24', name: 'SOC 2 Type II Readiness', state: 'ON_TRACK' },
+  { id: 'ari:cloud:townsquare:demo:goal/g-pipeline', key: 'GOAL-31', name: 'Q1 Pipeline Growth', state: 'OFF_TRACK' },
 ];
 
 // Deterministic goal links for the 48 Q4 ledger requests:
