@@ -4,10 +4,10 @@ const SEVERITY = { AUTO_APPROVED: 0, NEEDS_FINANCE: 1, NEEDS_VP: 2, REFUSED: 3 }
 const OUTCOMES = [...Object.keys(SEVERITY), 'UNDECIDED'];
 const DIRECTIONS = ['TIGHTENED', 'NEWLY_BLOCKED', 'LOOSENED', 'UNCHANGED', 'UNRESOLVED'];
 const FLIPS = new Set(['TIGHTENED', 'NEWLY_BLOCKED', 'LOOSENED']);
-const FACT_ORDER = ['amount', 'currency', 'team_membership', 'vendor_status', 'category', 'policy_coverage'];
+const FACT_ORDER = ['amount', 'currency', 'team_membership', 'goal_link', 'vendor_status', 'category', 'policy_coverage'];
 const FACT_WORDS = {
   amount: 'the amount', currency: 'a US dollar amount', team_membership: "the requester's team",
-  vendor_status: 'the vendor status', category: 'the category', policy_coverage: 'a clause that covers it',
+  goal_link: 'whether it is linked to a goal', vendor_status: 'the vendor status', category: 'the category', policy_coverage: 'a clause that covers it',
 };
 
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -30,7 +30,7 @@ function assertRequest(request) {
 function testConditions(conditions = {}, request) {
   const facts = [];
   let failed = false;
-  const { amount, teams, vendorStatus, categories, recurring, emergency } = conditions;
+  const { amount, teams, vendorStatus, categories, recurring, emergency, goalLinked } = conditions;
   if (amount && (amount.min != null || amount.max != null)) {
     if (!Number.isFinite(request.amount)) facts.push('amount');
     else if (request.currency !== 'USD') facts.push('currency');
@@ -54,6 +54,10 @@ function testConditions(conditions = {}, request) {
   oneOf(teams, knownTeams(request.teams), 'team_membership');
   oneOf(vendorStatus, request.vendorStatus == null ? null : [request.vendorStatus], 'vendor_status');
   oneOf(categories, request.category == null ? null : [request.category], 'category');
+  if (goalLinked !== null && goalLinked !== undefined) {
+    if (request.goalLinked === null || request.goalLinked === undefined) facts.push('goal_link');
+    else if (Boolean(request.goalLinked) !== goalLinked) failed = true;
+  }
   if (recurring === true && request.recurring !== true) failed = true;
   if (emergency === true && request.emergency !== true) failed = true;
   if (failed) return { state: false, facts: [] };
@@ -137,9 +141,22 @@ function median(values) {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-function findAudienceGap(flippedRequests, requests, announcementTeam, peopleTeams) {
-  const gap = { status: 'NOT_REQUESTED', announcementTeam: announcementTeam || null, missing: [], unknown: [], covered: [] };
-  if (!announcementTeam) return gap;
+function findAudienceGap(flippedRequests, requests, announcementTeam, peopleTeams, spaceTeams = null) {
+  const linkedSpaces = Array.isArray(spaceTeams) && spaceTeams.length ? [...new Set(spaceTeams)] : null;
+  const coveredTargets = new Set([
+    ...(announcementTeam ? [lower(announcementTeam)] : []),
+    ...(linkedSpaces ? linkedSpaces.map(lower) : []),
+  ]);
+  const gap = {
+    status: 'NOT_REQUESTED',
+    announcementTeam: announcementTeam || null,
+    spaceTeams: linkedSpaces ?? [],
+    missedTeams: [],
+    missing: [],
+    unknown: [],
+    covered: [],
+  };
+  if (!coveredTargets.size) return gap;
 
   const ownTeams = new Map();
   for (const request of requests) {
@@ -160,16 +177,25 @@ function findAudienceGap(flippedRequests, requests, announcementTeam, peopleTeam
     const supplied = peopleTeams && Object.hasOwn(peopleTeams, id) ? knownTeams(peopleTeams[id]) : null;
     const teams = supplied ?? (ownTeams.has(id) ? [...ownTeams.get(id)] : null);
     let bucket = gap.unknown;
-    if (teams) bucket = teams.some((team) => lower(team) === lower(announcementTeam)) ? gap.covered : gap.missing;
+    if (teams) {
+      const hit = teams.some((team) => coveredTargets.has(lower(team)));
+      bucket = hit ? gap.covered : gap.missing;
+      if (!hit) {
+        for (const team of teams) {
+          if (!gap.missedTeams.includes(team)) gap.missedTeams.push(team);
+        }
+      }
+    }
     bucket.push(people.get(id));
   }
 
+  gap.missedTeams.sort(compare);
   if (people.size && gap.unknown.length === people.size) gap.status = 'UNKNOWN';
   else gap.status = gap.missing.length || gap.unknown.length ? 'PARTIAL' : 'COMPLETE';
   return gap;
 }
 
-export function replay({ draft, requests, baseline = null, announcementTeam = null, peopleTeams = null } = {}) {
+export function replay({ draft, requests, baseline = null, announcementTeam = null, peopleTeams = null, spaceTeams = null } = {}) {
   assertAst(draft, 'draft');
   if (baseline !== null) assertAst(baseline, 'baseline');
   if (!Array.isArray(requests)) throw new TypeError('requests must be an array');
@@ -286,6 +312,47 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
       estimatedHoursDelta: hoursPerReview === null ? null : Math.round(delta * hoursPerReview * 100) / 100,
       basis: `${sample} Before and after count Finance reviews only (VP reviews are not included) among ${sorted.length - unresolved} requests with both outcomes known; ${unresolved} left out.`,
     },
-    audienceGap: findAudienceGap(flippedRequests, sorted, announcementTeam, peopleTeams),
+    audienceGap: findAudienceGap(flippedRequests, sorted, announcementTeam, peopleTeams, spaceTeams),
+  };
+}
+
+/* Measures exactly how many decisions each Teamwork Graph edge settles by replaying without that edge. */
+export function computeGraphImpact({ draft, requests, baseline = null, announcementTeam = null, peopleTeams = null, spaceTeams = null } = {}) {
+  assertAst(draft, 'draft');
+  if (!Array.isArray(requests)) throw new TypeError('requests must be an array');
+  const full = replay({ draft, requests, baseline, announcementTeam, peopleTeams, spaceTeams });
+  const withoutTeams = replay({
+    draft,
+    requests: requests.map((r) => ({ ...r, teams: null, teamProvenance: 'UNKNOWN' })),
+    baseline,
+    announcementTeam,
+    peopleTeams: null,
+    spaceTeams,
+  });
+  const withoutGoals = replay({
+    draft,
+    requests: requests.map((r) => ({ ...r, goalLinked: null, goals: [], goalProvenance: 'UNKNOWN' })),
+    baseline,
+    announcementTeam,
+    peopleTeams,
+    spaceTeams,
+  });
+  const teamsDecided = Math.max(0, withoutTeams.summary.undecided - full.summary.undecided);
+  const goalsDecided = Math.max(0, withoutGoals.summary.undecided - full.summary.undecided);
+  const missedTeams = full.audienceGap?.missedTeams ?? [];
+  return {
+    teams: {
+      answersDecided: teamsDecided,
+      undecidedWithout: withoutTeams.summary.undecided,
+    },
+    goals: {
+      answersDecided: goalsDecided,
+      undecidedWithout: withoutGoals.summary.undecided,
+    },
+    space: {
+      linkedTeams: Array.isArray(spaceTeams) ? spaceTeams : [],
+      missedTeams,
+      missedCount: missedTeams.length,
+    },
   };
 }

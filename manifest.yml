@@ -6,6 +6,14 @@ modules:
         function: probeResolver
       title: Rehearsal
       icon: resource:rehearsal-ui;favicon.svg
+  jira:issueContext:
+    - key: rehearsal-rule-check
+      resource: rehearsal-ui
+      resolver:
+        function: probeResolver
+      title: Rule check
+      label: Rule check
+      icon: resource:rehearsal-ui;favicon.svg
   confluence:globalPage:
     - key: rehearsal-confluence-page
       resource: rehearsal-ui
@@ -20,9 +28,17 @@ modules:
         function: probeResolver
       title: Rehearsal
       tooltip: Rehearse a spending policy
+  trigger:
+    - key: rehearsal-request-events
+      function: onRequestEvent
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
   function:
     - key: probeResolver
       handler: index.probeResolver
+    - key: onRequestEvent
+      handler: index.onRequestEvent
 resources:
   - key: rehearsal-ui
     path: static/rehearsal-ui
@@ -34,6 +50,10 @@ permissions:
     - read:jira-user
     - read:graph:user:atlassian
     - read:graph:team:atlassian
+    - read:graph:issue:jira
+    - read:graph:goal:atlassian
+    - read:graph:space:confluence
+    - read:graph:project:jira
     - read:page:confluence
     - write:page:confluence
     - read:space:confluence

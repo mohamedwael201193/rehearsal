@@ -32,14 +32,36 @@ export function sha256(value) {
   return sha256Hex(typeof value === 'string' ? value : canonicalJson(value));
 }
 
-const datasetHashOf = (requests) => sha256([...requests].sort((a, b) => compare(a.id, b.id)));
+const stripGoalFields = (r) => {
+  const { goalLinked: _gl, goals: _g, goalProvenance: _gp, ...rest } = r;
+  return rest;
+};
+const datasetHashOf = (requests) => sha256([...requests].sort((a, b) => compare(a.id, b.id)).map(stripGoalFields));
 
-function twgSnapshotHashOf(requests) {
-  const entries = new Set(requests.map((request) => canonicalJson({
-    accountId: request.requester?.accountId ?? null,
-    teams: request.teams ? [...request.teams].sort(compare) : null,
-    provenance: request.teamProvenance ?? 'UNKNOWN',
-  })));
+function ruleUsesGoals(ast) {
+  if (!ast || !Array.isArray(ast.clauses)) return false;
+  return ast.clauses.some((c) => c.enabled !== false && (
+    c.conditions?.goalLinked !== null && c.conditions?.goalLinked !== undefined
+    || (c.exceptions ?? []).some((e) => e.conditions?.goalLinked !== null && e.conditions?.goalLinked !== undefined)
+  ));
+}
+
+function twgSnapshotHashOf(requests, ast = null) {
+  const includeGoals = ruleUsesGoals(ast);
+  const entries = new Set(requests.map((request) => canonicalJson(includeGoals
+    ? {
+        accountId: request.requester?.accountId ?? null,
+        teams: request.teams ? [...request.teams].sort(compare) : null,
+        provenance: request.teamProvenance ?? 'UNKNOWN',
+        requestId: request.id ?? null,
+        goalLinked: request.goalLinked ?? null,
+        goals: Array.isArray(request.goals) ? request.goals.map((g) => g.id || g.key || g.name).sort(compare) : [],
+      }
+    : {
+        accountId: request.requester?.accountId ?? null,
+        teams: request.teams ? [...request.teams].sort(compare) : null,
+        provenance: request.teamProvenance ?? 'UNKNOWN',
+      })));
   return sha256(`[${[...entries].sort(compare).join(',')}]`);
 }
 
@@ -64,7 +86,7 @@ export function createReceipt({ ast, requests, result, timestamp, mode } = {}) {
     policyDraft: ast.source,
     astHash: sha256(ast),
     datasetHash: datasetHashOf(requests),
-    twgSnapshotHash: twgSnapshotHashOf(requests),
+    twgSnapshotHash: twgSnapshotHashOf(requests, ast),
     summaryCounts: JSON.parse(canonicalJson(result.summary)),
     mode,
     timestamp,
@@ -93,7 +115,7 @@ export function verifyReceipt(receipt, payload) {
   check('policyDraft', () => receipt.policyDraft === ast.source);
   check('astHash', () => receipt.astHash === sha256(ast));
   check('datasetHash', () => receipt.datasetHash === datasetHashOf(requests));
-  check('twgSnapshotHash', () => receipt.twgSnapshotHash === twgSnapshotHashOf(requests));
+  check('twgSnapshotHash', () => receipt.twgSnapshotHash === twgSnapshotHashOf(requests, ast));
   check('mode', () => typeof receipt.mode === 'string' && receipt.mode !== '');
   check('timestamp', () => typeof receipt.timestamp === 'string' && receipt.timestamp !== '');
   check('summaryCounts', () => canonicalJson(receipt.summaryCounts) === canonicalJson(

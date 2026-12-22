@@ -165,4 +165,18 @@ export const SAMPLE_POLICIES = [
       'Everything else goes to Finance.',
     ),
   },
+  {
+    id: 'goal-backed',
+    title: 'Goal-backed spending (draft)',
+    announcementTeam: 'Operations',
+    text: lines(
+      'Gift cards are always refused.',
+      'Purchases over $500 from unverified vendors are refused.',
+      'Purchases over $1,000 not linked to a goal need VP approval.',
+      'Marketing requests under $2,000 linked to a goal from approved vendors are auto-approved.',
+      'Requests up to $750 from approved vendors are auto-approved.',
+      'Requests over $10,000 need VP approval.',
+      'Everything else goes to Finance.',
+    ),
+  },
 ];

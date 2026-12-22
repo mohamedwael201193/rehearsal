@@ -71,6 +71,8 @@ const AMBIGUOUS_RE = /(?<![\p{L}])(?:reasonabl[ey]|significant(?:ly)?|large|smal
 const FALLBACK_RE = /(?<![\p{L}])(?:everything else|all other(?:\s+(?:purchases|requests|spending|spend|orders|expenses))?|all others|anything else|otherwise)(?![\p{L}])/giu;
 const SUBJECT_RE = /(?<![\p{L}])(?:purchases?|requests?|orders?|spend|spending|expenses?|anything|everything|items?)(?![\p{L}])/iu;
 const VENDOR_RE = /(?<![\p{L}\p{N}-])(new|unverified|approved|existing)\s+(?:vendors?|suppliers?)(?![\p{L}])/giu;
+const GOAL_NOT_LINKED_RE = /(?<![\p{L}\p{N}-])(?:not\s+(?:linked|tied|backed)\s+(?:to|by)\s+(?:a|any)\s+(?:company\s+|team\s+)?goals?|without\s+(?:a|any)\s+(?:linked\s+)?(?:company\s+|team\s+)?goals?|unlinked\s+to\s+(?:a|any)\s+goals?)(?![\p{L}])/giu;
+const GOAL_LINKED_RE = /(?<![\p{L}\p{N}-])(?:(?:linked|tied)\s+to\s+(?:a|any)\s+(?:company\s+|team\s+)?goals?|backed\s+by\s+(?:a|any)\s+(?:company\s+|team\s+)?goals?|with\s+(?:a|any)\s+linked\s+(?:company\s+|team\s+)?goals?)(?![\p{L}])/giu;
 
 const FILLER = new Set(`a an the all any every each purchase purchases purchasing request requests order orders spend spending
 buy buying expense expenses cost costs costing item items of for from by to on in with is are be will shall must
@@ -82,7 +84,7 @@ please size type category involving at paid`.split(/\s+/));
 const blank = (s, start, end) => s.slice(0, start) + '\u0001'.repeat(end - start) + s.slice(end);
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const emptyConditions = () => ({ amount: null, teams: [], vendorStatus: [], categories: [], recurring: null, emergency: null });
-const hasConditions = (c) => Boolean(c.amount || c.teams.length || c.vendorStatus.length || c.categories.length || c.recurring || c.emergency);
+const hasConditions = (c) => Boolean(c.amount || c.teams.length || c.vendorStatus.length || c.categories.length || c.recurring || c.emergency || c.goalLinked != null);
 
 function parseMoney(raw) {
   const s = raw.replace(/[$,\s]/g, '').toLowerCase();
@@ -156,6 +158,8 @@ function lex(raw, teams) {
     add('vendor', word === 'existing' ? 'approved' : word, s, e);
     take(s, e);
   });
+  each(GOAL_NOT_LINKED_RE, (m, s, e) => { add('goal', false, s, e); take(s, e); });
+  each(GOAL_LINKED_RE, (m, s, e) => { add('goal', true, s, e); take(s, e); });
 
   // "per purchase" is what every limit means; "per month" or "per person" stays unknown.
   each(/(?<![\p{L}])per\s+(?:purchase|request|order|transaction)(?![\p{L}])/giu, (m, s, e) => take(s, e));
@@ -227,6 +231,10 @@ function conditionsFrom(tokens) {
   for (const t of tokens) {
     if (t.type === 'team') uniq(c.teams, t.value);
     else if (t.type === 'vendor') uniq(c.vendorStatus, t.value);
+    else if (t.type === 'goal') {
+      if (c.goalLinked != null && c.goalLinked !== t.value) ok = false;
+      c.goalLinked = t.value;
+    }
     else if (t.type === 'category') {
       if (t.field) c[t.field] = true;
       else uniq(c.categories, t.value);
@@ -335,7 +343,7 @@ function parsePart(lexed, previous) {
   const fallback = Boolean(fallbackMatch) && !hasConditions(conditions);
   if (previous) {
     const scoped = ['teams', 'vendorStatus', 'categories'].some((k) => previous.conditions[k].length)
-      || previous.conditions.recurring || previous.conditions.emergency;
+      || previous.conditions.recurring || previous.conditions.emergency || previous.conditions.goalLinked != null;
     // "otherwise" after a narrow clause in one sentence is not a policy-wide fallback.
     if (fallbackMatch && scoped) return null;
     if (!fallback) {
@@ -345,6 +353,7 @@ function parsePart(lexed, previous) {
       }
       conditions.recurring ??= previous.conditions.recurring;
       conditions.emergency ??= previous.conditions.emergency;
+      if (conditions.goalLinked == null && previous.conditions.goalLinked != null) conditions.goalLinked = previous.conditions.goalLinked;
     }
   } else if (!fallback && !hasConditions(conditions) && !exceptions.length && !SUBJECT_RE.test(lexed.raw)) {
     return null;
@@ -385,7 +394,7 @@ function sentenceParts(source, segment, teams) {
 
 // ---------- ordering and analysis ----------
 
-const specificity = (c) => [c.teams.length, c.vendorStatus.length, c.categories.length, c.recurring, c.emergency].filter(Boolean).length;
+const specificity = (c) => [c.teams.length, c.vendorStatus.length, c.categories.length, c.recurring, c.emergency, c.goalLinked != null].filter(Boolean).length;
 const tier = (cl) => (cl.kind === 'fallback' ? 2 : cl.absolute ? 0 : 1);
 
 /** Enabled rule clauses (then the fallback) in evaluation order. */
@@ -426,12 +435,15 @@ const LISTS = ['teams', 'vendorStatus', 'categories'];
 const contains = (outer, inner) => amountContains(outer.amount, inner.amount)
   && LISTS.every((k) => !outer[k].length || (inner[k].length > 0 && inner[k].every((v) => outer[k].includes(v))))
   && (!outer.recurring || Boolean(inner.recurring))
-  && (!outer.emergency || Boolean(inner.emergency));
+  && (!outer.emergency || Boolean(inner.emergency))
+  && (outer.goalLinked == null || outer.goalLinked === inner.goalLinked);
 
 function intersect(a, b) {
   const amount = intersectAmount(a.amount, b.amount);
   if (emptyRange(amount)) return null;
+  if (a.goalLinked != null && b.goalLinked != null && a.goalLinked !== b.goalLinked) return null;
   const out = { ...emptyConditions(), amount, recurring: a.recurring || b.recurring, emergency: a.emergency || b.emergency };
+  if (a.goalLinked != null || b.goalLinked != null) out.goalLinked = a.goalLinked ?? b.goalLinked;
   for (const k of LISTS) {
     out[k] = !a[k].length ? b[k] : !b[k].length ? a[k] : a[k].filter((v) => b[k].includes(v));
     if (!out[k].length && a[k].length && b[k].length) return null;
