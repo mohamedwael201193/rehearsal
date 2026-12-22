@@ -1,0 +1,105 @@
+import { createHash } from 'node:crypto';
+import { replay } from './replay-engine.js';
+
+const SCHEMA = 'rehearsal-receipt/1';
+const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+export function canonicalJson(value) {
+  const open = new Set();
+  const encode = (item) => {
+    if (item === null || typeof item === 'boolean' || typeof item === 'string') return JSON.stringify(item);
+    if (typeof item === 'number') {
+      if (!Number.isFinite(item)) throw new TypeError('canonicalJson cannot encode NaN or Infinity');
+      return JSON.stringify(item);
+    }
+    if (typeof item !== 'object') throw new TypeError(`canonicalJson cannot encode ${typeof item}`);
+    if (typeof item.toJSON === 'function') return encode(item.toJSON());
+    if (open.has(item)) throw new TypeError('canonicalJson cannot encode a cycle');
+    open.add(item);
+    const text = Array.isArray(item)
+      ? `[${Array.from(item, (entry) => (entry === undefined ? 'null' : encode(entry))).join(',')}]`
+      : `{${Object.keys(item).filter((key) => item[key] !== undefined).sort()
+        .map((key) => `${JSON.stringify(key)}:${encode(item[key])}`).join(',')}}`;
+    open.delete(item);
+    return text;
+  };
+  if (value === undefined) throw new TypeError('canonicalJson cannot encode undefined');
+  return encode(value);
+}
+
+/* Strings are hashed as they are; everything else is hashed as canonical JSON. */
+export function sha256(value) {
+  return createHash('sha256').update(typeof value === 'string' ? value : canonicalJson(value), 'utf8').digest('hex');
+}
+
+const datasetHashOf = (requests) => sha256([...requests].sort((a, b) => compare(a.id, b.id)));
+
+function twgSnapshotHashOf(requests) {
+  const entries = new Set(requests.map((request) => canonicalJson({
+    accountId: request.requester?.accountId ?? null,
+    teams: request.teams ? [...request.teams].sort(compare) : null,
+    provenance: request.teamProvenance ?? 'UNKNOWN',
+  })));
+  return sha256(`[${[...entries].sort(compare).join(',')}]`);
+}
+
+function contentHashOf(receipt) {
+  const { timestamp, contentHash, receiptHash, ...content } = receipt;
+  return sha256(content);
+}
+
+function receiptHashOf(receipt) {
+  const { receiptHash, ...body } = receipt;
+  return sha256(body);
+}
+
+export function createReceipt({ ast, requests, result, timestamp, mode } = {}) {
+  if (!ast || typeof ast.source !== 'string') throw new TypeError('ast must be a compiled policy');
+  if (!Array.isArray(requests)) throw new TypeError('requests must be an array');
+  if (!result?.summary) throw new TypeError('result must be a replay result');
+  if (typeof timestamp !== 'string' || !timestamp) throw new TypeError('timestamp must be a non-empty string');
+  if (typeof mode !== 'string' || !mode) throw new TypeError('mode must be a non-empty string');
+  const receipt = {
+    schema: SCHEMA,
+    policyDraft: ast.source,
+    astHash: sha256(ast),
+    datasetHash: datasetHashOf(requests),
+    twgSnapshotHash: twgSnapshotHashOf(requests),
+    summaryCounts: JSON.parse(canonicalJson(result.summary)),
+    mode,
+    timestamp,
+  };
+  receipt.contentHash = contentHashOf(receipt);
+  receipt.receiptHash = receiptHashOf(receipt);
+  return receipt;
+}
+
+/* payload: {ast, requests, baseline?, announcementTeam?, peopleTeams?} */
+export function verifyReceipt(receipt, payload) {
+  if (!receipt || typeof receipt !== 'object') return { valid: false, failures: ['receipt is missing'] };
+  if (!payload?.ast || !Array.isArray(payload.requests)) {
+    return { valid: false, failures: ['payload is missing ast or requests'] };
+  }
+  const { ast, requests, baseline = null, announcementTeam = null, peopleTeams = null } = payload;
+  const failures = [];
+  const check = (field, test) => {
+    try {
+      if (!test()) failures.push(`${field} does not match`);
+    } catch (error) {
+      failures.push(`${field} could not be checked: ${error.message}`);
+    }
+  };
+  check('schema', () => receipt.schema === SCHEMA);
+  check('policyDraft', () => receipt.policyDraft === ast.source);
+  check('astHash', () => receipt.astHash === sha256(ast));
+  check('datasetHash', () => receipt.datasetHash === datasetHashOf(requests));
+  check('twgSnapshotHash', () => receipt.twgSnapshotHash === twgSnapshotHashOf(requests));
+  check('mode', () => typeof receipt.mode === 'string' && receipt.mode !== '');
+  check('timestamp', () => typeof receipt.timestamp === 'string' && receipt.timestamp !== '');
+  check('summaryCounts', () => canonicalJson(receipt.summaryCounts) === canonicalJson(
+    replay({ draft: ast, requests, baseline, announcementTeam, peopleTeams }).summary,
+  ));
+  check('contentHash', () => receipt.contentHash === contentHashOf(receipt));
+  check('receiptHash', () => receipt.receiptHash === receiptHashOf(receipt));
+  return { valid: failures.length === 0, failures };
+}
