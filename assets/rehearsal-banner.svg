@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="1280" height="340" role="img" aria-labelledby="t d">
+  <title id="t">Rehearsal: rehearse the rule before you publish it</title>
+  <desc id="d">Past purchase requests replayed against a draft spending rule, showing which answers change, with Teamwork Graph team, goal and space edges.</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#1E293B" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow" cx="0.78" cy="0.45" r="0.45">
+      <stop offset="0" stop-color="#2563EB" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#2563EB" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111827"/>
+      <stop offset="1" stop-color="#0B1120"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="340" rx="16" fill="#0F172A"/>
+  <rect width="1280" height="340" rx="16" fill="url(#grid)"/>
+  <rect width="1280" height="340" rx="16" fill="url(#glow)"/>
+  <rect x="0.5" y="0.5" width="1279" height="339" rx="16" fill="none" stroke="#263145"/>
+
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <!-- mark -->
+    <g transform="translate(72 50)">
+      <rect x="0" y="2" width="26" height="3" rx="1.5" fill="#6EA0FF"/>
+      <rect x="0" y="10" width="18" height="3" rx="1.5" fill="#34D399"/>
+      <rect x="0" y="18" width="22" height="3" rx="1.5" fill="#6EA0FF"/>
+      <text x="38" y="19" font-size="20" font-weight="700" fill="#F8FAFC" letter-spacing="-0.3">Rehearsal</text>
+    </g>
+    <text x="72" y="112" font-size="14" font-weight="500" fill="#A9B6CA" font-family="'JetBrains Mono', ui-monospace, monospace">Jira + Confluence  ·  Teamwork Graph  ·  Runs on Atlassian</text>
+    <text x="72" y="176" font-size="50" font-weight="700" fill="#F8FAFC" letter-spacing="-1.8">Rehearse the rule</text>
+    <text x="72" y="232" font-size="50" font-weight="700" letter-spacing="-1.8"><tspan fill="#F8FAFC">before you </tspan><tspan fill="#6EA0FF">publish</tspan><tspan fill="#F8FAFC"> it.</tspan></text>
+    <text x="72" y="276" font-size="18" fill="#CBD5E1">Run a draft spending rule on last quarter's real requests and see</text>
+    <text x="72" y="302" font-size="18" fill="#CBD5E1">which answers would change, before anyone has to live with it.</text>
+  </g>
+
+  <!-- right: replay score schematic -->
+  <g transform="translate(760 40)">
+    <rect x="0" y="0" width="456" height="262" rx="18" fill="url(#base)" stroke="#263145"/>
+    <g font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12" fill="#A9B6CA">
+      <text x="22" y="30">Draft rule</text>
+      <text x="330" y="30" fill="#6EA0FF">Replay</text>
+    </g>
+    <!-- score lines -->
+    <g stroke="#263145" stroke-width="1">
+      <line x1="96" y1="62" x2="430" y2="62"/>
+      <line x1="96" y1="98" x2="430" y2="98"/>
+      <line x1="96" y1="134" x2="430" y2="134"/>
+      <line x1="96" y1="170" x2="430" y2="170"/>
+    </g>
+    <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#A9B6CA" text-anchor="end">
+      <text x="86" y="66">Refused</text>
+      <text x="86" y="102">VP</text>
+      <text x="86" y="138">Finance</text>
+      <text x="86" y="174">Approved</text>
+    </g>
+    <!-- unchanged notes -->
+    <g fill="#475569">
+      <circle cx="112" cy="170" r="5"/><circle cx="150" cy="138" r="5"/><circle cx="196" cy="170" r="5"/>
+      <circle cx="262" cy="138" r="5"/><circle cx="318" cy="170" r="5"/><circle cx="404" cy="138" r="5"/>
+    </g>
+    <!-- changed notes: old position hollow, stem, new position filled -->
+    <g stroke="#34D399" stroke-width="2"><line x1="134" y1="138" x2="134" y2="170"/></g>
+    <circle cx="134" cy="138" r="5" fill="#0F172A" stroke="#34D399" stroke-width="2"/>
+    <circle cx="134" cy="170" r="6" fill="#34D399"/>
+    <g stroke="#6EA0FF" stroke-width="2"><line x1="176" y1="170" x2="176" y2="138"/><line x1="290" y1="138" x2="290" y2="98"/><line x1="372" y1="170" x2="372" y2="102"/></g>
+    <circle cx="176" cy="170" r="5" fill="#0F172A" stroke="#6EA0FF" stroke-width="2"/><path d="M176 132 L182 138 L176 144 L170 138Z" fill="#6EA0FF"/>
+    <circle cx="290" cy="138" r="5" fill="#0F172A" stroke="#6EA0FF" stroke-width="2"/><path d="M290 92 L296 98 L290 104 L284 98Z" fill="#6EA0FF"/>
+    <circle cx="372" cy="170" r="5" fill="#0F172A" stroke="#6EA0FF" stroke-width="2"/><path d="M372 96 L378 102 L372 108 L366 102Z" fill="#6EA0FF"/>
+    <g fill="#F87171"><rect x="222" y="56" width="12" height="12" rx="2"/><rect x="346" y="56" width="12" height="12" rx="2"/></g>
+    <g stroke="#F87171" stroke-width="2"><line x1="228" y1="138" x2="228" y2="68"/><line x1="352" y1="102" x2="352" y2="68"/></g>
+    <circle cx="228" cy="138" r="5" fill="#0F172A" stroke="#F87171" stroke-width="2"/>
+    <circle cx="352" cy="102" r="5" fill="#0F172A" stroke="#F87171" stroke-width="2"/>
+    <!-- undecided ring -->
+    <circle cx="418" cy="170" r="7" fill="none" stroke="#F8FAFC" stroke-width="2"/>
+    <text x="418" y="174" font-size="10" font-weight="700" fill="#F8FAFC" text-anchor="middle" font-family="Inter, sans-serif">?</text>
+    <!-- playhead -->
+    <line x1="392" y1="50" x2="392" y2="184" stroke="#6EA0FF" stroke-width="1.5" stroke-dasharray="3 4"/>
+
+    <!-- graph edges strip -->
+    <line x1="22" y1="200" x2="434" y2="200" stroke="#263145"/>
+    <g font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11">
+      <g transform="translate(22 214)"><rect width="128" height="30" rx="8" fill="#111827" stroke="#263145"/><circle cx="16" cy="15" r="4" fill="#6EA0FF"/><text x="28" y="19" fill="#CBD5E1">user teams</text></g>
+      <g transform="translate(160 214)"><rect width="128" height="30" rx="8" fill="#111827" stroke="#263145"/><circle cx="16" cy="15" r="4" fill="#34D399"/><text x="28" y="19" fill="#CBD5E1">request goals</text></g>
+      <g transform="translate(298 214)"><rect width="136" height="30" rx="8" fill="#111827" stroke="#263145"/><circle cx="16" cy="15" r="4" fill="#6EA0FF"/><text x="28" y="19" fill="#CBD5E1">team rosters</text></g>
+    </g>
+  </g>
+</svg>
