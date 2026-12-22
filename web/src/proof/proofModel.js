@@ -1,0 +1,42 @@
+// Pure content of the proof wall: the build record and the requests the draft would change.
+import { shapeOf, VERDICT_WORDS } from '../workspace/model.js';
+import { platformFigure } from '../stage/stageModel.js';
+
+/* Fewer changes than this read better as a still list than as a moving band. */
+export const MARQUEE_MIN = 8;
+
+export function checks(proof) {
+  const run = (record) => ({ figure: `${record.passed}/${record.total}`, ok: record.total > 0 && record.passed === record.total });
+  const platform = platformFigure(proof);
+  return [
+    { id: 'tests', ...run(proof.tests), title: 'tests passing', source: 'Recorded from npm test' },
+    { id: 'verify', ...run(proof.verify), title: 'verifier checks passing', source: 'Recorded from npm run verify' },
+    { id: 'platform', figure: platform.value, ok: true, title: platform.label, source: platform.source },
+    {
+      id: 'hosts', figure: String(proof.externalHosts), ok: proof.externalHosts === 0,
+      title: 'external hosts declared', source: 'Read from manifest.yml',
+    },
+  ];
+}
+
+export function changedRows(result, requests) {
+  const byId = new Map(requests.map((r) => [r.id, r]));
+  return result.traces
+    .filter((t) => t.flipped && byId.has(t.requestId))
+    .map((t) => {
+      const request = byId.get(t.requestId);
+      return {
+        id: t.requestId,
+        key: request.key,
+        amount: request.amount,
+        currency: request.currency,
+        before: VERDICT_WORDS[t.previousOutcome] ?? 'No record',
+        after: VERDICT_WORDS[t.rehearsedOutcome],
+        kind: shapeOf(t),
+      };
+    })
+    .sort((a, b) => a.key.localeCompare(b.key, 'en', { numeric: true }));
+}
+
+/* Two rows taking turns, so neighbouring keys are never stacked on one another. */
+export const twoRows = (rows) => [rows.filter((_, i) => i % 2 === 0), rows.filter((_, i) => i % 2 === 1)];
