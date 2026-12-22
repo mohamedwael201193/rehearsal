@@ -375,7 +375,9 @@ function lex(raw, teams) {
       take(s, e);
     });
   }
-  for (const [tier, re, named] of VERDICT_PATTERNS) {
+  // Every verdict phrase contains one of these words, so a line without any needs no scan.
+  const mentionsVerdict = /approv|review|sign|goe?s?\s|refus|prohibit|declin|forbid|bann|allow|permit|reimburs|purchas|spend/i.test(raw);
+  for (const [tier, re, named] of mentionsVerdict ? VERDICT_PATTERNS : []) {
     if ((named || !tier) && !mentionsApprover) continue;
     each(re, (m, s, e) => {
       const title = tier ? null : titleOf(m.groups.title);
