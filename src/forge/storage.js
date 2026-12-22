@@ -135,6 +135,12 @@ export function createStorage({ kvs, now = Date.now, beginsWith = (value) => ({ 
     async getDigest() {
       return (await need().get('digest:current')) ?? null;
     },
+    async saveDigestDelivery(record) {
+      return put('digest-delivery:current', record);
+    },
+    async getDigestDelivery() {
+      return (await need().get('digest-delivery:current')) ?? null;
+    },
     // One per viewer: issue keys and goal keys only.
     async saveGoalSnapshot(viewerId, links) {
       if (!validAccount(text(viewerId, 'viewerId', 128))) throw bad('viewerId has unsupported characters.');

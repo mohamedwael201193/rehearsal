@@ -35,7 +35,7 @@ export function factsOf({ result, requests, ast, title }) {
   const end = stateAfter(result, ordered, ordered.length);
   return {
     title,
-    rules: ast.clauses.filter((c) => c.enabled !== false && c.kind !== 'unparsed').length,
+    rules: ast.clauses.filter((c) => c.enabled !== false && c.kind !== 'unparsed' && c.kind !== 'setting').length,
     teams: teams.size,
     unknown: unknown.size,
     total: ordered.length,

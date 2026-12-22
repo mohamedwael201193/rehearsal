@@ -72,7 +72,9 @@ export function useRehearsal(bridge) {
     () => teamNames(data.knownTeams?.length ? data.knownTeams : FALLBACK_TEAMS, overrides),
     [data.knownTeams, overrides],
   );
-  const compile = useCallback((text) => compilePolicy(text, { knownTeams }), [knownTeams]);
+  // Present only on live Jira runs whose team lookup finished.
+  const siteTeams = useMemo(() => (data.siteTeams ? teamNames(data.siteTeams, overrides) : undefined), [data.siteTeams, overrides]);
+  const compile = useCallback((text) => compilePolicy(text, { knownTeams, ...(siteTeams ? { siteTeams } : {}) }), [knownTeams, siteTeams]);
 
   if (!histories.current.has(policyId)) {
     const policy = policies.find((p) => p.id === policyId);
@@ -81,7 +83,7 @@ export function useRehearsal(bridge) {
   const history = histories.current.get(policyId);
   const stored = history.current;
   // Team names learned after a load can change how a sentence reads; enabled flags are kept.
-  const ast = useMemo(() => compileDraft(stored, knownTeams), [stored, knownTeams]);
+  const ast = useMemo(() => compileDraft(stored, knownTeams, siteTeams), [stored, knownTeams, siteTeams]);
   const bump = () => setVersion((v) => v + 1);
 
   const isLedger = data.mode === 'ledger' || data.source === 'DEMO_LEDGER';

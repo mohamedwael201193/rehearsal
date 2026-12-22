@@ -1,5 +1,5 @@
 // The weekly digest. Built as the app from Jira and app storage only: it never queries Teamwork Graph and
-// never posts anywhere. Stored once, and narrowed to the issues the viewer can open when it is read.
+// posts only through the optional delivery an administrator turns on. Stored once, and narrowed to the issues the viewer can open when it is read.
 import { compilePolicy } from '../engine/policy-compiler.js';
 import { replay, testClause } from '../engine/replay-engine.js';
 import { HISTORY_LIMIT } from './history.js';
@@ -54,13 +54,13 @@ function capTotals(ast, requests, at) {
       });
     }
   }
-  return out.sort((a, b) => b.total / b.limit - a.total / a.limit).slice(0, ROWS);
+  return out.sort((a, b) => b.total / b.limit - a.total / a.limit);
 }
 
-export function createDigestJob({ storage, appJira, now = Date.now }) {
-  return async function weeklyDigest() {
+export function createDigestBuilder({ storage, appJira, now = Date.now }) {
+  return async function buildDigest() {
     const rule = await storage.getActiveRule();
-    if (!rule?.policyText) return { skipped: 'no_active_rule' };
+    if (!rule?.policyText) return null;
     const found = await appJira.fetchRequests({
       ...(rule.projectKey ? { projectKey: rule.projectKey } : {}), maxResults: HISTORY_LIMIT
     });
@@ -84,12 +84,23 @@ export function createDigestJob({ storage, appJira, now = Date.now }) {
         ...(newVendor ? { newVendor: { vendor: r.vendor ?? null, vendorStatus: r.vendorStatus } } : {})
       };
     });
+    const creep = capTotals(ast, requests, at);
     const digest = {
       generatedAt: new Date(at).toISOString(), windowDays: 7, projectKey: rule.projectKey ?? null,
-      ruleDigest: rule.digest, truncated: Boolean(found.truncated), items, creep: capTotals(ast, requests, at)
+      ruleDigest: rule.digest, truncated: Boolean(found.truncated), items, creep: creep.slice(0, ROWS), creepMore: Math.max(0, creep.length - ROWS)
     };
     await storage.saveDigest(digest);
-    return { saved: true, requests: items.length };
+    return { digest, rule };
+  };
+}
+
+export function createDigestJob({ storage, appJira, now = Date.now, delivery = null }) {
+  const build = createDigestBuilder({ storage, appJira, now });
+  return async function weeklyDigest() {
+    const built = await build();
+    if (!built) return { skipped: 'no_active_rule' };
+    if (delivery) await delivery.deliver(built.digest, built.rule);
+    return { saved: true, requests: built.digest.items.length };
   };
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AudienceGap from '../workspace/AudienceGap.jsx';
 import JiraTools from '../workspace/JiraTools.jsx';
+import DigestDelivery from './DigestDelivery.jsx';
 import ReceiptPrinter from '../printer/ReceiptPrinter.jsx';
 import { affectedCounts, hasDollars, money, plural } from '../workspace/model.js';
 import { AmountNotice, JiraEmpty, jiraEmpty, publishAction } from '../workspace/JiraNotice.jsx';
@@ -206,16 +207,18 @@ function SetupView({ r }) {
       <section className="fs-card" aria-labelledby="fs-rovo-title" data-testid="ask-rovo">
         <header className="fs-card-head">
           <h2 id="fs-rovo-title">Ask Rovo</h2>
-          <span className="fs-chip">Read only</span>
+          <span className="fs-chip">Actions only read</span>
         </header>
-        <p className="fs-note">The Rehearsal agent in Rovo has three actions:</p>
+        <p className="fs-note">The Rehearsal agent in Rovo has four actions:</p>
         <ul className="fs-note">
           <li>Rehearse a policy draft</li>
           <li>Check an issue against the published rule</li>
           <li>Show what Teamwork Graph teams, goals and goal health contribute</li>
+          <li>Check weekly drift</li>
         </ul>
         <p className="fs-note">Example prompt: <q>Rehearse: Requests over $5,000 need VP approval. Everything else goes to Finance.</q></p>
       </section>
+      <DigestDelivery r={r} />
       <WorkflowGate r={r} />
       <div className="fs-health">
         <section className="fs-card fs-health-card">

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { approverOf, fxLine, periodLine } from './cw33.js';
-import { FX_NOTE } from '../../../src/engine/fx.js';
+import { fxNote } from '../../../src/engine/fx.js';
 import Value from './Value.jsx';
 import { answerWords, changeWords, FACT_WORDS, howToAdd, PROVENANCE_WORDS, shapeOf, verdictWords } from './model.js';
 import { Shape } from './Instruments.jsx';
@@ -18,7 +18,7 @@ function Detail({ r, request, trace, teams }) {
           : trace.explanation.replace(/^Clause c(\d+) gives \w+:/, `Sentence $1 gives ${answerWords(trace.rehearsedOutcome, approverOf(trace), r.firstReview)}:`)}
       </p>
       {trace.periodSpend && <p className="ws-small">{periodLine(trace.periodSpend)}</p>}
-      {trace.fx && <p className="ws-small">{fxLine(trace.fx)}. {FX_NOTE}</p>}
+      {trace.fx && <p className="ws-small">{fxLine(trace.fx)}. {fxNote([trace.fx])}</p>}
       <p className="ws-small">
         {request.requester?.displayName ?? 'Unknown requester'}. Team: {request.teams?.join(', ') || 'unknown'}.
         {' '}Source: {PROVENANCE_WORDS[request.teams?.length ? request.teamProvenance : 'UNKNOWN']}.

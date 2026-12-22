@@ -10,7 +10,8 @@ import { weeklyDigestFrom } from './workspace/cw33.js';
 
 export const HANDLERS = ['getWorkspaceContext', 'compilePolicy', 'runRehearsal', 'suggestFixes',
   'getIssueCheck', 'getWeeklyDrift', 'getWeeklyDigest', 'getNewlyUnlinkedGoals', 'getWorkflowGate', 'listProjects', 'seedSampleJiraRequests', 'saveTeamOverride',
-  'listSpaces', 'publishToConfluence', 'getReceiptHistory'];
+  'listSpaces', 'publishToConfluence', 'getReceiptHistory',
+  'getDigestDelivery', 'enableDigestDelivery', 'disableDigestDelivery', 'sendDigestNow'];
 
 const ok = (data) => ({ ok: true, data });
 const no = (code, message) => ({ ok: false, error: { code, message } });
@@ -166,6 +167,10 @@ export function createDemoBridge() {
       });
     },
     getReceiptHistory: () => ok({ receipts: [] }),
+    getDigestDelivery: () => ok({ enabled: false, canManage: false, demo: true }),
+    enableDigestDelivery: unavailable,
+    disableDigestDelivery: unavailable,
+    sendDigestNow: unavailable,
   };
 
   return wrap('demo', (name, input) => handlers[name](input));

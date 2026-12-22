@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { approverOf, fxLine, periodLine } from './cw33.js';
-import { FX_NOTE } from '../../../src/engine/fx.js';
+import { fxNote } from '../../../src/engine/fx.js';
 import { FACT_WORDS, howToAdd, valueWords } from './model.js';
 
 const VERDICT_LABELS = {
@@ -59,7 +59,7 @@ export default function IssueRuleCheck({ bridge, issueKey }) {
       </div>
       {valueWords(d) !== 'No amount' && <p className="ws-ic-sub">Request: {valueWords(d)}</p>}
       {d.periodSpend && <p className="ws-ic-sub">{periodLine(d.periodSpend)}</p>}
-      {d.fx && <p className="ws-ic-sub">{fxLine(d.fx)}. {FX_NOTE}</p>}
+      {d.fx && <p className="ws-ic-sub">{fxLine(d.fx)}. {fxNote([d.fx])}</p>}
       {d.decidingSentence && (
         <p className="ws-ic-clause">“{d.decidingSentence}”</p>
       )}

@@ -131,8 +131,8 @@ export function parseAmount(raw, unit = 'amount') {
 export function publishBlockers(ast, result, ownerDecisions = {}) {
   const unparsed = ast.clauses.find((c) => c.enabled && c.kind === 'unparsed');
   if (unparsed) return { reason: 'Publishing waits until every sentence is understood.', clauseId: unparsed.id };
-  const invalid = ast.diagnostics.find((d) => d.code === 'INVALID_RANGE');
-  if (invalid) return { reason: 'Publishing waits until every amount range can match.', clauseId: invalid.clauseIds[0] };
+  const invalid = ast.diagnostics.find((d) => ['INVALID_RANGE', 'INVALID_RATE', 'DUPLICATE_RATE'].includes(d.code));
+  if (invalid) return { reason: invalid.code !== 'INVALID_RANGE' ? 'Publishing waits until each exchange rate is valid and set once.' : 'Publishing waits until every amount range can match.', clauseId: invalid.clauseIds[0] };
   const open = result.traces.filter((t) => t.rehearsedOutcome === 'UNDECIDED' && !ownerDecisions[t.requestId]);
   if (!open.length) return null;
   return {
@@ -213,7 +213,7 @@ export function readiness(ast, traces, ownerDecisions = {}) {
   const open = traces.filter((t) => t.rehearsedOutcome === 'UNDECIDED');
   const resolved = open.filter((t) => ownerDecisions[t.requestId]).length;
   const unparsed = ast.clauses.filter((c) => c.enabled && c.kind === 'unparsed');
-  const invalid = ast.diagnostics.filter((d) => d.code === 'INVALID_RANGE');
+  const invalid = ast.diagnostics.filter((d) => ['INVALID_RANGE', 'INVALID_RATE', 'DUPLICATE_RATE'].includes(d.code));
   const blocked = unparsed.length + invalid.length > 0;
   const ready = !blocked && resolved === open.length;
   let fraction = open.length ? resolved / open.length : 1;

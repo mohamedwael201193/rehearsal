@@ -29,7 +29,7 @@ export function publishAction(r) {
     return { kind: 'resolve', label: 'Resolve ' + open + ' undecided', disabled: false, title: 'Resolve ' + open + ' ' + word + ' before publishing' };
   }
   const blocked = (r.ast?.clauses ?? []).some((c) => c.enabled && c.kind === 'unparsed')
-    || (r.ast?.diagnostics ?? []).some((d) => d.code === 'INVALID_RANGE');
+    || (r.ast?.diagnostics ?? []).some((d) => ['INVALID_RANGE', 'INVALID_RATE', 'DUPLICATE_RATE'].includes(d.code));
   if (blocked) return { kind: 'blocked', label: 'Fix the draft first', disabled: false, title: 'A sentence blocks publishing' };
   return { kind: 'publish', label: 'Publish with proof', disabled: false, title: 'Publish the receipt to Confluence' };
 }

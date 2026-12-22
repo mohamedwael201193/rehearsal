@@ -1,6 +1,6 @@
 import { announcementWords, answerWords, FACT_WORDS, howToAdd, shapeOf, TEAM_SOURCE_WORDS } from './model.js';
 import { approverOf, fxLine, periodLine } from './cw33.js';
-import { FX_NOTE } from '../../../src/engine/fx.js';
+import { fxNote } from '../../../src/engine/fx.js';
 import Value from './Value.jsx';
 import { Shape } from './Instruments.jsx';
 
@@ -52,7 +52,7 @@ export default function Inspector({ first, heading, ast, request, trace, gap, pe
       </p>
       <p className="ws-inspect-why">{pending ? 'The draft has not reached this request.' : <>{why.lead}{why.text && <>: <q>{why.text}</q></>}</>}</p>
       {!pending && trace.periodSpend && <p className="ws-inspect-why" data-testid="period-line">{periodLine(trace.periodSpend)}</p>}
-      {!pending && trace.fx && <p className="ws-inspect-why">{fxLine(trace.fx)}. {FX_NOTE}</p>}
+      {!pending && trace.fx && <p className="ws-inspect-why">{fxLine(trace.fx)}. {fxNote([trace.fx])}</p>}
       <dl>
         <div>
           <dt>Team</dt>

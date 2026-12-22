@@ -1,4 +1,4 @@
-// Confluence v2 pages, read and written as the signed-in user.
+// Confluence v2 pages, read and written as whoever the injected request function acts for.
 import { route } from '@forge/api';
 import { httpHint } from './http.js';
 
@@ -18,7 +18,7 @@ export class ConfluenceError extends Error {
 export function escapeXml(value) {
   return String(value ?? '')
     .replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
-    .replace(/\[Rehearsal receipt:/gi, '(Rehearsal receipt:')
+    .replace(/\[Rehearsal (receipt|digest):/gi, '(Rehearsal $1:')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
@@ -103,10 +103,10 @@ export function renderReceiptStorage({ wording = '', result, requests = [], deci
 }
 
 // Replaces the marked section, or appends one. Everything outside it is kept byte for byte.
-export function mergeSection(existing, section) {
-  const block = `<p>${START_MARKER}</p>${section}<p>${END_MARKER}</p>`;
-  const starts = [...existing.matchAll(markerPattern(START_MARKER))];
-  const ends = [...existing.matchAll(markerPattern(END_MARKER))];
+export function mergeSection(existing, section, [start, end] = [START_MARKER, END_MARKER]) {
+  const block = `<p>${start}</p>${section}<p>${end}</p>`;
+  const starts = [...existing.matchAll(markerPattern(start))];
+  const ends = [...existing.matchAll(markerPattern(end))];
   if (!starts.length && !ends.length) return existing + block;
   if (starts.length !== 1 || ends.length !== 1 || ends[0].index < starts[0].index) {
     throw new ConfluenceError('MARKER_CONFLICT', 'The Rehearsal markers on this page are unbalanced or repeated. Nothing was changed.');
@@ -155,22 +155,26 @@ export function createConfluenceAdapter({ requestConfluence }) {
     url: page._links?.base && page._links?.webui ? `${page._links.base}${page._links.webui}` : null
   });
 
-  async function publish({ pageId, spaceId, parentId, title, section }) {
+  async function publish({ pageId, spaceId, parentId, title, section, message = 'Rehearsal receipt', markers, currentOnly = false }) {
     if (typeof section !== 'string' || !section) throw new ConfluenceError('BAD_INPUT', 'Nothing to publish.');
     if (!pageId) {
       const body = {
         spaceId: numericId(spaceId, 'spaceId'), status: 'current', title,
-        body: { representation: 'storage', value: mergeSection('', section) }
+        body: { representation: 'storage', value: mergeSection('', section, markers) }
       };
       if (parentId) body.parentId = numericId(parentId, 'parentId');
       return result(await call(route`/wiki/api/v2/pages`, { method: 'POST', body: JSON.stringify(body) }, 'create'));
     }
     const id = numericId(pageId, 'pageId');
     const page = await read(id);
+    // A trashed or archived page counts as gone.
+    if (currentOnly && page.status && page.status !== 'current') {
+      throw new ConfluenceError('CONFLUENCE_FAILED', 'The page is no longer there.', 404);
+    }
     const body = {
       id: String(page.id), status: page.status || 'current', title: page.title,
-      body: { representation: 'storage', value: mergeSection(page.body.storage.value, section) },
-      version: { number: page.version.number + 1, message: 'Rehearsal receipt' }
+      body: { representation: 'storage', value: mergeSection(page.body.storage.value, section, markers) },
+      version: { number: page.version.number + 1, message }
     };
     return result(await call(route`/wiki/api/v2/pages/${id}`, { method: 'PUT', body: JSON.stringify(body) }, 'update'));
   }

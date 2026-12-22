@@ -181,7 +181,7 @@ app:
     architecture: arm64
   rovo:
     tag: rehearse
-    description: Tests spending rules on your Jira requests and reports weekly drift. Read-only.
+    description: Tests spending rules on Jira requests, reports drift. Actions only read.
     keywords:
       - spending policy
       - approvals

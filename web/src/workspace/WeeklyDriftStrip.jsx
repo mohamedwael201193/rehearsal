@@ -13,6 +13,7 @@ function Digest({ digest, unlinked }) {
   return (
     <div className="ws-digest" data-testid="weekly-digest">
       {digest?.sample && <p><strong>Sample data</strong>: 48 invented requests.</p>}
+      {digest?.sample && <p>Sending this digest to a Confluence page works in Jira only.</p>}
       {!rows.length && digest?.message && <p>{digest.message}</p>}
       <ul>
         {rows.map((row) => <li key={row.id}>{row.label}: <strong>{row.count}</strong>{row.detail && ` (${row.detail})`}</li>)}

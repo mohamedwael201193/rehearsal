@@ -26,7 +26,7 @@ export function periodTotals(traces = []) {
   return [...top.values()];
 }
 
-export const fxLine = (fx) => (fx ? `${fx.from} to ${fx.to} at ${fx.rate}` : null);
+export const fxLine = (fx) => (fx ? `${fx.from} to ${fx.to} at ${fx.rate}${fx.source === 'rule' ? ' (set in the rule)' : ''}` : null);
 export const fxLines = (traces = []) => [...new Set(traces.map((t) => fxLine(t.fx)).filter(Boolean))];
 
 export function laneView(routing) {

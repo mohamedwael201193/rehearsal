@@ -8,7 +8,8 @@ import { createConfluenceAdapter } from './forge/confluence-adapter.js';
 import { createStorage } from './forge/storage.js';
 import { createDriftService } from './forge/drift.js';
 import { createPolicyValidator } from './forge/validator.js';
-import { createDigestJob } from './forge/digest.js';
+import { createDigestJob, createDigestBuilder } from './forge/digest.js';
+import { createDigestDelivery } from './forge/digest-delivery.js';
 import { createHandlers } from './forge/handlers.js';
 import { createRovoActions } from './forge/rovo-actions.js';
 
@@ -27,9 +28,13 @@ const appJira = createJiraAdapter({ requestJira: (url, init) => api.asApp().requ
 const confluence = createConfluenceAdapter({ requestConfluence: (url, init) => api.asUser().requestConfluence(url, init) });
 const drift = createDriftService({ storage, appJira, userJira, twg });
 
-const handlers = createHandlers({ twg, jira: userJira, confluence, storage, drift });
+// The digest page is created and updated as the app, never as a person.
+const appConfluence = createConfluenceAdapter({ requestConfluence: (url, init) => api.asApp().requestConfluence(url, init) });
+const delivery = createDigestDelivery({ storage, confluence: appConfluence, build: createDigestBuilder({ storage, appJira }) });
 
-const digestJob = createDigestJob({ storage, appJira });
+const handlers = createHandlers({ twg, jira: userJira, confluence, storage, drift, delivery });
+
+const digestJob = createDigestJob({ storage, appJira, delivery });
 export const weeklyDigest = () => digestJob();
 
 const resolver = new Resolver();

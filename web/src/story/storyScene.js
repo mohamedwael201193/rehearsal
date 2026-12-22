@@ -29,7 +29,7 @@ export function phases(p) {
 /* The sentence to show: the one behind most changes among those that name an amount. */
 export function pickSentence(ast, result) {
   const flips = new Map(result.clauses.map((c) => [c.clauseId, c.flipped]));
-  const rules = ast.clauses.filter((c) => c.enabled);
+  const rules = ast.clauses.filter((c) => c.enabled && c.kind !== 'setting');
   const measured = (t) => ['amount', 'percent', 'days', 'hours'].includes(t.type);
   const withAmount = rules.filter((c) => c.tokens.some(measured));
   const clause = [...(withAmount.length ? withAmount : rules)]

@@ -32,7 +32,7 @@ export function createHandlers(deps) {
   const {
     twg, jira, confluence, storage, drift = null, now = Date.now,
     compilePolicy = defaultCompile, replay = defaultReplay, createReceipt = defaultReceipt,
-    suggestFixes = defaultSuggestFixes,
+    suggestFixes = defaultSuggestFixes, delivery = null,
   } = deps;
 
   const handle = (fn) => async ({ payload, context } = {}) => {
@@ -217,7 +217,16 @@ export function createHandlers(deps) {
       ...Object.values(byAccount).flatMap((v) => v.teams || []),
       ...strings(payload.knownTeams, 50)
     ])].sort();
-    let ast = compilePolicy(policyText, { knownTeams });
+    // Names actually on this site, only when the lookup ran on live data and finished.
+    const lookedUp = !ledger && !simulateEmpty && ids.length > 0 && !warnings.length
+      && (graph.status === 'ok' || (graph.status === 'empty' && !graph.errors.length))
+      && (!rosterEdge.teamsTotal || rosterEdge.complete);
+    const siteTeams = lookedUp ? [...new Set([
+      ...discoveredTeamAris.map((t) => t.displayName),
+      ...Object.values(byAccount).flatMap((v) => v.teams || []),
+      ...Object.values(overrides).flatMap((o) => o.teams || [])
+    ].filter(Boolean))].sort() : null;
+    let ast = compilePolicy(policyText, { knownTeams, ...(siteTeams ? { siteTeams } : {}) });
     for (const id of strings(payload.disabledClauseIds)) {
       if (ast.clauses.some((c) => c.id === id)) ast = toggleClause(ast, id, false);
     }
@@ -307,7 +316,7 @@ export function createHandlers(deps) {
       ...(sampleOverlay ? { sampleOverlay } : {}),
       fetched: fetched.fetched, skipped: fetched.skipped, truncated: fetched.truncated,
       ...(fetched.jql ? { jql: fetched.jql } : {}),
-      graph, graphEdges, liveTeams, graphImpact, warnings, overrides: appliedOverrides, knownTeams, ast, requests, result
+      graph, graphEdges, liveTeams, graphImpact, warnings, overrides: appliedOverrides, knownTeams, ...(siteTeams ? { siteTeams } : {}), ast, requests, result
     };
   }
 
@@ -326,7 +335,45 @@ export function createHandlers(deps) {
     return decisions;
   }
 
+  // Digest delivery is for administrators. The project comes from the published rule, never from the browser.
+  const deliveryAdmin = async () => {
+    const rule = await storage.getActiveRule();
+    return { rule, admin: Boolean(await jira.canEditTeams(rule?.projectKey ?? undefined)) };
+  };
+  const requireDeliveryAdmin = async () => {
+    const found = await deliveryAdmin();
+    if (!delivery || !found.admin) throw fail('FORBIDDEN', 'Only a Jira administrator can change digest delivery.');
+    return found;
+  };
+  const needRule = (rule) => {
+    if (!rule?.policyText) throw fail('BAD_INPUT', 'Publish a spending rule first.');
+  };
+
   return {
+    getDigestDelivery: handle(async () => {
+      const { admin } = await deliveryAdmin();
+      return { ...(await delivery.get()), canManage: admin };
+    }),
+    enableDigestDelivery: handle(async (payload, viewerId) => {
+      const { rule } = await requireDeliveryAdmin();
+      if (payload.confirm !== true) throw fail('CONFIRM_REQUIRED', 'Turning on delivery needs confirm: true. Nothing was created.');
+      const spaceId = String(payload.spaceId ?? '');
+      if (!/^\d{1,20}$/.test(spaceId)) throw fail('BAD_INPUT', 'Choose a space.');
+      needRule(rule);
+      // The app writes as itself, so the space must be one this person can see.
+      if (!(await confluence.listSpaces()).some((s) => s.id === spaceId)) throw fail('BAD_INPUT', 'Choose a space you can open.');
+      return { ...(await delivery.enable({ spaceId, by: viewerId })), canManage: true };
+    }),
+    disableDigestDelivery: handle(async () => {
+      await requireDeliveryAdmin();
+      return { ...(await delivery.disable()), canManage: true };
+    }),
+    sendDigestNow: handle(async () => {
+      const { rule } = await requireDeliveryAdmin();
+      needRule(rule);
+      return { ...(await delivery.sendNow()), canManage: true };
+    }),
+
     getWorkspaceContext: handle(async (payload, viewerId, context) => {
       let rehearsals = [];
       let storageAvailable = true;
@@ -460,6 +507,8 @@ export function createHandlers(deps) {
       if (ast.clauses.some((c) => c.enabled !== false && c.kind === 'unparsed')) {
         throw fail('PUBLISH_REFUSED', 'A sentence in the policy was not understood. Reword or disable it first.');
       }
+      const badRate = ast.diagnostics.find((d) => ['INVALID_RATE', 'DUPLICATE_RATE'].includes(d.code));
+      if (badRate) throw fail('PUBLISH_REFUSED', badRate.message);
       if (ast.diagnostics.some((d) => d.code === 'INVALID_RANGE')) {
         throw fail('PUBLISH_REFUSED', 'A clause has an impossible amount range.');
       }
