@@ -7,7 +7,7 @@
   <img alt="Runs on Atlassian: Eligible" src="https://img.shields.io/badge/Runs_on_Atlassian-Eligible-059669?style=for-the-badge&labelColor=0F172A">
   <img alt="0 external hosts" src="https://img.shields.io/badge/External_hosts-0-2563EB?style=for-the-badge&labelColor=0F172A">
   <img alt="Jira, Confluence and Teamwork Graph" src="https://img.shields.io/badge/Jira_%2B_Confluence-Teamwork_Graph-2563EB?style=for-the-badge&labelColor=0F172A">
-  <img alt="Tests: 369 of 369 passing" src="https://img.shields.io/badge/Tests-369%2F369-059669?style=for-the-badge&labelColor=0F172A">
+  <img alt="Tests: 377 of 377 passing" src="https://img.shields.io/badge/Tests-377%2F377-059669?style=for-the-badge&labelColor=0F172A">
   <img alt="Fuzz: 10,500 invariants passing" src="https://img.shields.io/badge/Fuzz-10%2C500%20invariants-2563EB?style=for-the-badge&labelColor=0F172A">
   <img alt="Verify: 16 of 16 checks passing" src="https://img.shields.io/badge/Verify-16%2F16-059669?style=for-the-badge&labelColor=0F172A">
   <img alt="Teamwork Graph: 5 curated queries" src="https://img.shields.io/badge/Teamwork_Graph-5_queries-2563EB?style=for-the-badge&labelColor=0F172A">
@@ -68,7 +68,7 @@ Rehearsal fills that gap: it compiles the draft rule, replays it on past purchas
 
 ## Tour of the product
 
-Screenshots are from the current interface build (desktop at 1440 px, phone at 390 px, Forge shell at 1280 px), running on the 48-request sample quarter. The hero screenshots show the current suite, **369 of 369** unit tests plus **10,500 seeded deterministic fuzz cases**, as recorded in `web/src/proof.json`.
+Screenshots are from the current interface build (desktop at 1440 px, phone at 390 px, Forge shell at 1280 px), running on the 48-request sample quarter. The current suite is **377 of 377** tests, including **10,500 seeded deterministic fuzz cases**, as recorded in `web/src/proof.json`. The hero screenshots were captured from an earlier build whose hero line reads "369/369 tests passing".
 
 ### 1 · Open mid-replay
 
@@ -183,12 +183,17 @@ All five curated queries, "Remove this edge", the issue Rule check with the "Thi
 | Deterministic engine shared by the Forge app and the web demo | Labelled sample graph data when the site has no teams or goals |
 | [Hosted web demo](https://rehearsal-policy.vercel.app) serving the built interface | |
 
+### Verified live on `burnrate.atlassian.net`
+- **Confluence publish:** publishing the rule with its receipt succeeded; the published page (`983041`) carries the receipt SHA-256 `116ad62e…`.
+- **Workflow gate:** `rehearsal-policy-gate` (`jira:workflowValidator`) is attached to the `Done` transition (ID 41) of project `BURN`. Moving `BURN-4` to Done was blocked with: `Blocked by Rehearsal policy (published rule starting "Gift cards are always refused."): Needs VP approval — Requests over $10,000 need VP approval.. Receipt: c2138db05c.`
+- **Teams:** `atlassianUserInTeams` read the real `Finance` and `Operations` teams on this site.
+- **Goals:** Atlassian Goals is enabled on this site, with `GLECYPQP-1` ("Q1 Margin Discipline") linked to `BURN-1` and `GLECYPQP-2` ("Enterprise Expansion") linked to `BURN-2` and `BURN-3`. `BURN-1`, `BURN-2` and `BURN-3` carry the `purchase-request` label, so the default Jira search (`labels in ("purchase-request", "purchase")`) returns all three. These three issues have no amount, so they are reported as missing an amount rather than decided. A live `jiraWorkItemGoals` / `atlassianGoalUpdates` result inside the app has not yet been recorded, so the goal edges are not claimed as proven live.
+
 ### Not proven live
-- Live goal and space edges on a site with real goals and teams.
+- Live goal edges (`jiraWorkItemGoals`, `atlassianGoalUpdates`) and the space edge (`atlassianTeamsBySpace`) read inside the app.
 
 ### Not done yet
 - Demo video.
-- The MIT license is committed as [`LICENSE`](LICENSE).
 
 ---
 
@@ -197,9 +202,10 @@ All five curated queries, "Remove this edge", the issue Rule check with the "Thi
 <details>
 <summary><b>Test suite and verifier</b></summary>
 
-- `npm test`: **369 of 369 tests passed** (Node test runner), including **10,500 seeded deterministic property/fuzz cases** (`test/fuzz.test.mjs`, seed `20261222`) verifying zero exceptions/NaN verdicts, strict determinism and SHA-256 receipt parity, Teamwork Graph ablation monotonicity, Smallest Fix whole-dollar soundness, and 100% workflow validator consistency.
+- `npm test`: **377 of 377 tests passed** (Node test runner), including **10,500 seeded deterministic property/fuzz cases** (`test/fuzz.test.mjs`, seed `20261222`) verifying zero exceptions/NaN verdicts, strict determinism and SHA-256 receipt parity, Teamwork Graph ablation monotonicity, Smallest Fix whole-dollar soundness, and 100% workflow validator consistency.
+- `forge lint`: **0 errors, 0 warnings** ("No issues found").
 - `npm run verify`: **16 of 16 checks passed**, including the four sample drafts above, receipt verification, pinned content hash, tamper detection on one amount and one policy character, and the Teamwork Graph off-switch leaving team-dependent requests undecided.
-- `web/src/proof.json`, which the interface reads for its proof wall, records `tests: 369/369`, `fuzz: 10,500/10,500`, `policyPacks: 4`, `verify: 16/16`, `externalHosts: 0` and `runsOnAtlassian: true`, generated by `node scripts/proof.mjs --runs-on-atlassian`.
+- `web/src/proof.json`, which the interface reads for its proof wall, records `tests: 377/377`, `fuzz: 10,500/10,500`, `policyPacks: 4`, `verify: 16/16`, `externalHosts: 0` and `runsOnAtlassian: true`, generated by `node scripts/proof.mjs --runs-on-atlassian`.
 
 </details>
 
@@ -210,6 +216,7 @@ All five curated queries, "Remove this edge", the issue Rule check with the "Thi
 | Missing team data never decides a request | `npm run verify` | `test/twg.test.mjs` |
 | 0 external hosts | Inspect `permissions` in the manifest | `manifest.yml` |
 | Runs on Atlassian eligible | `forge deploy` eligibility output | `manifest.yml` |
+| Deployed Forge versions | `forge eligibility` per environment | development `3.5.0`, production `2.5.0`, both eligible, 0 external egress hosts, 13 scopes, 6 modules, no model calls |
 | Sample draft results (21/3, 17/2, 20/2, 27/2) | `npm run verify` | `src/data/q4-finance-ledger.js` |
 
 ---
