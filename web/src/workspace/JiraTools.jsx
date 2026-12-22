@@ -84,9 +84,9 @@ export default function JiraTools({ r }) {
               {projects.map((p) => <option key={p.id} value={p.key}>{p.name} ({p.key})</option>)}
             </select>
           </label>
-          <p>Six labelled sample issues will be created in {projectKey}.</p>
+          <p>Twelve labelled sample issues will be created in {projectKey}.</p>
           <button type="button" className="ws-button" disabled={running} onClick={create}>
-            {running ? 'Creating issues' : 'Create six issues'}
+            {running ? 'Creating issues' : 'Create twelve issues'}
           </button>
           <button type="button" className="ws-link" disabled={running} onClick={() => setProjects(null)}>Cancel</button>
         </div>

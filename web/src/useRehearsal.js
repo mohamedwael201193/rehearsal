@@ -27,6 +27,10 @@ export function useRehearsal(bridge) {
   const [disabledEdges, setDisabledEdges] = useState({ teams: false, goals: false, space: false });
   const [useSampleGraph, setUseSampleGraph] = useState(false);
   const [weeklyDrift, setWeeklyDrift] = useState(null);
+  // Set when the first Jira load found 0 matching issues and the 48-request sample is shown instead.
+  const [jiraFallback, setJiraFallback] = useState(null);
+  // Live Atlassian Teams read from Teamwork Graph, kept when the sample quarter is shown instead of an empty Jira.
+  const [liveTeams, setLiveTeams] = useState(null);
   const [overrides, setOverrides] = useState({});
   const [ownerDecisions, setDecisions] = useState({});
   const [selectedId, select] = useState(null);
@@ -124,6 +128,8 @@ export function useRehearsal(bridge) {
       return response;
     }
     source.current = input;
+    if (response.data?.liveTeams?.teams?.length) setLiveTeams(response.data.liveTeams);
+    if (input.mode !== 'ledger' || !input.fallback) setJiraFallback(null);
     setData(response.data);
     setOverrides({});
     setDecisions({});
@@ -145,7 +151,7 @@ export function useRehearsal(bridge) {
       // Skip full workspace load when mounted inside the compact Jira issueContext view.
       if (response.data?.extensionType === 'jira:issueContext') return;
       if (forge) {
-        await load({ mode: 'jira' });
+        await loadInitial();
         const driftRes = await bridge.getWeeklyDrift?.({});
         if (live && driftRes?.ok) setWeeklyDrift(driftRes.data);
       }
@@ -233,6 +239,16 @@ export function useRehearsal(bridge) {
     return { ...response, data: { ...response.data, differs } };
   };
 
+  // First load only: an empty Jira search shows the sample quarter with a banner instead of an empty box.
+  const loadInitial = async () => {
+    const response = await load({ mode: 'jira' });
+    if (!response.ok || response.data?.requests?.length) return response;
+    const jira = { jql: response.data?.jql ?? null, skipped: response.data?.skipped ?? 0 };
+    const sample = await load({ mode: 'ledger', fallback: true });
+    if (sample.ok) setJiraFallback(jira);
+    return sample;
+  };
+
   const loadFromJql = (jql) => load(jql?.trim() ? { mode: 'jira', jql: jql.trim() } : { mode: 'jira' });
 
   const loadFromJira = (issueKeys) => load(issueKeys?.length ? { mode: 'jira', issueKeys: issueKeys.slice(0, 50) } : { mode: 'jira' });
@@ -272,6 +288,7 @@ export function useRehearsal(bridge) {
     reset,
     canUndo: history.canUndo, canRedo: history.canRedo,
     requests, baseRequests, result, run, knownTeams, sourceLabel: data.label,
+    jiraFallback, liveTeams,
     simulateEmpty, setSimulateEmpty,
     disabledEdges, toggleEdge,
     useSampleGraph, setUseSampleGraph,

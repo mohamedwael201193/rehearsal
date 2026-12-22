@@ -44,6 +44,26 @@ export function sourceSummary(r) {
   return 'Sample data · ' + n + ' Q4';
 }
 
+function LiveTeamsCard({ r }) {
+  const live = r.liveTeams;
+  const names = live?.teams ?? [];
+  if (r.mode !== 'forge' || !names.length) return null;
+  return (
+    <section className="fs-card fs-live-teams" aria-labelledby="fs-live-teams-title" data-testid="live-teams">
+      <header className="fs-card-head">
+        <h2 id="fs-live-teams-title">Your Atlassian Teams on this site</h2>
+        <span className="fs-chip fs-chip-live" data-testid="live-twg-badge">Live Teamwork Graph</span>
+      </header>
+      <p className="fs-note">
+        {plural(names.length, 'team')} read live with <code>atlassianUserInTeams</code>.
+      </p>
+      <ul className="fs-live-team-list">
+        {names.map((name) => <li key={name} className="fs-live-team">{name}</li>)}
+      </ul>
+    </section>
+  );
+}
+
 function TeamsView({ r }) {
   const { result, requests } = r;
   const gap = result.audienceGap;
@@ -84,6 +104,7 @@ function TeamsView({ r }) {
 
   return (
     <div className="fs-teams">
+      <LiveTeamsCard r={r} />
       <section className="fs-card fs-teams-gap" aria-labelledby="fs-gap-title">
         <header className="fs-card-head">
           <h2 id="fs-gap-title">Audience gap</h2>
@@ -267,7 +288,7 @@ export default function ForgeShell({ r, dashboard, onPrint }) {
   };
 
   return (
-    <div className="fs" data-tab={tab}>
+    <div className="fs fs-shell" data-tab={tab}>
       <aside className="fs-rail">
         <div className="fs-brand">
           <Mark />

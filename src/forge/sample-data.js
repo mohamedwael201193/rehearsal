@@ -9,5 +9,11 @@ export const SAMPLE_ISSUES = [
   ['Headset stands and desk mats', '$640', 'new', 'office', 'Finance approved'],
   ['Community day catering', '$1,800', 'approved', 'events', 'Finance approved'],
   ['Gift cards for event guests', '$300', 'approved', 'gift cards', 'Auto approved'],
-  ['Security review contractor', '$12,500', 'approved', 'contractors', 'VP approved']
+  ['Security review contractor', '$12,500', 'approved', 'contractors', 'VP approved'],
+  ['Standing desks for the support floor', '$3,600', 'approved', 'office', 'Finance approved'],
+  ['Conference passes for the sales team', '$2,400', 'approved', 'events', 'Finance approved'],
+  ['Backup drive enclosures', '$520', 'new', 'hardware', 'Finance approved'],
+  ['Training course seats for the help centre', '$1,950', 'approved', 'training', 'Finance approved'],
+  ['Monitors for new engineers', '$6,800', 'approved', 'hardware', 'Finance approved'],
+  ['Team offsite venue deposit', '$4,100', 'new', 'events', 'Finance approved']
 ].map(([title, amount, vendor, category, decision]) => ({ title, amount, vendor, category, decision }));

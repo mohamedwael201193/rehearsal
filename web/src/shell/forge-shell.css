@@ -208,3 +208,9 @@ body:has(.fs) { background: #f4f6f9; }
 .fs-btn.is-resolve { background: #fff; border-color: #94a3b8; color: #1e293b; }
 .fs-btn.is-resolve:hover:not(:disabled) { background: #f1f5f9; border-color: #475569; }
 .fs-setup .jx-empty { margin-top: 14px; }
+
+.fs-shell { min-height: 760px; }
+.fs-chip-live { background: #E0F2FE; color: #075985; border: 1px solid #7DD3FC; font-weight: 700; }
+.fs-live-team-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.fs-live-team { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line, #CBD5E1); background: #F8FAFC; font-weight: 600; }
+.fs-live-teams { grid-column: 1 / -1; }

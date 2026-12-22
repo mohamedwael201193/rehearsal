@@ -83,6 +83,17 @@ function Page({ bridge }) {
   );
   const dashboard = <Dashboard r={r} controls={controls} onPublish={published} onPrint={print} tools={r.mode !== 'forge'} />;
 
+  // Until the Forge context says which module is hosting the app, show a neutral placeholder,
+  // so the issue panel never flashes the full workspace first.
+  if (r.mode === 'forge' && !r.context && r.status !== 'error') {
+    return (
+      <main id="top" className="ctx-wait" role="status" aria-live="polite">
+        <span className="ctx-wait-dot" aria-hidden="true" />
+        <span>Checking context…</span>
+      </main>
+    );
+  }
+
   if (r.mode === 'forge' && r.context?.extensionType === 'jira:issueContext') {
     return (
       <main id="top">

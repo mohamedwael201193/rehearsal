@@ -68,8 +68,8 @@ export function JiraEmpty({ r, onSeed }) {
               {projects.map((p) => <option key={p.id} value={p.key}>{p.name} ({p.key})</option>)}
             </select>
           </label>
-          <p className="jx-text">Six labelled sample purchase requests will be created in {projectKey}.</p>
-          <button type="button" className="jx-btn is-primary" disabled={running} onClick={create}>{running ? 'Creating issues' : 'Create six issues'}</button>
+          <p className="jx-text">Twelve labelled sample purchase requests will be created in {projectKey}.</p>
+          <button type="button" className="jx-btn is-primary" disabled={running} onClick={create}>{running ? 'Creating issues' : 'Create twelve issues'}</button>
           <button type="button" className="jx-link" disabled={running} onClick={() => setProjects(null)}>Cancel</button>
         </div>
       ))}

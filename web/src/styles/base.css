@@ -74,3 +74,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Forge: neutral placeholder while the hosting module is still unknown. */
+.ctx-wait { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 160px; padding: 24px;
+  background: #F1F5F9; color: #334155; font-size: 14px; line-height: 20px; font-weight: 600; }
+.ctx-wait-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748B; }

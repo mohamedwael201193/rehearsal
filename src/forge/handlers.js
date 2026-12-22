@@ -219,6 +219,22 @@ export function createHandlers(deps) {
     const appliedOverrides = ids.filter((id) => Object.hasOwn(overrides, id))
       .map((id) => ({ accountId: id, by: overrides[id].by, at: overrides[id].at }));
 
+    // Live Atlassian Teams from Teamwork Graph, shown with a "Live Teamwork Graph" badge in Teams & Graph.
+    const liveTeamNames = new Set(discoveredTeamAris.map((t) => t.displayName).filter(Boolean));
+    for (const v of Object.values(byAccount)) {
+      if (v?.teams && ['TEAMWORK_GRAPH_LIVE', 'TEAMWORK_GRAPH_ROSTER'].includes(v.provenance)) v.teams.forEach((n) => liveTeamNames.add(n));
+    }
+    const liveTeamsStatus = ledger ? 'not_used' : graph.status;
+    if (!ledger && !fetched.requests.length && viewerId && !simulateEmpty && typeof twg.resolveTeams === 'function') {
+      // No matching issues, so nobody to look up: ask the graph about the viewer instead.
+      try {
+        const mine = await twg.resolveTeams([viewerId], { viewerId, timeLimitMs: 4000 });
+        for (const t of mine.teamAris || []) if (t.displayName) liveTeamNames.add(t.displayName);
+        for (const v of Object.values(mine.byAccount || {})) (v?.teams || []).forEach((n) => liveTeamNames.add(n));
+      } catch { /* the badge simply stays off */ }
+    }
+    const liveTeams = { status: liveTeamNames.size ? (liveTeamsStatus === 'not_used' ? 'ok' : liveTeamsStatus) : liveTeamsStatus, teams: [...liveTeamNames].sort() };
+
     const graphEdges = {
       teams: {
         status: ledger ? (simulateEmpty ? 'empty' : 'sample') : graph.status,
@@ -245,7 +261,7 @@ export function createHandlers(deps) {
       mode: ledger ? 'ledger' : 'jira', source: fetched.source, label: fetched.label,
       fetched: fetched.fetched, skipped: fetched.skipped, truncated: fetched.truncated,
       ...(fetched.jql ? { jql: fetched.jql } : {}),
-      graph, graphEdges, graphImpact, warnings, overrides: appliedOverrides, knownTeams, ast, requests, result
+      graph, graphEdges, liveTeams, graphImpact, warnings, overrides: appliedOverrides, knownTeams, ast, requests, result
     };
   }
 
