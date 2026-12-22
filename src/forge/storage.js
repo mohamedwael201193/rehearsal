@@ -129,6 +129,22 @@ export function createStorage({ kvs, now = Date.now, beginsWith = (value) => ({ 
       return (await need().get('active-rule:current')) ?? null;
     },
 
+    async saveDigest(digest) {
+      return put('digest:current', digest);
+    },
+    async getDigest() {
+      return (await need().get('digest:current')) ?? null;
+    },
+    // One per viewer: issue keys and goal keys only.
+    async saveGoalSnapshot(viewerId, links) {
+      if (!validAccount(text(viewerId, 'viewerId', 128))) throw bad('viewerId has unsupported characters.');
+      return put(`goalsnap:${viewerId}`, { links });
+    },
+    async getGoalSnapshot(viewerId) {
+      if (!validAccount(text(viewerId, 'viewerId', 128))) return null;
+      return (await need().get(`goalsnap:${viewerId}`)) ?? null;
+    },
+
     // One record per issue key, overwritten on repeat events so retries are idempotent.
     async saveDriftRecord(issueKey, record) {
       const key = text(issueKey, 'issueKey', 60);

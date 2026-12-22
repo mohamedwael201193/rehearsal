@@ -81,11 +81,11 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
     if (!hit && kvs) {
       try { hit = await kvs.get(key); } catch { hit = null; }
     }
-    return hit && hit.expiresAt > now() && Array.isArray(hit.teams) && hit.teams.length ? hit.teams : null;
+    return hit && hit.expiresAt > now() && Array.isArray(hit.teams) && hit.teams.length ? hit : null;
   }
 
-  async function writeCache(key, teams) {
-    const value = { teams, expiresAt: now() + TTL_MS };
+  async function writeCache(key, teams, extra = {}) {
+    const value = { teams, ...extra, expiresAt: now() + TTL_MS };
     memory.set(key, value);
     if (kvs) {
       try { await kvs.set(key, value, { ttl: { value: 1, unit: 'HOURS' } }); } catch { /* a cache failure never fails the lookup */ }
@@ -149,7 +149,10 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
     // Results depend on the viewer's permissions: no viewer, no cache.
     const key = viewerId ? cacheKey(viewerId, accountId) : null;
     const cached = key ? await readCache(key) : null;
-    if (cached) return { teams: [...cached], provenance: 'TEAMWORK_GRAPH_LIVE', reason: null };
+    if (cached) {
+      for (const t of cached.teamAris ?? []) discoveredTeams.set(t.id, t.displayName);
+      return { teams: [...cached.teams], provenance: 'TEAMWORK_GRAPH_LIVE', reason: null };
+    }
     let failure;
     for (let attempt = 0; attempt < 2; attempt++) {
       if (now() >= deadline) {
@@ -160,7 +163,7 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
         const { names, teamAris } = await fetchTeams(accountId, deadline);
         for (const t of teamAris) discoveredTeams.set(t.id, t.displayName);
         if (!names.length) return unknown('NO_ROWS');
-        if (key) await writeCache(key, names);
+        if (key) await writeCache(key, names, { teamAris });
         return { teams: names, provenance: 'TEAMWORK_GRAPH_LIVE', reason: null };
       } catch (err) {
         if (needsConsent(err)) throw err;
@@ -272,13 +275,17 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
   }
 
   /* Curated query: atlassianTeamMembers.
-     Safety rule: "not in team" is only known as false for a fully paged roster (complete: true). */
-  async function teamRoster(teamAris, { simulateEmpty = false, timeLimitMs = budgetMs } = {}) {
+     Safety rule: "not in team" is only known as false for a fully paged roster (complete: true).
+     No limit on the number of teams. Budgets: the caller's time limit (4 s of the 18 s resolver budget in
+     handlers.js, never above budgetMs = 12 s), 4 teams at a time, 4 pages of 25 members per team.
+     Full rosters are cached per viewer for an hour, so a later call gets further. When time runs out
+     the answer is complete: false with teamsTotal and teamsRead. */
+  async function teamRoster(teamAris, { simulateEmpty = false, timeLimitMs = budgetMs, viewerId = null } = {}) {
     const list = (teamAris || [])
       .map((t) => (typeof t === 'string' ? { id: t, displayName: t } : t))
       .filter((t) => t?.id);
     if (simulateEmpty || !list.length) {
-      return { status: 'empty', rows: {}, complete: false, errors: [] };
+      return { status: 'empty', rows: {}, complete: false, errors: [], teamsTotal: list.length, teamsRead: 0 };
     }
     const rows = {};
     const errors = [];
@@ -288,6 +295,13 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
     let next = 0;
 
     const fetchOne = async ({ id, displayName }) => {
+      const key = viewerId ? `twg:v1#${safe(viewerId)}#roster#${safe(id)}` : null;
+      const cached = key ? await readCache(key) : null;
+      if (cached) {
+        anyMembers = true;
+        rows[id] = { displayName: displayName || id, members: [...cached.teams], complete: true };
+        return;
+      }
       let failure;
       for (let attempt = 0; attempt < 2; attempt++) {
         if (now() >= deadline) { failure ??= { budget: true, message: 'time budget exceeded' }; break; }
@@ -312,6 +326,7 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
           if (!complete) allComplete = false;
           if (members.size) anyMembers = true;
           rows[id] = { displayName: displayName || id, members: [...members], complete };
+          if (key && complete && members.size) await writeCache(key, [...members]);
           return;
         } catch (err) {
           if (needsConsent(err)) throw err;
@@ -329,7 +344,8 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
     let status = 'empty';
     if (errors.length) status = anyMembers ? 'partial' : 'unavailable';
     else if (anyMembers) status = allComplete ? 'live' : 'partial';
-    return { status, rows, complete: allComplete && !errors.length && anyMembers, errors };
+    const teamsRead = Object.values(rows).filter((r) => r.complete).length;
+    return { status, rows, complete: allComplete && !errors.length && anyMembers, errors, teamsTotal: list.length, teamsRead };
   }
 
   /* Curated query: atlassianTeamsBySpace.

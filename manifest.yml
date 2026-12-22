@@ -39,6 +39,10 @@ modules:
       events:
         - avi:jira:created:issue
         - avi:jira:updated:issue
+  scheduledTrigger:
+    - key: rehearsal-weekly-digest
+      function: weeklyDigest
+      interval: week
   rovo:agent:
     - key: rehearsal-policy-agent
       name: Rehearsal Policy Advisor
@@ -68,6 +72,14 @@ modules:
         - How many answers depend on teams, goals and goal health?
         - Did this week's decisions drift from the published rule?
       actions:
+        - rehearse-policy-draft
+        - check-issue-policy
+        - ablate-teamwork-graph
+        - weekly-drift-check
+  rovo:mcp:
+    - key: rehearsal-policy-tools
+      name: Rehearsal policy tools
+      tools:
         - rehearse-policy-draft
         - check-issue-policy
         - ablate-teamwork-graph
@@ -140,6 +152,8 @@ modules:
       handler: index.uiResolver
     - key: onRequestEvent
       handler: index.onRequestEvent
+    - key: weeklyDigest
+      handler: index.weeklyDigest
     - key: policyGate
       handler: index.validatePolicyTransition
 resources:
@@ -165,4 +179,11 @@ app:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
+  rovo:
+    tag: rehearse
+    description: Tests spending rules on your Jira requests and reports weekly drift. Read-only.
+    keywords:
+      - spending policy
+      - approvals
+      - budget
   id: ari:cloud:ecosystem::app/61cb3d9c-49e4-4072-8f75-c5c442b275e7

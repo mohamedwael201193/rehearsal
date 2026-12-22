@@ -8,6 +8,7 @@ import { ISSUE_KEY, PROJECT_KEY } from './jira-adapter.js';
 import { cloudIdFromContext } from './twg-client.js';
 import { needsConsent } from './http.js';
 import { readableIssueKeys } from './drift.js';
+import { visibleDigest } from './digest.js';
 
 export const MAX_POLICY_CHARS = 10000;
 // Forge stops a function after 25 seconds.
@@ -181,6 +182,9 @@ export function createRovoActions(deps) {
       largestChanges: largest(traces.filter((t) => t.flipped)).map((t) => ({
         ...row(t), before: t.previousOutcome, after: t.rehearsedOutcome,
         ...(t.approver ? { approver: t.approver } : {}),
+        ...(t.approvers ? { approvers: t.approvers } : {}),
+        ...(t.periodSpend ? { periodSpend: t.periodSpend } : {}),
+        ...(t.fx ? { fx: t.fx } : {}),
         decidingSentence: sentenceOf(ast, t.matchedClauseId),
       })),
       notUnderstood: ast.clauses.filter((c) => c.enabled !== false && c.kind === 'unparsed')
@@ -189,6 +193,7 @@ export function createRovoActions(deps) {
       ...(announcementTeam ? {
         announcement: { team: announcementTeam, status: audienceGap?.status ?? null, teamsMissed: (audienceGap?.missedTeams ?? []).slice(0, MAX_ROWS) },
       } : {}),
+      ...(result.routing ? { routing: { lanes: result.routing.lanes.slice(0, MAX_ROWS), rerouted: result.routing.rerouted } } : {}),
       teamLookup: data.graph.status,
       warnings: warningsOf(data),
     };
@@ -218,6 +223,9 @@ export function createRovoActions(deps) {
       currency: check.currency,
       verdict: check.verdict,
       approver: check.approver,
+      ...(check.approvers ? { approvers: check.approvers } : {}),
+      ...(check.periodSpend ? { periodSpend: check.periodSpend } : {}),
+      ...(check.fx ? { fx: check.fx } : {}),
       decidingSentence: check.decidingSentence === null ? null : clip(check.decidingSentence),
       missingFacts: check.missingFacts,
       ...(check.notUnderstood?.length ? { notUnderstood: check.notUnderstood.slice(0, MAX_ROWS).map((s) => clip(s)) } : {}),
@@ -273,9 +281,13 @@ export function createRovoActions(deps) {
     if (!week.hasActiveRule) {
       return { source: 'JIRA_LIVE', published: false, message: 'No spending rule has been published yet, so there is nothing to compare this week with.' };
     }
+    const { digest } = await visibleDigest({ storage, readable: readableIssueKeys(jira) });
+    // The digest covers the published rule's project; it is left out when another one is asked about.
+    const sameProject = digest && (!projectKey || digest.projectKey?.toUpperCase() === projectKey);
     return {
       source: 'JIRA_LIVE',
       published: true,
+      ...(sameProject ? { digest: { generatedAt: digest.generatedAt, ...digest.summary } } : {}),
       ...(projectKey ? { projectKey } : {}),
       windowDays: week.windowDays,
       requests: week.total,

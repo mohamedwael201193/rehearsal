@@ -8,6 +8,7 @@ import { createConfluenceAdapter } from './forge/confluence-adapter.js';
 import { createStorage } from './forge/storage.js';
 import { createDriftService } from './forge/drift.js';
 import { createPolicyValidator } from './forge/validator.js';
+import { createDigestJob } from './forge/digest.js';
 import { createHandlers } from './forge/handlers.js';
 import { createRovoActions } from './forge/rovo-actions.js';
 
@@ -27,6 +28,9 @@ const confluence = createConfluenceAdapter({ requestConfluence: (url, init) => a
 const drift = createDriftService({ storage, appJira, userJira, twg });
 
 const handlers = createHandlers({ twg, jira: userJira, confluence, storage, drift });
+
+const digestJob = createDigestJob({ storage, appJira });
+export const weeklyDigest = () => digestJob();
 
 const resolver = new Resolver();
 for (const [name, handler] of Object.entries(handlers)) resolver.define(name, handler);

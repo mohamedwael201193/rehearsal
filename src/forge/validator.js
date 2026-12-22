@@ -8,6 +8,7 @@ import { compilePolicy } from '../engine/policy-compiler.js';
 import { gateOutcome } from '../engine/replay-engine.js';
 import { sha256, canonicalJson } from '../engine/receipt.js';
 import { mapIssue, ISSUE_KEY } from './jira-adapter.js';
+import { historyFor } from './history.js';
 
 export const BYPASS_LABELS = ['rehearsal-approved', 'finance-approved'];
 export const BLOCKING_VERDICTS = new Set(['REFUSED', 'NEEDS_VP', 'NEEDS_FINANCE']);
@@ -66,7 +67,8 @@ export function createPolicyValidator({ storage, appJira, log = console }) {
       const ast = compilePolicy(rule.policyText, { knownTeams: rule.knownTeams ?? [] });
       // A sentence that cannot be read could be the one that allows this, so nothing is blocked.
       if (ast.clauses.some((c) => c.enabled !== false && c.kind === 'unparsed')) return ALLOW;
-      const outcome = gateOutcome(ast, { ...request, teams: null, goalLinked: null, goals: [] }, BLOCKING_VERDICTS);
+      const options = await historyFor(ast, request, { jira: appJira, projectKey: rule.projectKey });
+      const outcome = gateOutcome(ast, { ...request, teams: null, goalLinked: null, goals: [] }, BLOCKING_VERDICTS, options);
       if (!outcome.certain || !BLOCKING_VERDICTS.has(outcome.verdict)) return ALLOW;
 
       const clause = ast.clauses.find((c) => c.id === outcome.matchedClauseId) ?? null;

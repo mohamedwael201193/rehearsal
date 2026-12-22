@@ -152,9 +152,23 @@ function candidates(text, fields, fieldMap) {
   }
   for (const [id, fact] of Object.entries(fieldMap)) {
     const v = fieldValue(fields[id]);
-    if (v !== null && v !== '') (out[fact] ??= []).push(v);
+    const key = fact === 'vendorName' ? 'vendor' : fact;
+    if (v !== null && v !== '') (out[key] ??= []).push(v);
   }
   return out;
+}
+
+// The vendor's name, only from an explicit "Vendor: X" line or a field called Vendor. Status words are not names.
+const NOT_A_NAME = new Set(['approved', 'new', 'unverified', 'yes', 'no', 'none', 'n/a', 'na', 'tbd', 'unknown', '-']);
+function vendorName(text, fields, fieldMap) {
+  const offered = [...text.matchAll(/^[ \t]*vendor[ \t]*:[ \t]*(.+?)[ \t]*$/gim)].map((m) => m[1]);
+  for (const [id, fact] of Object.entries(fieldMap)) {
+    if (fact === 'vendorName') offered.push(fieldValue(fields[id]));
+  }
+  const names = new Map(offered.map((v) => String(v ?? '').trim())
+    .filter((v) => v && v.length <= 100 && !NOT_A_NAME.has(v.toLowerCase()))
+    .map((v) => [v.toLowerCase(), v]));
+  return names.size === 1 ? [...names.values()][0] : null;
 }
 
 // One agreed value, or null when there is none or they disagree.
@@ -210,6 +224,8 @@ export function mapIssue(issue, fieldMap = {}) {
   const createdAt = f.created ? new Date(f.created).toISOString() : null;
   const decidedAt = decision ? new Date(decision.created).toISOString() : null;
 
+  const vendor = vendorName(description, f, fieldMap);
+
   return {
     id: String(issue.id),
     key: issue.key,
@@ -217,6 +233,7 @@ export function mapIssue(issue, fieldMap = {}) {
     amount: parsed?.amount ?? null,
     currency: parsed?.currency ?? 'USD',
     ...extra,
+    ...(vendor ? { vendor } : {}),
     requester,
     approver: person(decision?.author),
     teams: null,
@@ -411,7 +428,7 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     try {
       const fields = await get(route`/rest/api/3/field`);
       return Object.fromEntries(
-        fields.filter((f) => f.custom && FIELD_NAMES[norm(f.name)]).map((f) => [f.id, FIELD_NAMES[norm(f.name)]])
+        fields.filter((f) => f.custom && FIELD_NAMES[norm(f.name)]).map((f) => [f.id, norm(f.name) === 'vendor' ? 'vendorName' : FIELD_NAMES[norm(f.name)]])
       );
     } catch {
       return {};
@@ -469,6 +486,8 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     if (!requests.length) {
       return { requests, source: 'JIRA_LIVE', label: 'Live Jira: 0 purchase requests', ...counts };
     }
+    // Newest first: mark where the reading stopped, so period totals reaching further back are "at least".
+    if (truncated) requests[requests.length - 1] = { ...requests.at(-1), historyStart: true };
     await nameSampleRequesters(requests);
     return { requests, source: 'JIRA_LIVE', label: `Live Jira: ${requests.length} purchase requests`, ...counts };
   }

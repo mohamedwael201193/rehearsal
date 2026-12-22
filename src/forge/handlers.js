@@ -11,7 +11,9 @@ import { cloudIdFromContext } from './twg-client.js';
 import { text } from './storage.js';
 import { SAMPLE_OVERLAY_WARNING, SAMPLE_OVERLAY_LABEL } from './notices.js';
 import { needsConsent, RESERVED_KEYS } from './http.js';
-import { readableIssueKeys } from './drift.js';
+import { readableIssueKeys, purchaseRequestKeys } from './drift.js';
+import { visibleDigest } from './digest.js';
+import { findUnlinkedGoals } from './unlinked.js';
 import { attachGoalStates, DISPLAY_GOAL_LIMIT, POLICY_GOAL_LIMIT } from './goal-health.js';
 
 const OWNER_VERDICTS = new Set(['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED']);
@@ -127,8 +129,11 @@ export function createHandlers(deps) {
       // Edge 2: atlassianTeamMembers — settle undecided requesters by checking discovered team rosters.
       const unresolvedIds = ids.filter((id) => !byAccount[id]?.teams);
       if (!simulateEmpty && unresolvedIds.length && discoveredTeamAris.length && typeof twg.teamRoster === 'function') {
-        const roster = await twg.teamRoster(discoveredTeamAris.slice(0, 6), { timeLimitMs: Math.min(4000, remaining()) });
-        rosterEdge = { status: roster.status, complete: roster.complete, count: Object.keys(roster.rows || {}).length };
+        const roster = await twg.teamRoster(discoveredTeamAris, { viewerId, timeLimitMs: Math.min(4000, remaining()) });
+        rosterEdge = {
+          status: roster.status, complete: roster.complete, count: Object.keys(roster.rows || {}).length,
+          teamsTotal: roster.teamsTotal ?? discoveredTeamAris.length, teamsRead: roster.teamsRead ?? null
+        };
         for (const entry of Object.values(roster.rows || {})) {
           for (const memberId of entry.members || []) {
             if (!byAccount[memberId]?.teams) {
@@ -277,6 +282,7 @@ export function createHandlers(deps) {
       teams: {
         status: ledger ? (simulateEmpty ? 'empty' : 'sample') : graph.status,
         rosterStatus: rosterEdge.status,
+        ...(rosterEdge.teamsTotal ? { roster: { complete: rosterEdge.complete, teamsRead: rosterEdge.teamsRead, teamsTotal: rosterEdge.teamsTotal } } : {}),
         disabled: simulateEmpty,
         answersDecided: graphImpact.teams.answersDecided,
       },
@@ -403,7 +409,15 @@ export function createHandlers(deps) {
     getWeeklyDrift: handle(async (payload) => {
       if (!drift) return { hasActiveRule: false, activeRule: null, windowDays: 7, total: 0, differs: 0, matches: 0, waitingForGraph: 0, issueKeys: [], records: [] };
       const projectKey = text(payload.projectKey, 'projectKey', 60, { optional: true }) || null;
-      return drift.getWeeklyDrift({ projectKey, readable: readableIssueKeys(jira) });
+      return drift.getWeeklyDrift({ projectKey, readable: readableIssueKeys(jira), selected: purchaseRequestKeys(jira) });
+    }),
+
+    getWeeklyDigest: handle(async () => visibleDigest({ storage, readable: readableIssueKeys(jira) })),
+
+    getNewlyUnlinkedGoals: handle(async (payload, viewerId, context) => {
+      const projectKey = text(payload.projectKey, 'projectKey', 60, { optional: true }) || null;
+      if (projectKey && !PROJECT_KEY.test(projectKey)) throw fail('BAD_INPUT', 'That is not a project key.');
+      return findUnlinkedGoals({ jira, twg, storage, viewerId, projectKey, cloudId: cloudIdFromContext(context) });
     }),
 
     listProjects: handle(async () => ({ projects: await jira.listProjects() })),

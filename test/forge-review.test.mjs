@@ -31,7 +31,7 @@ function setup() {
 
 test('only the intended resolver functions are exposed', () => {
   assert.deepEqual(Object.keys(setup().handlers).sort(), [
-    'compilePolicy', 'getIssueCheck', 'getReceiptHistory', 'getWeeklyDrift', 'getWorkflowGate', 'getWorkspaceContext', 'listProjects', 'listSpaces', 'publishToConfluence', 'runRehearsal', 'saveTeamOverride', 'seedSampleJiraRequests', 'suggestFixes'
+    'compilePolicy', 'getIssueCheck', 'getNewlyUnlinkedGoals', 'getReceiptHistory', 'getWeeklyDigest', 'getWeeklyDrift', 'getWorkflowGate', 'getWorkspaceContext', 'listProjects', 'listSpaces', 'publishToConfluence', 'runRehearsal', 'saveTeamOverride', 'seedSampleJiraRequests', 'suggestFixes'
   ]);
 });
 
