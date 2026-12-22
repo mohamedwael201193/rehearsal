@@ -6,24 +6,28 @@ import { createTwgClient } from './forge/twg-client.js';
 import { createJiraAdapter } from './forge/jira-adapter.js';
 import { createConfluenceAdapter } from './forge/confluence-adapter.js';
 import { createStorage } from './forge/storage.js';
+import { createDriftService } from './forge/drift.js';
 import { createHandlers } from './forge/handlers.js';
 
 // Both packages are CommonJS: the bundler unwraps `default`, plain Node does not.
 const Resolver = resolverModule.default ?? resolverModule;
 const api = apiModule.default ?? apiModule;
 
-const handlers = createHandlers({
-  twg: createTwgClient({
-    requestTeamworkGraph: (query, variables, operationName) =>
-      api.asUser().requestTeamworkGraph(query, variables, operationName),
-    kvs
-  }),
-  jira: createJiraAdapter({ requestJira: (url, init) => api.asUser().requestJira(url, init) }),
-  confluence: createConfluenceAdapter({ requestConfluence: (url, init) => api.asUser().requestConfluence(url, init) }),
-  storage: createStorage({ kvs, beginsWith: WhereConditions.beginsWith })
+const storage = createStorage({ kvs, beginsWith: WhereConditions.beginsWith });
+const twg = createTwgClient({
+  requestTeamworkGraph: (query, variables, operationName) =>
+    api.asUser().requestTeamworkGraph(query, variables, operationName),
+  kvs
 });
+const userJira = createJiraAdapter({ requestJira: (url, init) => api.asUser().requestJira(url, init) });
+const appJira = createJiraAdapter({ requestJira: (url, init) => api.asApp().requestJira(url, init) });
+const confluence = createConfluenceAdapter({ requestConfluence: (url, init) => api.asUser().requestConfluence(url, init) });
+const drift = createDriftService({ storage, appJira, userJira, twg });
+
+const handlers = createHandlers({ twg, jira: userJira, confluence, storage, drift });
 
 const resolver = new Resolver();
 for (const [name, handler] of Object.entries(handlers)) resolver.define(name, handler);
 
 export const probeResolver = resolver.getDefinitions();
+export const onRequestEvent = (event) => drift.onRequestEvent(event);

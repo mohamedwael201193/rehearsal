@@ -376,5 +376,16 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     return { requests, source: 'JIRA_LIVE', label: `Live Jira: ${requests.length} purchase requests`, ...counts };
   }
 
-  return { fetchRequests, listProjects, currentUserName, canEditTeams, seedSamples };
+  async function fetchSingleRequest(issueKey) {
+    if (typeof issueKey !== 'string' || !ISSUE_KEY.test(issueKey)) return null;
+    const fieldMap = await customFields();
+    const [issue] = await getIssues([issueKey], fieldsFor(fieldMap));
+    if (!issue) return null;
+    const mapped = mapIssue(issue, fieldMap);
+    if (!mapped) return null;
+    await nameSampleRequesters([mapped]);
+    return mapped;
+  }
+
+  return { fetchRequests, fetchSingleRequest, listProjects, currentUserName, canEditTeams, seedSamples };
 }

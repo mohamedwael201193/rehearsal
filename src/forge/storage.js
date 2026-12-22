@@ -109,6 +109,34 @@ export function createStorage({ kvs, now = Date.now, beginsWith = (value) => ({ 
       text(record.receiptHash, 'receiptHash', 100);
       return put(timeKey('receipt:', record.receiptHash), record);
     },
-    listReceipts: (limit = 20) => list('receipt:', limit)
+    listReceipts: (limit = 20) => list('receipt:', limit),
+
+    async saveActiveRule(rule) {
+      if (!rule || typeof rule !== 'object') throw bad('An active rule record is required.');
+      text(rule.policyText, 'policyText', 20000);
+      return put('active-rule:current', {
+        policyText: rule.policyText,
+        digest: text(rule.digest, 'digest', 120),
+        pageId: text(rule.pageId, 'pageId', 100, { optional: true }) || null,
+        projectKey: text(rule.projectKey, 'projectKey', 60, { optional: true }) || null,
+        publishedAt: rule.publishedAt || iso(),
+        publishedBy: text(rule.publishedBy, 'publishedBy', 128, { optional: true }) || null,
+      });
+    },
+    async getActiveRule() {
+      return (await need().get('active-rule:current')) ?? null;
+    },
+
+    // One record per issue key, overwritten on repeat events so retries are idempotent.
+    async saveDriftRecord(issueKey, record) {
+      const key = text(issueKey, 'issueKey', 60);
+      if (!record || typeof record !== 'object') throw bad('A drift record is required.');
+      return put(`drift:${safe(key)}`, { ...record, issueKey: key, recordedAt: record.recordedAt || iso() });
+    },
+    async getDriftRecord(issueKey) {
+      const key = text(issueKey, 'issueKey', 60);
+      return (await need().get(`drift:${safe(key)}`)) ?? null;
+    },
+    listDriftRecords: (limit = 50) => list('drift:', limit)
   };
 }

@@ -1,10 +1,13 @@
 // Resolver logic. The viewer comes from the resolver context only; results are computed here, never taken from the browser.
 import { compilePolicy as defaultCompile, toggleClause, renderPolicyText } from '../engine/policy-compiler.js';
-import { replay as defaultReplay } from '../engine/replay-engine.js';
+import { replay as defaultReplay, computeGraphImpact } from '../engine/replay-engine.js';
 import { createReceipt as defaultReceipt, canonicalJson, sha256 } from '../engine/receipt.js';
+import { suggestFixes as defaultSuggestFixes } from '../engine/smallest-fix.js';
 import { SAMPLE_POLICIES, LEDGER_LABEL, Q4_FINANCE_LEDGER } from '../data/q4-finance-ledger.js';
+import { applySampleGoalLinks, SAMPLE_SPACE_TEAMS } from '../data/sample-graph.js';
 import { ledgerResult, ISSUE_KEY, PROJECT_KEY } from './jira-adapter.js';
 import { renderReceiptStorage } from './confluence-adapter.js';
+import { cloudIdFromContext } from './twg-client.js';
 import { text } from './storage.js';
 import { needsConsent, RESERVED_KEYS } from './http.js';
 
@@ -22,8 +25,9 @@ const strings = (list, max = 100) =>
 
 export function createHandlers(deps) {
   const {
-    twg, jira, confluence, storage, now = Date.now,
-    compilePolicy = defaultCompile, replay = defaultReplay, createReceipt = defaultReceipt
+    twg, jira, confluence, storage, drift = null, now = Date.now,
+    compilePolicy = defaultCompile, replay = defaultReplay, createReceipt = defaultReceipt,
+    suggestFixes = defaultSuggestFixes,
   } = deps;
 
   const handle = (fn) => async ({ payload, context } = {}) => {
@@ -52,14 +56,20 @@ export function createHandlers(deps) {
     }
   }
 
-  async function rehearse(payload, viewerId) {
+  async function rehearse(payload, viewerId, context = {}) {
     const started = now();
     const policyText = text(payload.text, 'text', 20000);
     const mode = payload.mode ?? 'jira';
     if (mode !== 'jira' && mode !== 'ledger') throw fail('BAD_INPUT', 'mode must be "jira" or "ledger".');
     const jql = text(payload.jql, 'jql', 2000, { optional: true });
     const announcementTeam = text(payload.announcementTeam, 'announcementTeam', 100, { optional: true }) || null;
-    const simulateEmpty = payload.simulateEmptyGraph === true;
+    const spaceId = text(payload.spaceId, 'spaceId', 100, { optional: true }) || null;
+    const disabledEdges = new Set(strings(payload.disabledEdges, 10));
+    const simulateEmpty = payload.simulateEmptyGraph === true || disabledEdges.has('teams');
+    const disableGoals = disabledEdges.has('goals');
+    const disableSpace = disabledEdges.has('space');
+    const useSampleGraph = payload.useSampleGraph === true;
+    const cloudId = cloudIdFromContext(context);
 
     let issueKeys;
     if (payload.issueKeys != null) {
@@ -80,6 +90,11 @@ export function createHandlers(deps) {
 
     let graph = { status: 'not_used', errors: [] };
     let byAccount = {};
+    let discoveredTeamAris = [];
+    let rosterEdge = { status: 'empty', complete: false, count: 0 };
+    let goalsEdge = { status: 'empty', complete: false, anyGoalFound: false, rows: {}, sample: false };
+    let spaceEdge = { status: 'empty', complete: false, teams: [], sample: false };
+
     if (ledger) {
       // Invented people: the graph is never asked about them.
       for (const r of fetched.requests) {
@@ -90,19 +105,88 @@ export function createHandlers(deps) {
       for (const id of ids) {
         if (overrides[id]?.teams?.length) byAccount[id] = { teams: overrides[id].teams, provenance: 'MANUAL_OVERRIDE' };
       }
-    } else {
+      goalsEdge = { status: disableGoals ? 'empty' : 'sample', complete: !disableGoals, anyGoalFound: !disableGoals, rows: {}, sample: true };
+      spaceEdge = { status: disableSpace ? 'empty' : 'sample', complete: !disableSpace, teams: disableSpace ? [] : SAMPLE_SPACE_TEAMS.teams, sample: true };
+    } else if (fetched.requests.length > 0) {
+      const remaining = () => Math.max(0, LOOKUP_DEADLINE_MS - (now() - started));
       const resolved = await twg.resolveTeams(ids, {
-        viewerId, overrides, simulateEmpty, timeLimitMs: Math.max(0, LOOKUP_DEADLINE_MS - (now() - started))
+        viewerId, overrides, simulateEmpty, timeLimitMs: remaining()
       });
       byAccount = resolved.byAccount;
+      discoveredTeamAris = resolved.teamAris || [];
       graph = { status: resolved.status, errors: resolved.errors };
+
+      // Edge 2: atlassianTeamMembers — settle undecided requesters by checking discovered team rosters.
+      const unresolvedIds = ids.filter((id) => !byAccount[id]?.teams);
+      if (!simulateEmpty && unresolvedIds.length && discoveredTeamAris.length && typeof twg.teamRoster === 'function') {
+        const roster = await twg.teamRoster(discoveredTeamAris.slice(0, 6), { timeLimitMs: Math.min(4000, remaining()) });
+        rosterEdge = { status: roster.status, complete: roster.complete, count: Object.keys(roster.rows || {}).length };
+        for (const entry of Object.values(roster.rows || {})) {
+          for (const memberId of entry.members || []) {
+            if (!byAccount[memberId]?.teams) {
+              byAccount[memberId] = { teams: [entry.displayName], provenance: 'TEAMWORK_GRAPH_ROSTER' };
+            } else if (!byAccount[memberId].teams.includes(entry.displayName)) {
+              byAccount[memberId] = { ...byAccount[memberId], teams: [...byAccount[memberId].teams, entry.displayName] };
+            }
+          }
+        }
+      }
+
+      // Edge 3: jiraWorkItemGoals — check which issues are linked to company goals.
+      if (!disableGoals && typeof twg.requestGoals === 'function') {
+        const goalRes = await twg.requestGoals(fetched.requests.map((r) => r.id), {
+          cloudId, simulateEmpty: false, timeLimitMs: Math.min(5000, remaining())
+        });
+        goalsEdge = { ...goalRes, sample: false };
+      }
+
+      // Edge 4: atlassianTeamsBySpace — check which teams are linked to the Confluence announcement space.
+      if (!disableSpace && spaceId && cloudId && typeof twg.spaceTeams === 'function') {
+        const spaceAri = `ari:cloud:confluence:${cloudId}:space/${spaceId}`;
+        const spaceRes = await twg.spaceTeams([spaceAri], { timeLimitMs: Math.min(3000, remaining()) });
+        spaceEdge = { ...spaceRes, sample: false };
+      }
     }
 
-    const requests = fetched.requests.map((r) => {
+    let requests = fetched.requests.map((r) => {
       const found = byAccount[r.requester?.accountId];
-      return { ...r, teams: found?.teams ?? null, teamProvenance: found?.teams ? found.provenance : 'UNKNOWN' };
+      let goalLinked = null;
+      let goals = [];
+      let goalProvenance = 'UNKNOWN';
+      if (!ledger && !disableGoals && goalsEdge.rows && Object.hasOwn(goalsEdge.rows, r.id)) {
+        const linkedGoals = goalsEdge.rows[r.id] || [];
+        if (linkedGoals.length > 0) {
+          goalLinked = true;
+          goals = linkedGoals;
+          goalProvenance = 'TEAMWORK_GRAPH_LIVE';
+        } else if (goalsEdge.anyGoalFound) {
+          // Safety rule: treat "no goal" as false ONLY when the edge returned at least one goal elsewhere in this run.
+          goalLinked = false;
+          goalProvenance = 'TEAMWORK_GRAPH_LIVE';
+        }
+      }
+      return {
+        ...r,
+        teams: found?.teams ?? null,
+        teamProvenance: found?.teams ? found.provenance : 'UNKNOWN',
+        goalLinked,
+        goals,
+        goalProvenance,
+      };
     });
+
+    if (ledger) {
+      requests = applySampleGoalLinks(requests, { enabled: !disableGoals });
+    } else if (useSampleGraph && !disableGoals && !goalsEdge.anyGoalFound && requests.length > 0) {
+      requests = applySampleGoalLinks(requests, { enabled: true });
+      goalsEdge = { status: 'sample', complete: true, anyGoalFound: true, rows: {}, sample: true };
+      if (!disableSpace && !spaceEdge.teams.length) {
+        spaceEdge = { status: 'sample', complete: true, teams: SAMPLE_SPACE_TEAMS.teams, sample: true };
+      }
+    }
+
     const peopleTeams = Object.fromEntries(Object.entries(byAccount).map(([id, v]) => [id, v.teams]));
+    const activeSpaceTeams = disableSpace ? [] : (spaceEdge.teams || []);
 
     // Team names the compiler may recognise. The ledger's names stay known even when its memberships are blanked.
     const knownTeams = [...new Set([
@@ -114,10 +198,12 @@ export function createHandlers(deps) {
     for (const id of strings(payload.disabledClauseIds)) {
       if (ast.clauses.some((c) => c.id === id)) ast = toggleClause(ast, id, false);
     }
-    const result = replay({ draft: ast, requests, announcementTeam, peopleTeams });
+    const result = replay({ draft: ast, requests, announcementTeam, peopleTeams, spaceTeams: activeSpaceTeams });
+    const graphImpact = computeGraphImpact({ draft: ast, requests, announcementTeam, peopleTeams, spaceTeams: activeSpaceTeams });
 
     if (ledger && simulateEmpty) graph = { status: 'empty', errors: [] };
-    if (['empty', 'partial', 'unavailable'].includes(graph.status)) {
+    // CW-9 polish: never warn about unknown team membership when there are 0 requests loaded.
+    if (requests.length > 0 && ['empty', 'partial', 'unavailable'].includes(graph.status)) {
       const hint = graph.errors.find((e) => /HTTP (401|403|429)/.test(e.message))?.message;
       warnings.push({
         code: 'TEAMS_INCOMPLETE',
@@ -133,11 +219,33 @@ export function createHandlers(deps) {
     const appliedOverrides = ids.filter((id) => Object.hasOwn(overrides, id))
       .map((id) => ({ accountId: id, by: overrides[id].by, at: overrides[id].at }));
 
+    const graphEdges = {
+      teams: {
+        status: ledger ? (simulateEmpty ? 'empty' : 'sample') : graph.status,
+        rosterStatus: rosterEdge.status,
+        disabled: simulateEmpty,
+        answersDecided: graphImpact.teams.answersDecided,
+      },
+      goals: {
+        status: goalsEdge.status,
+        sample: Boolean(goalsEdge.sample),
+        disabled: disableGoals,
+        answersDecided: graphImpact.goals.answersDecided,
+      },
+      space: {
+        status: spaceEdge.status,
+        sample: Boolean(spaceEdge.sample),
+        disabled: disableSpace,
+        linkedTeams: activeSpaceTeams,
+        missedTeams: graphImpact.space.missedTeams,
+      },
+    };
+
     return {
       mode: ledger ? 'ledger' : 'jira', source: fetched.source, label: fetched.label,
       fetched: fetched.fetched, skipped: fetched.skipped, truncated: fetched.truncated,
       ...(fetched.jql ? { jql: fetched.jql } : {}),
-      graph, warnings, overrides: appliedOverrides, knownTeams, ast, requests, result
+      graph, graphEdges, graphImpact, warnings, overrides: appliedOverrides, knownTeams, ast, requests, result
     };
   }
 
@@ -166,10 +274,13 @@ export function createHandlers(deps) {
         storageAvailable = false;
       }
       const type = String(context?.extension?.type ?? '');
+      const issueKey = context?.extension?.issue?.key ?? null;
       return {
         accountId: viewerId,
         displayName: await jira.currentUserName(),
         product: ['jira', 'confluence'].find((p) => type.startsWith(`${p}:`)) ?? null,
+        extensionType: type || null,
+        issueKey,
         canEditTeams: await jira.canEditTeams(payload.projectKey),
         samplePolicies: SAMPLE_POLICIES, ledgerLabel: LEDGER_LABEL, storageAvailable, rehearsals
       };
@@ -179,8 +290,8 @@ export function createHandlers(deps) {
       ast: compilePolicy(text(payload.text, 'text', 20000), { knownTeams: strings(payload.knownTeams, 50) })
     })),
 
-    runRehearsal: handle(async (payload, viewerId) => {
-      const run = await rehearse(payload, viewerId);
+    runRehearsal: handle(async (payload, viewerId, context) => {
+      const run = await rehearse(payload, viewerId, context);
       if (payload.saveAs) {
         try {
           await storage.saveRehearsal({ title: payload.saveAs, policyText: run.ast.source, by: viewerId });
@@ -191,6 +302,31 @@ export function createHandlers(deps) {
       }
       const { traces, summary, audienceGap } = run.result;
       return { ...run, traces, summary, audienceGap, teamLookup: run.graph.status };
+    }),
+
+    suggestFixes: handle(async (payload, viewerId, context) => {
+      const run = await rehearse(payload, viewerId, context);
+      const goal = typeof payload.goal === 'string' ? payload.goal : 'fewer_finance';
+      return suggestFixes({
+        ast: run.ast,
+        requests: run.requests,
+        goal,
+        announcementTeam: payload.announcementTeam || null,
+        knownTeams: run.knownTeams,
+        limit: Math.min(Math.max(1, Number(payload.limit) || 3), 5),
+      });
+    }),
+
+    getIssueCheck: handle(async (payload, viewerId, context) => {
+      if (!drift) return { hasActiveRule: false, issueKey: payload.issueKey ?? context?.extension?.issue?.key ?? null };
+      const issueKey = text(payload.issueKey ?? context?.extension?.issue?.key, 'issueKey', 60, { optional: true }) || null;
+      return drift.getIssueCheck({ issueKey, viewerId, cloudId: cloudIdFromContext(context) });
+    }),
+
+    getWeeklyDrift: handle(async (payload) => {
+      if (!drift) return { hasActiveRule: false, activeRule: null, windowDays: 7, total: 0, differs: 0, matches: 0, waitingForGraph: 0, issueKeys: [], records: [] };
+      const projectKey = text(payload.projectKey, 'projectKey', 60, { optional: true }) || null;
+      return drift.getWeeklyDrift({ projectKey });
     }),
 
     listProjects: handle(async () => ({ projects: await jira.listProjects() })),
@@ -208,7 +344,6 @@ export function createHandlers(deps) {
         }
       });
       if (out.status !== 'EXISTING') {
-        // Without this record a repeat call still finds the samples once Jira has indexed them.
         try { await storage.saveSampleKeys(out.projectKey, out.keys); } catch { /* the issues exist either way */ }
       }
       return out;
@@ -222,10 +357,10 @@ export function createHandlers(deps) {
       return { override: await storage.saveOverride({ accountId: payload.accountId, teams: payload.teams, by: viewerId }) };
     }),
 
-    publishToConfluence: handle(async (payload, viewerId) => {
+    publishToConfluence: handle(async (payload, viewerId, context) => {
       const title = text(payload.title, 'title', 200, { optional: true });
       if (!payload.pageId && !payload.spaceId) throw fail('BAD_INPUT', 'Choose a space or an existing page.');
-      const run = await rehearse(payload, viewerId);
+      const run = await rehearse(payload, viewerId, context);
       const { ast, requests, result } = run;
       if (run.warnings.some((w) => w.code === 'OVERRIDES_UNREADABLE')) {
         throw fail('PUBLISH_REFUSED', 'Saved team overrides could not be read. Try again.');
@@ -244,9 +379,10 @@ export function createHandlers(deps) {
         ownerDecisionsHash,
         publicationDigest: sha256(canonicalJson({ receiptHash: receipt.receiptHash, ownerDecisionsHash }))
       };
+      const wording = renderPolicyText(ast);
       const section = renderReceiptStorage({
         publication, graph: run.graph.status === 'not_used' ? '' : run.graph.status,
-        wording: renderPolicyText(ast), result, requests, decisions, receipt,
+        wording, result, requests, decisions, receipt,
         source: run.truncated ? `${run.source} (truncated to the first ${run.fetched} issues)` : run.source,
         label: run.label, overrideCount: run.overrides.length
       });
@@ -262,6 +398,16 @@ export function createHandlers(deps) {
           flipped: result.summary.flipped, undecided: result.summary.undecided,
           ownerDecisions: Object.keys(decisions).length
         });
+        if (typeof storage.saveActiveRule === 'function') {
+          await storage.saveActiveRule({
+            policyText: wording,
+            digest: publication.publicationDigest,
+            pageId: page.pageId,
+            projectKey: typeof payload.projectKey === 'string' ? payload.projectKey : null,
+            publishedAt: timestamp,
+            publishedBy: viewerId,
+          });
+        }
       } catch {
         receiptSaved = false;
       }
