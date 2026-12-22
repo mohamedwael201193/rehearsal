@@ -26,3 +26,12 @@ test('the normalised dollar total appears only with another listed currency', ()
   assert.equal('normalizedUSD' in summary('USD'), false);
   assert.equal('normalizedUSD' in summary('JPY'), false);
 });
+
+test('converted spend under a dollar cap is summed to the cent', () => {
+  const draft = compilePolicy('Total spend over $1,000 per month needs CFO approval.\nEverything else goes to Finance.');
+  const request = (id, amount, currency) => ({ id, amount, currency, previousOutcome: 'NEEDS_FINANCE', createdAt: '2026-11-01T00:00:00Z' });
+  const last = (gbp) => replay({ draft, requests: [request('a', 500, 'EUR'), request('b', gbp, 'GBP')] }).traces[1];
+  assert.equal(last(300).rehearsedOutcome, 'NEEDS_FINANCE');
+  assert.equal(last(400).rehearsedOutcome, 'NEEDS_VP');
+  assert.equal(last(400).periodSpend.total, 1048);
+});

@@ -1,11 +1,13 @@
 // Deterministic purchasing-policy compiler. Pure and browser-safe.
 // Principle: every word of a clause must be understood, otherwise it is reported, never guessed.
 
+import { FX_RATE_LIMITS } from './fx.js';
 import { APPROVERS, THRESHOLD_UNITS, formatThreshold } from './units.js';
 
 const VERDICTS = ['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED'];
 
-const TEAMS = ['Marketing', 'Engineering', 'Support', 'Finance', 'HR', 'Sales', 'Legal', 'Operations', 'People', 'Design', 'IT', 'Product', 'Customer Success'];
+// Team names every draft understands, with or without a site. A site's own names arrive in knownTeams.
+const COMMON_TEAM_NAMES = ['Marketing', 'Engineering', 'Support', 'Finance', 'HR', 'Sales', 'Legal', 'Operations', 'People', 'Design', 'IT', 'Product', 'Customer Success'];
 const TEAM_ALIASES = { 'human resources': 'HR', ops: 'Operations' };
 
 const CATEGORIES = [
@@ -78,7 +80,7 @@ function titleOf(title) {
   if (rest.some((w) => NOT_A_TITLE.has(w.toLowerCase()))) return null;
   if (of >= 0) {
     const head = words.slice(0, of).join(' ').toLowerCase();
-    const isTeam = TEAMS.find((t) => t.toLowerCase() === rest.join(' ').toLowerCase());
+    const isTeam = COMMON_TEAM_NAMES.find((t) => t.toLowerCase() === rest.join(' ').toLowerCase());
     if (!isTeam && !rest.every((w) => /^\p{Lu}/u.test(w))) return null;
     const prefix = head === 'head' ? 'Head' : head === 'director' ? 'Director' : 'VP';
     return { approver: `${prefix} of ${isTeam ?? rest.join(' ')}`, verdict: 'NEEDS_VP' };
@@ -329,11 +331,36 @@ function splitSegments(text) {
 
 function teamMatcher(knownTeams) {
   const names = new Map();
-  for (const t of [...TEAMS, ...knownTeams]) if (!names.has(t.toLowerCase())) names.set(t.toLowerCase(), t);
+  const key = (t) => t.toLowerCase().replace(/\s+/g, ' ');
+  for (const t of [...COMMON_TEAM_NAMES, ...knownTeams]) if (!names.has(key(t))) names.set(key(t), t);
   for (const [alias, t] of Object.entries(TEAM_ALIASES)) if (!names.has(alias)) names.set(alias, t);
   const alternation = [...names.keys()].sort((a, b) => b.length - a.length).map((n) => escapeRe(n).replaceAll(' ', String.raw`\s+`)).join('|');
   const re = new RegExp(String.raw`(?<![\p{L}\p{N}_-])(${alternation})(\s+(?:team|department)s?)?(?![\p{L}\p{N}_])`, 'giu');
-  return { re, names };
+  // A site's own name may contain a category or approver word ("Travel Desk"), so it is read before those.
+  // A name that is nothing but such a word keeps its usual meaning.
+  const common = new Set([...COMMON_TEAM_NAMES, ...Object.keys(TEAM_ALIASES)].map(key));
+  const own = new Set([...names.keys()].filter((n) => !common.has(n) && !reserved(n, names.get(n))));
+  return { re, names, own };
+}
+
+const reserved = (lowerName, name) => {
+  if (MEMBERS.some((m) => m.re.test(name)) || /^(?:new|approved|existing|unverified|recurring|emergency)$/.test(lowerName)) return true;
+  if (CATEGORIES.some(([, p]) => new RegExp(`^(?:${p.source})$`, 'iu').test(name))) return true;
+  const title = TITLE_ONLY.exec(name);
+  return Boolean(title && titleOf(title.groups.title));
+};
+const APPROVER_AFTER_RE = /^(?:['’]s)?\s+(?:approval|review|sign)/iu;
+const APPROVER_BEFORE_RE = /(?:(?:approval|approved|review|reviewed|sign[ -]?off)\s+(?:from|by)|goe?s?\s+to|(?:head|vp|president|director)\s+of)\s+(?:(?:a|an|the)\s+)?$/iu;
+
+/* Occurrences of the site's own team names that are not written as an approver. */
+function ownTeamsIn(raw, teams) {
+  if (!teams.own.size) return [];
+  return [...raw.matchAll(teams.re)].flatMap((m) => {
+    const [start, end] = [m.index, m.index + m[1].length];
+    const name = m[1].toLowerCase().replace(/\s+/g, ' ');
+    if (!teams.own.has(name) || APPROVER_AFTER_RE.test(raw.slice(end)) || APPROVER_BEFORE_RE.test(raw.slice(0, start))) return [];
+    return [{ value: teams.names.get(name), start, end, stop: m.index + m[0].length }];
+  });
 }
 
 /** Finds all tokens in one segment. `masked` has every understood stretch blanked out. */
@@ -345,6 +372,10 @@ function lex(raw, teams) {
   const add = (type, value, start, end, extra) => tokens.push({ type, value, start, end, ...extra });
   const each = (re, fn) => { for (const m of [...masked.matchAll(re)]) fn(m, m.index, m.index + m[0].length); };
 
+  for (const t of ownTeamsIn(raw, teams)) { add('team', t.value, t.start, t.end); take(t.start, t.stop); }
+  // The sentence with those names hidden, so their words are not read as anything else.
+  const plain = masked;
+
   each(VENDOR_RE, (m, s, e) => {
     const word = m[1].toLowerCase();
     add('vendor', word === 'existing' ? 'approved' : word, s, e);
@@ -352,8 +383,8 @@ function lex(raw, teams) {
   });
   each(GOAL_NOT_LINKED_RE, (m, s, e) => { add('goal', false, s, e); take(s, e); });
   const numbered = /\d/.test(raw);
-  const mentionsGoal = /goal/i.test(raw);
-  const mentionsApprover = APPROVER_WORDS.test(raw);
+  const mentionsGoal = /goal/i.test(plain);
+  const mentionsApprover = APPROVER_WORDS.test(plain);
   for (const re of mentionsGoal ? GOAL_HEALTH_RES : []) {
     each(re, (m, s, e) => { add('goalHealth', m[1].toUpperCase().replace(/[ -]/g, '_'), s, e); take(s, e); });
   }
@@ -369,7 +400,7 @@ function lex(raw, teams) {
     each(re, (m, s, e) => {
       const found = compoundOf(m.groups.list);
       if (!found) return;
-      if (ROLE_AFTER_RE.test(raw.slice(e)) || ROLE_BEFORE_RE.test(raw.slice(0, s))) unclear = compound = true;
+      if (ROLE_AFTER_RE.test(plain.slice(e)) || ROLE_BEFORE_RE.test(plain.slice(0, s))) unclear = compound = true;
       if (/(?:(?<![\p{L}])(?:not|never|no longer|cannot)|n['’]t)\s+(?:(?:be|yet|been|automatically)\s+)?$/iu.test(raw.slice(Math.max(0, s - 30), s))) unclear = true;
       add('verdict', found.verdict, s, e, { approvers: found.approvers });
       take(s, e);
@@ -384,7 +415,7 @@ function lex(raw, teams) {
       if (!tier && !title) return;
       const verdict = tier ?? title.verdict;
       const approver = named ?? title?.approver;
-      if (approver && (ROLE_AFTER_RE.test(raw.slice(e)) || ROLE_BEFORE_RE.test(raw.slice(0, s)))) unclear = compound = true;
+      if (approver && (ROLE_AFTER_RE.test(plain.slice(e)) || ROLE_BEFORE_RE.test(plain.slice(0, s)))) unclear = compound = true;
       if (/(?:(?<![\p{L}])(?:not|never|no longer|cannot)|n['’]t)\s+(?:(?:be|yet|been|automatically)\s+)?$/iu.test(raw.slice(Math.max(0, s - 30), s))) unclear = true;
       // "no Finance approval" says nothing about a VP, so it cannot sit beside a VP mention or be absolute.
       if (verdict === 'AUTO_APPROVED' && /finance/i.test(m[0]) && /(?<![\p{L}])(?:vp|vice[ -]president|never|always|regardless)(?![\p{L}])/iu.test(raw)) unclear = true;
@@ -739,6 +770,49 @@ function whyUnparsed(parts) {
 }
 const CADENCE_IN_TEXT = /\/\s?(?:week|month|quarter|year)|(?<![\p{L}])(?:(?:per|a|each|every)\s+(?:week|month|quarter|year)|weekly|monthly|quarterly|annually|annual|yearly)(?![\p{L}])/iu;
 
+// ---------- settings ----------
+
+const FOREIGN = String.raw`(?<currency>[A-Za-z]{3}|euros?|pounds?(?:\s+sterling)?)`;
+const RATE = String.raw`(?<rate>\d{1,9}(?:\.\d{1,12})?)`;
+const DOLLARS = String.raw`(?:USD|(?:US\s+)?dollars?)`;
+const SETTING_RES = [
+  new RegExp(String.raw`^exchange\s+rate\s*:\s*1\s*${FOREIGN}\s*=\s*${RATE}\s*${DOLLARS}\s*[.;!]?$`, 'iu'),
+  new RegExp(String.raw`^use\s+${RATE}\s*${DOLLARS}\s+(?:per|for\s+(?:1|one|a))\s+${FOREIGN}\s*[.;!]?$`, 'iu'),
+];
+
+/* "Exchange rate: 1 EUR = 1.10 USD." sets how money is converted and decides nothing. */
+function parseSetting(raw) {
+  const found = SETTING_RES.map((re) => re.exec(raw.trim())).find(Boolean);
+  if (!found) return null;
+  const { currency, rate } = found.groups;
+  const code = /^euro/i.test(currency) ? 'EUR' : /^pound/i.test(currency) ? 'GBP' : currency.toUpperCase();
+  return { currency: code, rate: Number(rate), decimals: (rate.split('.')[1] ?? '').replace(/0+$/, '').length };
+}
+
+/* Why a rate cannot be used, or null. */
+function rateProblem({ currency, rate, decimals }) {
+  const { min, max, decimals: places } = FX_RATE_LIMITS;
+  if (currency !== 'EUR' && currency !== 'GBP') return `Only EUR and GBP rates against USD can be set, not ${currency}.`;
+  if (rate < min || rate > max) return `The ${currency} rate ${rate} is out of range. Use a rate from ${min} to ${max} USD.`;
+  if (decimals > places) return `The ${currency} rate has too many decimals. Use at most ${places}.`;
+  return null;
+}
+
+/* The usable rates of the enabled settings (the first one per currency), with the problems found. */
+function readRates(clauses) {
+  const rates = {};
+  const problems = [];
+  for (const c of clauses) {
+    if (c.kind !== 'setting' || !c.enabled) continue;
+    const { currency } = c.setting;
+    const problem = rateProblem(c.setting);
+    if (problem) problems.push([c, 'INVALID_RATE', problem]);
+    else if (Object.hasOwn(rates, currency)) problems.push([c, 'DUPLICATE_RATE', `The ${currency} rate is set twice. Keep one; the first, ${rates[currency]} USD, is used.`]);
+    else rates[currency] = c.setting.rate;
+  }
+  return { rates: Object.keys(rates).length ? rates : null, problems };
+}
+
 // ---------- ordering and analysis ----------
 
 const specificity = (c) => [c.teams.length, c.vendorStatus.length, c.categories.length, c.recurring, c.emergency, c.goalLinked != null, c.goalHealth?.length].filter(Boolean).length;
@@ -747,7 +821,7 @@ const tier = (cl) => (cl.kind === 'fallback' ? 2 : cl.absolute ? 0 : 1);
 /** Enabled rule clauses (then the fallback) in evaluation order. */
 export function clausePriority(ast) {
   return ast.clauses
-    .filter((c) => c.enabled && c.kind !== 'unparsed')
+    .filter((c) => c.enabled && c.kind !== 'unparsed' && c.kind !== 'setting')
     .sort((a, b) => tier(a) - tier(b)
       || (tier(a) === 1 ? specificity(b.conditions) - specificity(a.conditions) : 0)
       || a.index - b.index);
@@ -825,9 +899,20 @@ function intersect(a, b) {
   return out;
 }
 
-function analyse(clauses, parseDiagnostics) {
+function analyse(clauses, parseDiagnostics, siteTeams = null) {
   const diagnostics = [...parseDiagnostics];
   const report = (code, severity, message, list, span) => diagnostics.push({ code, severity, message, clauseIds: list.map((c) => c.id), span: span ? { ...span } : null });
+  for (const [c, code, message] of readRates(clauses).problems) report(code, 'error', message, [c], c.span);
+  if (siteTeams?.length) {
+    const key = (t) => t.trim().toLowerCase().replace(/\s+/g, ' ');
+    const found = new Set(siteTeams.map(key));
+    for (const c of clauses) {
+      if (!c.enabled) continue;
+      for (const name of new Set(c.tokens.filter((t) => t.type === 'team').map((t) => t.value))) {
+        if (!found.has(key(name))) report('TEAM_NOT_FOUND', 'warning', `No team named "${name}" was found among the teams read on this site. Check the name.`, [c], c.span);
+      }
+    }
+  }
   const order = clausePriority({ clauses });
   const inverted = (c) => THRESHOLD_UNITS.find((unit) => c.conditions[unit] && emptyRange(c.conditions[unit]));
   for (const c of order) {
@@ -861,9 +946,11 @@ function analyse(clauses, parseDiagnostics) {
 
 // ---------- compile ----------
 
-export function compilePolicy(text, { knownTeams = [] } = {}) {
+export function compilePolicy(text, { knownTeams = [], siteTeams } = {}) {
   if (typeof text !== 'string') throw new TypeError('Policy text must be a string');
   if (!Array.isArray(knownTeams) || knownTeams.some((t) => typeof t !== 'string')) throw new TypeError('knownTeams must be an array of strings');
+  if (siteTeams != null && (!Array.isArray(siteTeams) || siteTeams.some((t) => typeof t !== 'string'))) throw new TypeError('siteTeams must be an array of strings');
+  const site = (siteTeams ?? []).map((t) => t.trim()).filter(Boolean);
   const extra = knownTeams.map((t) => t.trim()).filter(Boolean);
   const teams = teamMatcher(extra);
   const clauses = [];
@@ -885,6 +972,7 @@ export function compilePolicy(text, { knownTeams = [] } = {}) {
         ...t, ...((t.type === 'percent' || t.type === 'days' || t.type === 'hours') && { inclusive }), start: start + t.start, end: start + t.end, rawText: text.slice(start + t.start, start + t.end),
       })),
     };
+    if (body.setting) clause.setting = body.setting;
     if (body.inherited) clause.inheritsAmountFrom = `c${index}`;
     if (body.approver) clause.approver = body.approver;
     if (body.approvers) clause.approvers = [...body.approvers];
@@ -904,7 +992,12 @@ export function compilePolicy(text, { knownTeams = [] } = {}) {
 
   for (const segment of splitSegments(text)) {
     const raw = text.slice(segment.start, segment.end);
-    const ambiguous = AMBIGUOUS_RE.exec(raw);
+    const setting = parseSetting(raw);
+    if (setting) {
+      addClause(segment.start, segment.end, { kind: 'setting', absolute: false, verdict: null, conditions: emptyConditions(), exceptions: [], tokens: [], setting });
+      continue;
+    }
+    const ambiguous = AMBIGUOUS_RE.exec(ownTeamsIn(raw, teams).reduce((s, t) => blank(s, t.start, t.stop), raw));
     let parts = null;
     let bodies = null;
     if (!ambiguous) {
@@ -933,8 +1026,11 @@ export function compilePolicy(text, { knownTeams = [] } = {}) {
     diagnose('UNPARSED_CLAUSE', 'error', whyUnparsed(parts ?? [{ lexed: lex(raw, teams) }]), clause);
   }
 
-  const ast = { version: 1, source: text, clauses, diagnostics: analyse(clauses, parseDiagnostics) };
+  const ast = { version: 1, source: text, clauses, diagnostics: analyse(clauses, parseDiagnostics, site) };
   if (extra.length) ast.knownTeams = extra;
+  if (site.length) ast.siteTeams = site;
+  const { rates } = readRates(clauses);
+  if (rates) ast.fxRates = rates;
   return ast;
 }
 
@@ -946,15 +1042,20 @@ function findClause(ast, clauseId) {
   return clause;
 }
 
-const withClauses = (ast, clauses) => ({
-  ...ast,
-  clauses,
-  diagnostics: analyse(clauses, ast.diagnostics.filter((d) => ['UNPARSED_CLAUSE', 'AMBIGUOUS_WORDING', 'IGNORED_HEADING'].includes(d.code))),
-});
+const withClauses = (ast, clauses) => {
+  const { fxRates, ...rest } = ast;
+  const { rates } = readRates(clauses);
+  return {
+    ...rest,
+    clauses,
+    diagnostics: analyse(clauses, ast.diagnostics.filter((d) => ['UNPARSED_CLAUSE', 'AMBIGUOUS_WORDING', 'IGNORED_HEADING'].includes(d.code)), ast.siteTeams),
+    ...(rates && { fxRates: rates }),
+  };
+};
 
 function editSource(ast, token, replacement) {
   const source = ast.source.slice(0, token.start) + replacement + ast.source.slice(token.end);
-  const next = compilePolicy(source, { knownTeams: ast.knownTeams ?? [] });
+  const next = compilePolicy(source, { knownTeams: ast.knownTeams ?? [], siteTeams: ast.siteTeams });
   const clauses = next.clauses.map((c, i) => ({ ...c, enabled: ast.clauses[i]?.enabled ?? true }));
   return withClauses(next, clauses);
 }
@@ -1035,7 +1136,7 @@ export function renderPolicyText(ast) {
     out = out.slice(0, start) + out.slice(end);
   }
   // A later clause can lean on a disabled one ("above that ..."). Never publish text that reads differently.
-  const meaning = (clauses) => JSON.stringify(clauses.map((c) => [c.kind, c.verdict, c.absolute, c.conditions, c.exceptions.map((x) => x.conditions), c.approver, c.approvers]));
+  const meaning = (clauses) => JSON.stringify(clauses.map((c) => [c.kind, c.verdict, c.absolute, c.conditions, c.exceptions.map((x) => x.conditions), c.approver, c.approvers, ...(c.setting ? [c.setting] : [])]));
   const enabled = ast.clauses.filter((c) => c.enabled);
   if (enabled.length !== ast.clauses.length
     && meaning(compilePolicy(out, { knownTeams: ast.knownTeams ?? [] }).clauses) !== meaning(enabled)) {

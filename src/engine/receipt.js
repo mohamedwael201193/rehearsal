@@ -1,6 +1,6 @@
 import { sha256Hex } from './sha256.js';
 import { replay, usesGoalHealth } from './replay-engine.js';
-import { FX_NOTE } from './fx.js';
+import { fxNote } from './fx.js';
 
 const SCHEMA = 'rehearsal-receipt/1';
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -81,7 +81,7 @@ function evidenceOf(result) {
   return {
     ...(totals.length && { periodTotals: totals }),
     ...(named.length && { routing: result.routing, approvers: named }),
-    ...(rates.size && { exchangeRates: { note: FX_NOTE, rates: [...rates.keys()].sort(compare).map((k) => rates.get(k)) } }),
+    ...(rates.size && { exchangeRates: { note: fxNote([...rates.values()]), rates: [...rates.keys()].sort(compare).map((k) => rates.get(k)) } }),
   };
 }
 

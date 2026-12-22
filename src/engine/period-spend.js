@@ -1,6 +1,6 @@
 // Rolling period totals for cap clauses. Pure: one time-ordered sweep per cap clause.
 import { testFilters } from './replay-engine.js';
-import { fxPair, fxUsed } from './fx.js';
+import { fxPair, fxScale, fxUsed } from './fx.js';
 import { formatMoney } from './units.js';
 
 export const PERIOD_DAYS = { week: 7, month: 30, quarter: 90, year: 365 };
@@ -36,18 +36,19 @@ function keysOf(clause, request) {
 }
 
 /* Money is summed as cents x the currency's scale, so conversion never rounds before the comparison. */
-function unitsOf(request, currency) {
+function unitsOf(request, currency, rates) {
   if (!Number.isFinite(request.amount) || request.amount < 0) return { missing: 'amount' };
-  const pair = fxPair(request.currency, currency);
+  const pair = fxPair(request.currency, currency, rates);
   if (!pair) return { missing: 'currency' };
-  const scale = fxPair(currency, 'USD')?.from ?? 1;
+  // The cap currency's own scale, also for US dollars, so it matches the converted rows.
+  const scale = fxScale(currency, rates) ?? 1;
   return {
     units: Math.round(request.amount * 100) * (request.currency === currency ? scale : pair.from),
-    ...(request.currency !== currency && { fx: fxUsed(request.currency, currency) }),
+    ...(request.currency !== currency && { fx: fxUsed(request.currency, currency, rates) }),
   };
 }
 
-function sweep(clause, ordered, undated, historyStart) {
+function sweep(clause, ordered, undated, historyStart, rates) {
   const { cap } = clause.conditions;
   const currency = cap.currency ?? 'USD';
   const span = PERIOD_DAYS[cap.period] * 86400000;
@@ -57,13 +58,13 @@ function sweep(clause, ordered, undated, historyStart) {
     return buckets.get(key);
   };
   // Latest earlier request that may count but cannot be placed in any one bucket.
-  let looseAt = undated.some((r) => r.previousOutcome !== 'REFUSED' && testFilters(clause, r).state !== false) ? Infinity : -Infinity;
+  let looseAt = undated.some((r) => r.previousOutcome !== 'REFUSED' && testFilters(clause, r, rates).state !== false) ? Infinity : -Infinity;
   const results = new Map();
   for (const { request, at } of ordered) {
-    const member = testFilters(clause, request);
+    const member = testFilters(clause, request, rates);
     if (member.state === false) { results.set(request.id, { keys: [] }); continue; }
     const { keys, missing, outside } = keysOf(clause, request);
-    const money = unitsOf(request, currency);
+    const money = unitsOf(request, currency, rates);
     const since = at - span;
     const rows = keys.map(([key, label]) => {
       const b = bucket(key);
@@ -112,7 +113,7 @@ function sentence(clause, row, at, currency, total) {
 }
 
 /* Judges one cap for one request: { state: true|false|'unknown', facts, periodSpend?, sentence?, fx? }. */
-function judge(clause, found) {
+function judge(clause, found, rates) {
   const { cap } = clause.conditions;
   const currency = cap.currency ?? 'USD';
   if (found.outside) return { state: false, facts: [] };
@@ -120,7 +121,7 @@ function judge(clause, found) {
   if (!found.rows.length) return { state: false, facts: [] };
   const row = [...found.rows].sort((a, b) => b.units - a.units || compare(a.key, b.key))[0];
   const lowerBound = found.rows.some((r) => r.lowerBound);
-  const scale = fxPair(currency, 'USD')?.from ?? 1;
+  const scale = fxScale(currency, rates) ?? 1;
   const limitUnits = (value) => Math.round(value * 100) * scale;
   const under = cap.min != null && (row.units < limitUnits(cap.min) || (row.units === limitUnits(cap.min) && !cap.minInclusive));
   const over = cap.max != null && (row.units > limitUnits(cap.max) || (row.units === limitUnits(cap.max) && !cap.maxInclusive));
@@ -152,14 +153,16 @@ export function buildPeriodSpend(ast, requests) {
   // Set by the reader on the oldest request it loaded when older ones were cut off: a window reaching further back is incomplete.
   const historyStart = Math.max(-Infinity, ...ordered.filter((o) => o.request.historyStart === true).map((o) => o.at));
   const cache = new Map();
+  const rates = ast?.fxRates ?? null;
   return {
+    rates,
     measure(clause, request) {
       if (!clause.conditions?.cap) return null;
-      if (!cache.has(clause)) cache.set(clause, sweep(clause, ordered, undated, historyStart));
+      if (!cache.has(clause)) cache.set(clause, sweep(clause, ordered, undated, historyStart, rates));
       const found = cache.get(clause).get(request.id);
       if (!found) return { state: 'unknown', facts: ['created_at'] };
       if (!found.rows) return { state: false, facts: [] };
-      return judge(clause, found);
+      return judge(clause, found, rates);
     },
   };
 }

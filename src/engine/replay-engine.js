@@ -46,7 +46,7 @@ function outside(range, value, scale, factor = 1, times = 1) {
 const bounded = (range) => Boolean(range) && (range.min != null || range.max != null);
 
 /* Three-valued AND over one condition set: false wins, then unknown, then true. */
-function testConditions(conditions = {}, request) {
+function testConditions(conditions = {}, request, rates = null) {
   const facts = [];
   let failed = false;
   let fx = null;
@@ -56,11 +56,11 @@ function testConditions(conditions = {}, request) {
   if (periodic && request.cadence === 'one-time') failed = true;
   else if (bounded(amount)) {
     if (!Number.isFinite(request.amount)) facts.push('amount');
-    // Listed currencies compare at the fixed planning rates; any other one stays unknown.
-    else if (!fxPair(request.currency, amount.currency ?? 'USD')) facts.push('currency');
+    // Listed currencies compare at the rule's rates, else the built-in ones; any other one stays unknown.
+    else if (!fxPair(request.currency, amount.currency ?? 'USD', rates)) facts.push('currency');
     else {
-      const pair = fxPair(request.currency, amount.currency ?? 'USD');
-      if (request.currency !== (amount.currency ?? 'USD')) fx = fxUsed(request.currency, amount.currency ?? 'USD');
+      const pair = fxPair(request.currency, amount.currency ?? 'USD', rates);
+      if (request.currency !== (amount.currency ?? 'USD')) fx = fxUsed(request.currency, amount.currency ?? 'USD', rates);
       if (periodic) {
       // A month against a year is compared exactly, by multiplying the monthly side by 12.
       if (request.cadence !== 'month' && request.cadence !== 'year') facts.push('cadence');
@@ -110,13 +110,13 @@ function testConditions(conditions = {}, request) {
 }
 
 /* Every condition except a cap: which requests a clause is about, and which count towards its total. */
-export function testFilters(clause, request) {
-  const base = testConditions(clause.conditions, request);
+export function testFilters(clause, request, rates = null) {
+  const base = testConditions(clause.conditions, request, rates);
   if (base.state === false) return base;
   const facts = [...base.facts];
   let unknown = base.state === 'unknown';
   for (const exception of clause.exceptions ?? []) {
-    const result = testConditions(exception.conditions, request);
+    const result = testConditions(exception.conditions, request, rates);
     if (result.state === true) return { state: false, facts: [] };
     if (result.state === 'unknown') {
       unknown = true;
@@ -127,8 +127,8 @@ export function testFilters(clause, request) {
 }
 
 /* `spend` comes from buildPeriodSpend; without it a cap clause is unknown. */
-export function testClause(clause, request, spend = null) {
-  const base = testFilters(clause, request);
+export function testClause(clause, request, spend = null, rates = spend?.rates ?? null) {
+  const base = testFilters(clause, request, rates);
   if (base.state === false || !clause.conditions?.cap) return base;
   const cap = spend?.measure(clause, request) ?? { state: 'unknown', facts: ['period_spend'] };
   if (cap.state === false) return { ...cap, facts: [] };
@@ -164,7 +164,7 @@ function currencyWords(clauses, request) {
     || FACT_WORDS.currency;
 }
 
-function evaluateOrdered(order, request, spend) {
+function evaluateOrdered(order, request, spend, rates = null) {
   const unknown = [];
   const open = [];
   const facts = new Set();
@@ -172,7 +172,7 @@ function evaluateOrdered(order, request, spend) {
   let decided = null;
   let fx = null;
   for (const clause of order) {
-    const result = testClause(clause, request, spend);
+    const result = testClause(clause, request, spend, rates);
     fx ??= result.fx ?? null;
     if (result.state === true) { hit = clause; decided = result; break; }
     if (result.state === 'unknown') {
@@ -220,7 +220,7 @@ export function gateOutcome(ast, request, blocking, { history = null } = {}) {
   const order = evaluationOrder(ast);
   const unknownBefore = [];
   for (const clause of order) {
-    const result = testClause(clause, request, spend);
+    const result = testClause(clause, request, spend, ast.fxRates ?? null);
     if (result.state === true) {
       if (blocking.has(clause.verdict) && unknownBefore.every((c) => blocking.has(c.verdict))) {
         return {
@@ -240,7 +240,7 @@ export function gateOutcome(ast, request, blocking, { history = null } = {}) {
 export function evaluateRequest(ast, request, { history = null } = {}) {
   assertAst(ast, 'ast');
   assertRequest(request);
-  return evaluateOrdered(evaluationOrder(ast), request, spendFor(ast, request, history));
+  return evaluateOrdered(evaluationOrder(ast), request, spendFor(ast, request, history), ast.fxRates ?? null);
 }
 
 const TIER_LANE = { NEEDS_FINANCE: 'Finance', NEEDS_VP: 'VP' };
@@ -335,11 +335,13 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
     throw new TypeError('Request ids must be unique');
   }
 
+  const rates = draft.fxRates ?? null;
+  const usd = fxScale('USD', rates);
   const order = evaluationOrder(draft);
   const baselineOrder = baseline ? evaluationOrder(baseline) : null;
   const clauseById = new Map(draft.clauses.map((clause) => [clause.id, clause]));
   const clauseRows = new Map(draft.clauses
-    .filter((clause) => clause.kind !== 'unparsed')
+    .filter((clause) => clause.kind !== 'unparsed' && clause.kind !== 'setting')
     .map((clause) => [clause.id, { clauseId: clause.id, decided: 0, flipped: 0, flippedCents: 0, undecided: 0 }]));
   const byOutcome = Object.fromEntries(OUTCOMES.map((outcome) => [outcome, 0]));
   const byDirection = Object.fromEntries(DIRECTIONS.map((name) => [name, { count: 0, cents: 0 }]));
@@ -359,20 +361,20 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
     return lanes.get(lane);
   };
   let rerouted = 0;
-  // Dollar totals with listed currencies converted, kept in hundredths of a cent.
+  // Dollar totals with listed currencies converted, kept in cents times the dollar's scale.
   const normal = { used: false, flipped: 0, undecided: 0 };
 
   const traces = sorted.map((request) => {
-    const outcome = evaluateOrdered(order, request, spend);
-    const prior = baselineOrder ? evaluateOrdered(baselineOrder, request, baselineSpend) : null;
+    const outcome = evaluateOrdered(order, request, spend, rates);
+    const prior = baselineOrder ? evaluateOrdered(baselineOrder, request, baselineSpend, baseline.fxRates ?? null) : null;
     const previous = prior ? prior.verdict : request.previousOutcome ?? null;
     const flipDirection = direction(previous, outcome.verdict);
     const flipped = FLIPS.has(flipDirection);
     const value = cents(request);
     const undecided = outcome.verdict === 'UNDECIDED';
 
-    const units = Number.isFinite(request.amount) && fxScale(request.currency)
-      ? Math.round(request.amount * 100) * fxScale(request.currency) : 0;
+    const units = Number.isFinite(request.amount) && fxScale(request.currency, rates)
+      ? Math.round(request.amount * 100) * fxScale(request.currency, rates) : 0;
     if (units && request.currency !== 'USD') normal.used = true;
     if (flipped) normal.flipped += units;
     if (undecided) normal.undecided += units;
@@ -475,8 +477,8 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
       }),
       ...(normal.used && {
         normalizedUSD: {
-          flippedAmount: Math.round(normal.flipped / 100) / 100,
-          undecidedAmount: Math.round(normal.undecided / 100) / 100,
+          flippedAmount: Math.round(normal.flipped / usd) / 100,
+          undecidedAmount: Math.round(normal.undecided / usd) / 100,
         },
       }),
     },
@@ -497,7 +499,7 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
     routing: {
       lanes: [...lanes.values()]
         .sort((a, b) => laneRank(a.lane) - laneRank(b.lane) || compare(a.lane, b.lane))
-        .map(({ units, ...row }) => ({ ...row, delta: row.after - row.before, amountAfterUSD: Math.round(units / 100) / 100 })),
+        .map(({ units, ...row }) => ({ ...row, delta: row.after - row.before, amountAfterUSD: Math.round(units / usd) / 100 })),
       rerouted,
     },
   };
