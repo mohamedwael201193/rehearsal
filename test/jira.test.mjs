@@ -118,13 +118,23 @@ test('results are capped at 300 and truncation is reported', async () => {
   assert.equal(out.truncated, true);
 });
 
-test('a successful search with nothing usable falls back to labelled sample data', async () => {
+test('a successful search with nothing usable stays in live Jira and reports the JQL that ran', async () => {
   const fake = jiraFake({ pages: [{ issues: [issue(1, doc(), { reporter: null })], isLast: true }] });
   const out = await createJiraAdapter(fake).fetchRequests();
-  assert.equal(out.source, 'DEMO_LEDGER');
-  assert.equal(out.label, 'Sample data: 48 invented requests');
-  assert.equal(out.requests.length, 48);
+  assert.equal(out.source, 'JIRA_LIVE');
+  assert.equal(out.label, 'Live Jira: 0 purchase requests');
+  assert.equal(out.requests.length, 0);
   assert.equal(out.skipped, 1);
+  assert.equal(out.jql, fake.searches()[0].body.jql);
+});
+
+test('a search with no matching issues at all stays in live Jira and keeps a custom JQL', async () => {
+  const fake = jiraFake({ pages: [{ issues: [], isLast: true }] });
+  const out = await createJiraAdapter(fake).fetchRequests({ jql: 'project = ABC' });
+  assert.equal(out.source, 'JIRA_LIVE');
+  assert.equal(out.requests.length, 0);
+  assert.equal(out.fetched, 0);
+  assert.equal(out.jql, 'project = ABC');
 });
 
 test('a failed search throws and never returns sample data', async () => {

@@ -367,8 +367,11 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
 
     const kept = issues.slice(0, limit);
     const requests = kept.map((i) => mapIssue(i, fieldMap)).filter(Boolean);
-    const counts = { fetched: kept.length, skipped: kept.length - requests.length, truncated };
-    if (!requests.length) return ledgerResult(counts);
+    const counts = { fetched: kept.length, skipped: kept.length - requests.length, truncated, jql: search };
+    // Nothing matched: stay in live Jira mode and report the search, so the screen can explain it.
+    if (!requests.length) {
+      return { requests, source: 'JIRA_LIVE', label: 'Live Jira: 0 purchase requests', ...counts };
+    }
     await nameSampleRequesters(requests);
     return { requests, source: 'JIRA_LIVE', label: `Live Jira: ${requests.length} purchase requests`, ...counts };
   }

@@ -24,7 +24,8 @@ test('the shell has the four views and reuses the V2 components', () => {
   assert.match(shell, /\{dashboard\}/);
   assert.match(shell, /Runs on Atlassian · 0 external hosts/);
   assert.match(shell, /Print receipt/);
-  assert.match(shell, /Publish with proof/);
+  assert.match(shell, /\{action\.label\}/);
+  assert.match(src('workspace/jiraNoticeModel.js'), /Publish with proof/);
   assert.match(shell, /r\.assignTeam\(/);
 });
 

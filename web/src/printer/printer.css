@@ -117,3 +117,5 @@
 @media (prefers-reduced-motion: reduce) {
   .rp-led-busy { animation: none; }
 }
+.rp-btn.is-copied, .rp-btn.is-copied:hover:not(:disabled) { background: #115e59; border-color: #115e59; color: #fff; }
+.rp-manual { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 13px; font-weight: 600; color: #475569; }

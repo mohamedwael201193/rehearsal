@@ -136,6 +136,7 @@ export function createHandlers(deps) {
     return {
       mode: ledger ? 'ledger' : 'jira', source: fetched.source, label: fetched.label,
       fetched: fetched.fetched, skipped: fetched.skipped, truncated: fetched.truncated,
+      ...(fetched.jql ? { jql: fetched.jql } : {}),
       graph, warnings, overrides: appliedOverrides, knownTeams, ast, requests, result
     };
   }

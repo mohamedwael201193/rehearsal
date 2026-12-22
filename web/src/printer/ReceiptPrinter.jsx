@@ -1,3 +1,4 @@
+import { copyDigest } from './copyDigest.js';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createReceipt } from '../../../src/engine/receipt.js';
 import { DIGEST_LABEL, buildReceipt, digestGroups, teethPolygon, toJson, toText } from './receiptModel.js';
@@ -166,23 +167,6 @@ function Row({ row }) {
   return <div data-row className={`rp-${row.type}`}>{row.text}</div>;
 }
 
-async function copyText(text, host) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.className = 'rp-offscreen';
-    area.readOnly = true;
-    host.appendChild(area);
-    area.select();
-    let done = false;
-    try { done = document.execCommand('copy'); } catch { done = false; }
-    area.remove();
-    return done;
-  }
-}
 
 export function PrinterUnit({ r, publication = null, autoPrint = false, whenSeen = false, intro = null }) {
   const live = useMemo(() => modelFor(r, publication),
@@ -282,10 +266,19 @@ export function PrinterUnit({ r, publication = null, autoPrint = false, whenSeen
     if (printing) animation.current?.finish();
   };
 
+  const [copied, setCopied] = useState(false);
+  const [copyManual, setCopyManual] = useState('');
+  const copiedTimer = useRef(null);
+  useEffect(() => () => clearTimeout(copiedTimer.current), []);
   const copy = async () => {
-    const ok = await copyText(shown.digest, root.current);
+    const digest = shown.digest;
+    const ok = await copyDigest(digest, root.current);
+    clearTimeout(copiedTimer.current);
+    setCopied(ok);
+    if (ok) copiedTimer.current = setTimeout(() => setCopied(false), 2500);
+    setCopyManual(ok ? '' : digest);
     setSaid(ok ? 'Digest copied.' : 'Copying is blocked here. Select the digest below.');
-    setFallback(ok ? '' : shown.digest);
+    if (ok) setFallback('');
   };
 
   const download = (kind) => {
@@ -334,7 +327,7 @@ export function PrinterUnit({ r, publication = null, autoPrint = false, whenSeen
             {printing ? 'Finish now' : job || (state === 'done' && live) ? 'Print again' : 'Print receipt'}
           </button>
           <div className="rp-actions">
-            <button type="button" className="rp-btn" onClick={copy} disabled={!shown}>Copy digest</button>
+            <button type="button" className={'rp-btn' + (copied ? ' is-copied' : '')} onClick={copy} disabled={!shown} data-copied={copied || undefined}>{copied ? 'Copied' : 'Copy digest'}</button>
             <button type="button" className="rp-btn" onClick={() => download('txt')} disabled={!shown}>Download text</button>
             <button type="button" className="rp-btn" onClick={() => download('json')} disabled={!shown}>Download JSON</button>
           </div>
@@ -347,6 +340,12 @@ export function PrinterUnit({ r, publication = null, autoPrint = false, whenSeen
           <p><a href={url} target="_blank" rel="noreferrer">Open the Confluence page</a></p>
         )}
         <p className="rp-said" role="status" aria-live="polite">{said}</p>
+        {copyManual && (
+          <label className="rp-manual">
+            <span>Select and copy digest</span>
+            <input className="rp-fallback" readOnly value={copyManual} onFocus={(event) => event.target.select()} />
+          </label>
+        )}
         {fallback && (
           <textarea className="rp-fallback" readOnly rows={8} value={fallback} aria-label="Receipt text to copy" onFocus={(event) => event.target.select()} />
         )}

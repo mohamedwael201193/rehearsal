@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import AudienceGap from '../workspace/AudienceGap.jsx';
 import JiraTools from '../workspace/JiraTools.jsx';
 import ReceiptPrinter from '../printer/ReceiptPrinter.jsx';
 import { affectedCounts, money, plural } from '../workspace/model.js';
+import { AmountNotice, JiraEmpty, jiraEmpty, publishAction } from '../workspace/JiraNotice.jsx';
 import './forge-shell.css';
+import '../workspace/jira-notice.css';
 
 /*
   The app inside Jira and Confluence. A dark rail on the left switches between four views;
@@ -105,7 +107,7 @@ function TeamsView({ r }) {
           <tbody>
             {teams.map((t) => (
               <tr key={t.name} className={t.name === 'Team unknown' ? 'is-unknown' : undefined}>
-                <th scope="row">{t.name}{t.name === r.announcementTeam && <span className="fs-tag">announced</span>}</th>
+                <th scope="row"><span className="fs-team">{t.name}{t.name === r.announcementTeam && <> <span className="fs-tag">announced</span></>}</span></th>
                 <td>
                   <span className="fs-bar" aria-hidden="true"><i style={{ width: ((t.changed / most) * 100) + '%' }} /></span>
                   <b>{t.changed}</b>
@@ -124,11 +126,13 @@ function TeamsView({ r }) {
           <span className="fs-chip">{plural(unknownPeople.length, 'person', 'people')}</span>
         </header>
         <p className="fs-note">
-          {graph === 'empty' && 'Teamwork Graph returned no teams for these people. '}
+          {graph === 'empty' && 'The live Teamwork Graph query succeeded: 0 teams configured on this site yet. '}
           {graph === 'unavailable' && 'The Teamwork Graph lookup failed, so teams are unknown. '}
           {graph === 'partial' && 'Teamwork Graph returned teams for only some people. '}
           {unknownPeople.length
-            ? 'Set a team so their requests can be judged by the team rules.'
+            ? (graph === 'empty'
+              ? 'Assign a team to each requester with the pickers below. Assignments are saved in Forge app storage.'
+              : 'Set a team so their requests can be judged by the team rules.')
             : 'Every requester is placed in a team.'}
         </p>
         {unknownPeople.length > 0 && (
@@ -163,7 +167,7 @@ function TeamsView({ r }) {
 function SetupView({ r }) {
   const graph = r.run?.graph?.status;
   const graphWords = {
-    ok: 'Teams resolved', complete: 'Teams resolved', partial: 'Some teams resolved', empty: 'No teams returned',
+    ok: 'Teams resolved', complete: 'Teams resolved', partial: 'Some teams resolved', empty: 'No teams configured yet',
     unavailable: 'Lookup failed', not_used: 'Not used for sample data',
   }[graph] ?? (graph ? String(graph) : 'Waiting');
   return (
@@ -174,12 +178,18 @@ function SetupView({ r }) {
           <span className="fs-chip">{sourceSummary(r)}</span>
         </header>
         <JiraTools r={r} />
+        {jiraEmpty(r) && !r.error && r.status !== 'loading' && <JiraEmpty r={r} />}
+        <AmountNotice r={r} onSeed={() => window.dispatchEvent(new CustomEvent('rehearsal:seed'))} />
       </section>
       <div className="fs-health">
         <section className="fs-card fs-health-card">
           <p className="fs-health-label"><span className="fs-dot" aria-hidden="true" /> Teamwork Graph</p>
           <p className="fs-health-value">{graphWords}</p>
-          <p className="fs-note">{plural(r.knownTeams?.length ?? 0, 'known team')} · read with the app's own graph scopes.</p>
+          <p className="fs-note">
+            {graph === 'empty' && r.run?.mode === 'jira'
+              ? 'The live Atlassian Teamwork Graph GraphQL query succeeded: 0 teams configured on this site yet. Assign teams with the requester pickers in Teams & Graph; they are saved in Forge app storage.'
+              : plural(r.knownTeams?.length ?? 0, 'known team') + " · read with the app's own graph scopes."}
+          </p>
         </section>
         <section className="fs-card fs-health-card">
           <p className="fs-health-label"><span className="fs-dot" aria-hidden="true" /> Forge runtime</p>
@@ -208,15 +218,51 @@ export default function ForgeShell({ r, dashboard, onPrint }) {
     teams: missed ? missed + ' missed' : null,
   };
 
+  const seedWanted = useRef(false);
+  const [seedTick, setSeedTick] = useState(0);
+  useEffect(() => {
+    const want = () => { seedWanted.current = true; setTab('setup'); setSeedTick((n) => n + 1); };
+    window.addEventListener('rehearsal:seed', want);
+    return () => window.removeEventListener('rehearsal:seed', want);
+  }, []);
+  useEffect(() => {
+    if (tab !== 'setup' || !seedWanted.current) return;
+    seedWanted.current = false;
+    // Jira & Setup is mounted now; let its own seed panel open.
+    const timer = setTimeout(() => window.dispatchEvent(new CustomEvent('rehearsal:seed-open')), 0);
+    return () => clearTimeout(timer);
+  }, [tab, seedTick]);
+
+  const action = publishAction(r);
+  const goReady = () => {
+    setTab('workspace');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      // Finish the replay first, so the readiness card lists the same undecided requests.
+      const skip = [...document.querySelectorAll('.fs-panel .ws-ready button')].find((b) => /Skip to the end/.test(b.textContent));
+      skip?.click();
+      requestAnimationFrame(() => {
+      const card = document.querySelector('.fs-panel .ws-ready');
+      card?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      card?.querySelector('.ws-open button, .ws-open select')?.focus({ preventScroll: true });
+      });
+    }));
+  };
+  const topAction = () => (action.kind === 'publish' ? publish() : goReady());
+
   const publish = () => {
     setTab('workspace');
     // The readiness card owns the Confluence space choice and the publish guards.
     requestAnimationFrame(() => requestAnimationFrame(() => {
+      // Finish the replay first, so the readiness card lists the same undecided requests.
+      const skip = [...document.querySelectorAll('.fs-panel .ws-ready button')].find((b) => /Skip to the end/.test(b.textContent));
+      skip?.click();
+      requestAnimationFrame(() => {
       const card = document.querySelector('.fs-panel .ws-ready');
       card?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       const button = card?.querySelector('.ws-button.is-primary');
       if (button && !button.disabled) button.click();
       else button?.focus({ preventScroll: true });
+      });
     }));
   };
 
@@ -257,7 +303,10 @@ export default function ForgeShell({ r, dashboard, onPrint }) {
           )}
           <div className="fs-top-actions">
             <button type="button" className="fs-btn" onClick={onPrint} disabled={!total}>Print receipt</button>
-            <button type="button" className="fs-btn is-primary" onClick={publish} disabled={!total}>Publish with proof</button>
+            <button
+              type="button" className={'fs-btn ' + (action.kind === 'publish' ? 'is-primary' : 'is-resolve')}
+              onClick={topAction} disabled={action.disabled} title={action.title} data-action={action.kind}
+            >{action.label}</button>
           </div>
         </header>
 
@@ -268,7 +317,10 @@ export default function ForgeShell({ r, dashboard, onPrint }) {
             <div className="fs-view fs-view-receipt">
               <ReceiptPrinter r={r} />
               <div className="fs-receipt-actions">
-                <button type="button" className="fs-btn is-primary" onClick={publish} disabled={!total}>Publish with proof</button>
+                <button
+                  type="button" className={'fs-btn ' + (action.kind === 'publish' ? 'is-primary' : 'is-resolve')}
+                  onClick={topAction} disabled={action.disabled} title={action.title} data-action={action.kind}
+                >{action.label}</button>
                 <p className="fs-note">Publishing writes the receipt and its SHA-256 digest to a Confluence page.</p>
               </div>
             </div>

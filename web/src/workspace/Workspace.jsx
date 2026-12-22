@@ -12,6 +12,8 @@ import RequestList from './RequestList.jsx';
 import AudienceGap from './AudienceGap.jsx';
 import JiraTools from './JiraTools.jsx';
 import { Empty, Loading } from './States.jsx';
+import { AmountNotice, JiraEmpty, jiraEmpty } from './JiraNotice.jsx';
+import './jira-notice.css';
 import { clauseParts, largestChange, money, partialView, plural, teamNote } from './model.js';
 import './workspace.css';
 
@@ -104,8 +106,9 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
       {r.run?.warnings?.map((w) => <p key={w.code} className="ws-banner">{w.message}</p>)}
       {!empty && loading && <p className="ws-banner" role="status">Loading requests. The figures below are from the last load.</p>}
 
-      {empty ? (loading ? <Loading /> : <Empty r={r} />) : (
+      {empty ? (loading ? <Loading /> : jiraEmpty(r) && !r.error ? <JiraEmpty r={r} /> : <Empty r={r} />) : (
         <>
+        <AmountNotice r={r} onSeed={r.mode === 'forge' ? () => window.dispatchEvent(new CustomEvent('rehearsal:seed')) : null} />
           <DraftBar r={r} />
           <PlaybackDeck playback={playback} requests={r.requests} result={result} />
           <Instruments
@@ -124,7 +127,7 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
                 </span>
                 Simulate empty Teamwork Graph
               </label>
-              {graph === 'empty' && <p className="ws-small">Teamwork Graph returned no teams for these people.</p>}
+              {graph === 'empty' && <p className="ws-small">The live Teamwork Graph query succeeded, but no Atlassian Teams are configured for these people on this site yet. Assign teams in Teams &amp; Graph; they are saved in Forge app storage.</p>}
               {graph === 'unavailable' && <p className="ws-small">The Teamwork Graph lookup failed, so teams are unknown.</p>}
               {graph === 'partial' && <p className="ws-small">Teamwork Graph returned teams for only some people.</p>}
               {note && <p className="ws-small" data-testid="team-note">{note}</p>}

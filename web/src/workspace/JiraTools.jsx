@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function JiraTools({ r }) {
   const [jql, setJql] = useState('');
@@ -14,7 +14,14 @@ export default function JiraTools({ r }) {
   const label = r.sourceLabel || 'nothing loaded yet';
   const source = label.includes(':') ? label : `Source: ${label}`;
 
+  useEffect(() => {
+    const open = () => { openSeed(); };
+    window.addEventListener('rehearsal:seed-open', open);
+    return () => window.removeEventListener('rehearsal:seed-open', open);
+  });
+
   const openSeed = async () => {
+    setFiltering(false);
     setProblem('');
     setSeeded(null);
     setProjects('loading');
