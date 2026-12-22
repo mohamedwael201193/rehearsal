@@ -69,9 +69,9 @@ test('approvers never add their words as teams, and USD rules gain no new keys',
 
 test('what is not understood is reported, never guessed', () => {
   for (const text of [
-    'Offsites over $150 per month need VP approval.', 'Purchases over £500 need CFO approval.',
+    'Offsites over $150 per month need VP approval.', 'Purchases over ¥500 need CFO approval.',
     'Discounts over 15 percent points need VP approval.', 'Discounts over 15% or over $5,000 need VP approval.',
-    'Leave over 10 business days needs VP approval.', 'Leave over 2 weeks needs VP approval.',
+    'Leave over 10 business days needs VP approval.', 'Leave over 2 months needs VP approval.',
     'Purchases over 30 days need Finance approval.', 'Purchases over 15% need VP approval.',
     'Purchases over €500 dollars need CFO approval.', 'Purchases over $100 or €90 need CFO approval.',
     'Discounts not linked to an on-track goal need VP approval.', 'Discounts over 15% and offsites over $500 need VP approval.',

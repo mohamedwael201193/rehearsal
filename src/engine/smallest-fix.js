@@ -24,6 +24,11 @@ function observedValues(requests, unit, { currency = 'USD', per = null } = {}) {
   const values = requests.map((r) => {
     if (unit !== 'amount') return r[unit];
     if ((r.currency ?? 'USD') !== currency) return null;
+    if (per === 'month' || per === 'year') {
+      if (r.cadence !== 'month' && r.cadence !== 'year') return null;
+      if (r.cadence === per) return r.amount;
+      return per === 'year' ? r.amount * 12 : r.amount / 12;
+    }
     if (per !== 'person') return r.amount;
     return Number.isInteger(r.attendees) && r.attendees >= 1 ? r.amount / r.attendees : null;
   });
@@ -96,6 +101,7 @@ export function suggestFixes({
       const unit = tok.type;
       const money = { currency: tok.currency ?? 'USD', per: tok.per ?? null };
       const current = tok.value;
+      const weeks = Boolean(tok.weeks);
       const nearby = new Set();
       // Whole-number thresholds only: a suggested "$1,000.50" reads like a mistake to a finance owner.
       for (const value of observedValues(requests, unit, money)) {
@@ -121,7 +127,7 @@ export function suggestFixes({
             kind: 'threshold',
             unit,
             clauseId: clause.id,
-            label: `Change ${formatThreshold(current, unit, money)} to ${formatThreshold(nextVal, unit, money)} in ${clauseRef(clause)}`,
+            label: `Change ${formatThreshold(current, unit, { ...money, weeks })} to ${formatThreshold(nextVal, unit, { ...money, weeks })} in ${clauseRef(clause)}`,
             thresholdMoved: Math.abs(nextVal - current),
             // Only a US dollar threshold moves dollars.
             dollarsMoved: unit === 'amount' && money.currency === 'USD' ? Math.abs(nextVal - current) : 0,

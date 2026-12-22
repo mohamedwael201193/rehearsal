@@ -7,7 +7,7 @@ import { createReceipt, verifyReceipt } from '../src/engine/receipt.js';
 import { createPolicyValidator, BLOCKING_VERDICTS, BYPASS_LABELS } from '../src/forge/validator.js';
 
 export const FUZZ_SEED = 20261222;
-export const FUZZ_TOTAL_CASES = 15_500;
+export const FUZZ_TOTAL_CASES = 18_500;
 
 const VALID_VERDICTS = new Set(['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED', 'UNDECIDED']);
 const TEAMS = ['Marketing', 'Engineering', 'Support', 'Finance', 'HR', 'Sales', 'Operations', 'Customer Success', 'IT', 'People'];
@@ -360,7 +360,7 @@ function unitRequest(rng, i) {
   };
 }
 
-test('fuzz 5/5 (5,000 cases): percent, days, euros, per person and goal health match an independent oracle', () => {
+test('fuzz 5/6 (5,000 cases): percent, days, euros, per person and goal health match an independent oracle', () => {
   const rng = mulberry32(FUZZ_SEED + 4);
   const seen = new Set();
   for (let i = 0; i < 5000; i++) {
@@ -380,5 +380,53 @@ test('fuzz 5/5 (5,000 cases): percent, days, euros, per person and goal health m
   }
   for (const value of ['UNDECIDED', 'AUTO_APPROVED', 'NEEDS_VP', 'percent', 'days', 'currency', 'attendees', 'goal_health', 'goal_link']) {
     assert.ok(seen.has(value), `the fuzz must reach ${value}`);
+  }
+});
+
+/* ---- Pounds, weeks, hours, billing cadence and named approvers: 3,000 cases. ---- */
+
+const SIGNERS = [
+  ['Director', 'NEEDS_VP'], ['legal', 'NEEDS_FINANCE', 'Legal'], ['Security', 'NEEDS_FINANCE'], ['CEO', 'NEEDS_VP'],
+  ['Head of Marketing', 'NEEDS_VP'], ['VP of Engineering', 'NEEDS_VP'], ['Procurement', 'NEEDS_FINANCE'], ['Sales Manager', 'NEEDS_FINANCE'],
+];
+const NONSENSE = ['Prior', 'Written', 'Full', 'Additional', 'Special', 'Software', 'Vendor Manager', '3', 'Director and Legal', 'CFO and VP', 'Security or HR'];
+
+test('fuzz 6/6 (3,000 cases): new units, cadence and approvers', () => {
+  const rng = mulberry32(FUZZ_SEED + 5);
+  for (let i = 0; i < 3000; i++) {
+    const [spelled, verdict, canonical = spelled] = pick(rng, SIGNERS);
+    const kind = pick(rng, ['cadence', 'weeks', 'hours', 'pounds']);
+    const n = randInt(rng, 1, 40);
+    const per = pick(rng, ['month', 'year']);
+    const bound = {
+      cadence: `Software over $${n} per ${per}`, weeks: `Leave over ${n} weeks`, hours: `Training over ${n} hours`, pounds: `Purchases over £${n}`,
+    }[kind];
+    const text = `${bound} need ${spelled} approval.\nEverything else goes to Finance.`;
+    const ast = compilePolicy(text, { knownTeams: TEAMS });
+    assert.deepEqual([ast.clauses[0].kind, ast.clauses[0].approver], ['rule', canonical], text);
+    assert.equal(JSON.stringify(compilePolicy(text, { knownTeams: TEAMS })), JSON.stringify(ast), text);
+
+    const fact = { cadence: 'cadence', weeks: 'days', hours: 'hours', pounds: 'amount' }[kind];
+    const value = randInt(rng, 0, 600);
+    const cadence = pick(rng, ['month', 'year', 'one-time']);
+    const request = {
+      id: `N-${i}`, currency: kind === 'pounds' ? 'GBP' : 'USD', amount: value, days: value, hours: value, cadence,
+      category: { cadence: 'software', weeks: 'leave', hours: 'training', pounds: 'office' }[kind],
+    };
+    const yearly = (x, c) => (c === 'month' ? x * 12 : x);
+    const over = kind === 'cadence' ? cadence !== 'one-time' && yearly(value, cadence) > yearly(n, per)
+      : value > (kind === 'weeks' ? n * 7 : n);
+    const known = evaluateRequest(ast, request);
+    assert.equal(known.verdict, over ? verdict : 'NEEDS_FINANCE', `${text} ${JSON.stringify(request)}`);
+    assert.equal(known.approver, over ? canonical : undefined);
+
+    // Without the fact the rule turns on, only an answer both sentences share may be given.
+    const without = evaluateRequest(ast, { ...request, [fact]: undefined });
+    assert.equal(without.verdict, verdict === 'NEEDS_FINANCE' ? 'NEEDS_FINANCE' : 'UNDECIDED', text);
+    if (verdict !== 'NEEDS_FINANCE') assert.deepEqual(without.missingFacts, [fact]);
+
+    const bad = `${bound} need ${pick(rng, NONSENSE)} approval.`;
+    const refused = compilePolicy(bad, { knownTeams: TEAMS });
+    assert.ok(refused.clauses.every((c) => c.kind === 'unparsed' && !('approver' in c)), bad);
   }
 });

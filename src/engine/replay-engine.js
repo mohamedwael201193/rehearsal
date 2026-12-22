@@ -4,10 +4,10 @@ const SEVERITY = { AUTO_APPROVED: 0, NEEDS_FINANCE: 1, NEEDS_VP: 2, REFUSED: 3 }
 const OUTCOMES = [...Object.keys(SEVERITY), 'UNDECIDED'];
 const DIRECTIONS = ['TIGHTENED', 'NEWLY_BLOCKED', 'LOOSENED', 'UNCHANGED', 'UNRESOLVED'];
 const FLIPS = new Set(['TIGHTENED', 'NEWLY_BLOCKED', 'LOOSENED']);
-const FACT_ORDER = ['amount', 'currency', 'percent', 'days', 'attendees', 'team_membership', 'goal_link', 'goal_health', 'vendor_status', 'category', 'policy_coverage'];
+const FACT_ORDER = ['amount', 'currency', 'cadence', 'percent', 'days', 'hours', 'attendees', 'team_membership', 'goal_link', 'goal_health', 'vendor_status', 'category', 'policy_coverage'];
 const FACT_WORDS = {
   amount: 'the amount', currency: 'a US dollar amount', team_membership: "the requester's team",
-  percent: 'the discount percentage', days: 'the number of days', attendees: 'the number of attendees',
+  percent: 'the discount percentage', days: 'the number of days', hours: 'the number of hours', cadence: 'whether it is billed monthly, yearly or once', attendees: 'the number of attendees',
   goal_link: 'whether it is linked to a goal', goal_health: "the linked goal's health", vendor_status: 'the vendor status', category: 'the category', policy_coverage: 'a clause that covers it',
 };
 
@@ -28,8 +28,8 @@ function assertRequest(request) {
 }
 
 /* Is `value` outside the bounds? Both are compared at `scale` to avoid floating point noise. */
-function outside(range, value, scale, factor = 1) {
-  const at = Math.round(value * scale);
+function outside(range, value, scale, factor = 1, times = 1) {
+  const at = Math.round(value * scale) * times;
   if (range.min != null) {
     const min = Math.round(range.min * scale) * factor;
     if (at < min || (at === min && !range.minInclusive)) return true;
@@ -47,18 +47,27 @@ const bounded = (range) => Boolean(range) && (range.min != null || range.max != 
 function testConditions(conditions = {}, request) {
   const facts = [];
   let failed = false;
-  const { amount, percent, days, teams, vendorStatus, categories, recurring, emergency, goalLinked, goalHealth } = conditions;
-  if (bounded(amount)) {
+  const { amount, percent, days, hours, teams, vendorStatus, categories, recurring, emergency, goalLinked, goalHealth } = conditions;
+  const periodic = bounded(amount) && (amount.per === 'month' || amount.per === 'year');
+  // A one-time purchase is never measured against a monthly or yearly limit.
+  if (periodic && request.cadence === 'one-time') failed = true;
+  else if (bounded(amount)) {
     if (!Number.isFinite(request.amount)) facts.push('amount');
     // No exchange rates: a rule in one currency never reads an amount in another.
     else if (request.currency !== (amount.currency ?? 'USD')) facts.push('currency');
-    else if (amount.per === 'person') {
+    else if (periodic) {
+      // A month against a year is compared exactly, by multiplying the monthly side by 12.
+      if (request.cadence !== 'month' && request.cadence !== 'year') facts.push('cadence');
+      else if (outside(amount, request.amount, 100,
+        amount.per === 'month' && request.cadence === 'year' ? 12 : 1,
+        amount.per === 'year' && request.cadence === 'month' ? 12 : 1)) failed = true;
+    } else if (amount.per === 'person') {
       // amount / attendees against the limit, compared as amount against limit x attendees.
       if (!Number.isInteger(request.attendees) || request.attendees < 1) facts.push('attendees');
       else if (outside(amount, request.amount, 100, request.attendees)) failed = true;
     } else if (outside(amount, request.amount, 100)) failed = true;
   }
-  for (const [range, fact] of [[percent, 'percent'], [days, 'days']]) {
+  for (const [range, fact] of [[percent, 'percent'], [days, 'days'], [hours, 'hours']]) {
     if (!bounded(range)) continue;
     if (!Number.isFinite(request[fact])) facts.push(fact);
     else if (outside(range, request[fact], 1e6)) failed = true;
@@ -125,7 +134,7 @@ function currencyWords(clauses, request) {
     .filter((c) => c?.amount)
     .map((c) => c.amount.currency ?? 'USD')
     .filter((currency) => currency !== request.currency));
-  return [...wanted].sort().map((c) => (c === 'USD' ? 'a US dollar amount' : c === 'EUR' ? 'a euro amount' : `an amount in ${c}`)).join(' or ')
+  return [...wanted].sort().map((c) => (c === 'USD' ? 'a US dollar amount' : c === 'EUR' ? 'a euro amount' : c === 'GBP' ? 'a pound amount' : `an amount in ${c}`)).join(' or ')
     || FACT_WORDS.currency;
 }
 

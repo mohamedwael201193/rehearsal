@@ -9,7 +9,7 @@ import { POLICY_PACKS, applyPackGoalLinks } from '../src/data/policy-packs.js';
 import { compilePolicy } from '../src/engine/policy-compiler.js';
 import { replay, computeGraphImpact } from '../src/engine/replay-engine.js';
 const FUZZ_SEED = 20261222;
-const FUZZ_TOTAL_CASES = 15500;
+const FUZZ_TOTAL_CASES = 18500;
 import { resolve } from 'node:path';
 
 /* The closing summary of `node --test --test-reporter=tap`. Throws unless everything passed. */
