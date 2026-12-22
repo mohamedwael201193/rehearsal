@@ -45,6 +45,14 @@ export function digestLines(hash) {
   return lines;
 }
 
+/* A digest in groups of eight, each character flagged when it differs from the earlier digest. */
+export function digestGroups(hash, earlier = null) {
+  const compare = earlier && earlier !== hash ? earlier : null;
+  return (String(hash).match(/.{1,8}/g) ?? []).map((group, g) => [...group].map((char, i) => ({
+    char, changed: compare !== null && compare[g * 8 + i] !== char,
+  })));
+}
+
 function provenanceRows(requests) {
   const counts = {};
   for (const request of requests) {
@@ -175,11 +183,12 @@ export function toJson(model) {
   return `${JSON.stringify({ title: model.title, receipt: model.receipt, ownerDecisions: model.ownerDecisions }, null, 2)}\n`;
 }
 
-export function teethPolygon(width, height, depth = 5, pitch = 10) {
+export function teethPolygon(width, height, { depth = 5, pitch = 10, flatTop = false } = {}) {
   const teeth = Math.max(1, Math.round(width / pitch));
   const edge = (odd, even) => Array.from({ length: teeth * 2 + 1 }, (_, i) => [
     Math.round((i * width * 50) / teeth) / 100, i % 2 ? odd : even,
   ]);
-  const points = [...edge(0, depth), ...edge(height, height - depth).reverse()];
+  const top = flatTop ? [[0, 0], [width, 0]] : edge(0, depth);
+  const points = [...top, ...edge(height, height - depth).reverse()];
   return `polygon(${points.map(([x, y]) => `${x}px ${y}px`).join(', ')})`;
 }

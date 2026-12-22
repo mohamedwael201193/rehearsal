@@ -4,7 +4,7 @@ import { compilePolicy } from '../src/engine/policy-compiler.js';
 import { replay } from '../src/engine/replay-engine.js';
 import { createReceipt, verifyReceipt } from '../src/engine/receipt.js';
 import { Q4_FINANCE_LEDGER as requests, SAMPLE_POLICIES } from '../src/data/q4-finance-ledger.js';
-import { COLUMNS, buildReceipt, netChange, teethPolygon, toJson, toText } from '../web/src/printer/receiptModel.js';
+import { COLUMNS, buildReceipt, digestGroups, netChange, teethPolygon, toJson, toText } from '../web/src/printer/receiptModel.js';
 
 const policy = SAMPLE_POLICIES[0];
 const ast = compilePolicy(policy.text);
@@ -60,4 +60,13 @@ test('teeth follow the actual size', () => {
   const clip = teethPolygon(300, 500);
   assert.match(clip, /^polygon\(0px 5px, 5px 0px/);
   assert.ok(clip.includes('300px 500px') || clip.includes('300px 495px'));
+});
+
+test('digest groups mark only the characters that changed', () => {
+  const now = receipt.contentHash;
+  assert.equal(digestGroups(now).length, 8);
+  assert.equal(digestGroups(now).flat().map((c) => c.char).join(''), now);
+  assert.ok(digestGroups(now, now).flat().every((c) => !c.changed));
+  const earlier = `${now[0] === '0' ? '1' : '0'}${now.slice(1)}`;
+  assert.deepEqual(digestGroups(now, earlier).flat().flatMap((c, i) => (c.changed ? [i] : [])), [0]);
 });

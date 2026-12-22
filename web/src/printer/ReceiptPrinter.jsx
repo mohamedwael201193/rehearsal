@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createReceipt } from '../../../src/engine/receipt.js';
-import { buildReceipt, teethPolygon, toJson, toText } from './receiptModel.js';
+import { DIGEST_LABEL, buildReceipt, digestGroups, teethPolygon, toJson, toText } from './receiptModel.js';
 import './printer.css';
 
-/* Relative length of each feed step, repeated over the rows. */
-const PACE = [1, 0.7, 1.3, 0.8, 1, 1.8, 0.7, 1.1, 0.9, 1.5];
-const FEED_MS = 2200;
+/* One feed step per printed line. */
+const LINE_MS = 75;
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -36,7 +35,7 @@ function useTeeth(ref) {
     const node = ref.current;
     if (!node) return undefined;
     const cut = () => {
-      if (node.offsetWidth) node.style.setProperty('--teeth', teethPolygon(node.offsetWidth, node.offsetHeight));
+      if (node.offsetWidth) node.style.setProperty('--teeth', teethPolygon(node.offsetWidth, node.offsetHeight, { flatTop: true }));
     };
     cut();
     const observer = new ResizeObserver(cut);
@@ -45,19 +44,36 @@ function useTeeth(ref) {
   }, [ref]);
 }
 
-function Body({ printing }) {
-  const cutter = Array.from({ length: 76 }, (_, i) => `${22 + i * 5},${i % 2 ? 80 : 76}`).join(' ');
+/* Back of the machine: the housing and the dark slot the paper leaves from. */
+function Housing({ printing }) {
   return (
-    <svg className="rp-body" viewBox="0 0 420 96" aria-hidden="true" focusable="false">
-      <rect className="rp-shell" x="0.5" y="0.5" width="419" height="95" rx="12" />
-      <path className="rp-hair" d="M12 36.5H408" />
-      <text className="rp-mark-shade" x="24" y="23">Rehearsal</text>
-      <text className="rp-mark" x="24" y="24">Rehearsal</text>
-      <circle className={printing ? 'rp-light rp-light-busy' : 'rp-light'} cx="392" cy="19" r="4" />
-      <rect className="rp-slot" x="18" y="58" width="384" height="17" rx="4" />
-      <path className="rp-lip" d="M22 75.5H398" />
-      <polyline className="rp-cutter" points={cutter} />
-    </svg>
+    <div className="rp-housing" aria-hidden="true">
+      <div className="rp-cover">
+        <span className="rp-brand">Rehearsal</span>
+        <span className="rp-vents" />
+      </div>
+      <div className="rp-face">
+        <span>Receipt printer</span>
+        <span className="rp-power">
+          {printing ? 'Printing' : 'Ready'}
+          <span className={printing ? 'rp-led rp-led-busy' : 'rp-led'} />
+        </span>
+      </div>
+      <div className="rp-slot" />
+    </div>
+  );
+}
+
+/* In front of the paper: the lower lip of the slot and its tear bar. */
+function Lip() {
+  const teeth = Array.from({ length: 101 }, (_, i) => `${i * 4},${i % 2 ? 7 : 1}`).join(' ');
+  return (
+    <div className="rp-lip" aria-hidden="true">
+      <div className="rp-lip-bar" />
+      <svg className="rp-tear" viewBox="0 0 400 8" preserveAspectRatio="none" focusable="false">
+        <polygon points={`0,0 ${teeth} 400,0`} />
+      </svg>
+    </div>
   );
 }
 
@@ -88,6 +104,45 @@ function MiniScore({ notes }) {
       })}
     </svg>
   );
+}
+
+function Stage({ name, done, busy, detail }) {
+  const state = done ? 'done' : busy ? 'busy' : 'waiting';
+  return (
+    <li className={`rp-stage rp-stage-${state}`} data-state={state}>
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="10.5" />
+        {done && <path d="M7 12.5l3.4 3.4L17.2 9" />}
+      </svg>
+      <span className="rp-stage-name">{name}</span>
+      <span className="rp-stage-detail">{detail}</span>
+      <span className="visually-hidden">{done ? ', done' : busy ? ', in progress' : ', waiting'}</span>
+    </li>
+  );
+}
+
+/* The digest of what is on screen now; characters that differ from `earlier` are underlined. */
+function LiveDigest({ hash, earlier }) {
+  const groups = digestGroups(hash, earlier);
+  const marked = groups.some((group) => group.some((c) => c.changed));
+  return (
+    <div className="rp-live">
+      <p className="rp-live-label">{DIGEST_LABEL}</p>
+      <code className="rp-groups" data-digest={hash}>
+        {groups.map((group, g) => (
+          <span key={g}>{group.map((c, i) => (c.changed ? <mark key={i}>{c.char}</mark> : c.char))}</span>
+        ))}
+      </code>
+      <p className="rp-live-note">{marked ? 'Underlined characters changed with the rule.' : 'Edit the rule and this changes.'}</p>
+    </div>
+  );
+}
+
+/* The previous value of a string, kept until it changes again. */
+function useEarlier(value) {
+  const [pair, setPair] = useState({ now: value, before: null });
+  if (pair.now !== value) setPair({ now: value, before: pair.now });
+  return pair.now === value ? pair.before : pair.now;
 }
 
 function Row({ row }) {
@@ -129,43 +184,65 @@ async function copyText(text, host) {
   }
 }
 
-export function PrinterUnit({ r, publication = null, autoPrint = false, intro = null }) {
+export function PrinterUnit({ r, publication = null, autoPrint = false, whenSeen = false, intro = null }) {
   const live = useMemo(() => modelFor(r, publication),
     [r.result, r.receipt, r.title, r.requests, r.run, r.sourceLabel, r.ownerDecisions, publication]);
   const [job, setJob] = useState(null);
   const [printing, setPrinting] = useState(false);
+  /* Set only once a working observer has reported the printer as not yet in view. */
+  const [waiting, setWaiting] = useState(false);
+  const [line, setLine] = useState({ at: 0, of: 0 });
   const [said, setSaid] = useState('');
   const [fallback, setFallback] = useState('');
   const root = useRef(null);
-  const device = useRef(null);
+  const head = useRef(null);
   const feed = useRef(null);
   const paper = useRef(null);
-  const stub = useRef(null);
-  const animations = useRef([]);
+  const animation = useRef(null);
   const counter = useRef(0);
   const started = useRef(false);
+  const latest = useRef(null);
   useTeeth(paper);
-  useTeeth(stub);
 
   const shown = job?.model ?? live;
   const stale = Boolean(job && live && live.signature !== job.signature);
+  const earlier = useEarlier(live?.digest ?? '');
 
   const print = useCallback(() => {
     if (!live) return;
     const model = modelFor({ ...r, receipt: stamped(r) }, publication);
     counter.current += 1;
+    started.current = true;
+    setWaiting(false);
     setSaid('');
     setFallback('');
     setPrinting(!reducedMotion());
     setJob({ id: counter.current, model, signature: live.signature });
   }, [live, r, publication]);
+  latest.current = print;
+
+  const ready = Boolean(live);
 
   useEffect(() => {
-    if (autoPrint && live && !started.current) {
-      started.current = true;
-      print();
-    }
-  }, [autoPrint, live, print]);
+    if (autoPrint && ready && !started.current) latest.current();
+  }, [autoPrint, ready]);
+
+  /* Print on first sight. Without an observer, or with motion reduced, the finished receipt just stays. */
+  useEffect(() => {
+    if (!whenSeen || !ready || started.current || reducedMotion() || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.9) {
+        observer.disconnect();
+        latest.current();
+      } else if (!entry.isIntersecting) {
+        /* Already scrolled past: leave it printed. */
+        setWaiting(entry.boundingClientRect.top > 0);
+      }
+    }, { threshold: [0, 0.9] });
+    observer.observe(head.current);
+    return () => observer.disconnect();
+  }, [whenSeen, ready]);
 
   useLayoutEffect(() => {
     if (!job) return undefined;
@@ -174,40 +251,35 @@ export function PrinterUnit({ r, publication = null, autoPrint = false, intro = 
       setPrinting(false);
       return undefined;
     }
-    /* The leading edge is the bottom of the paper, so rows appear from the last one up. */
-    const stops = [...paper.current.querySelectorAll('[data-row]')].map((row) => row.offsetTop).reverse();
-    stops.push(0);
-    const weights = stops.map((_, i) => PACE[i % PACE.length]);
-    const total = weights.reduce((sum, weight) => sum + weight, 0);
-    let at = 0;
-    let y = `${-paper.current.offsetHeight}px`;
-    const paperFrames = [{ transform: `translateY(${y})`, offset: 0 }];
-    const bodyFrames = [{ transform: 'translateY(0px)', offset: 0 }];
-    stops.forEach((top, i) => {
-      const next = `${-top}px`;
-      const moved = (at + weights[i] * 0.55) / total;
-      at += weights[i];
-      const end = i === stops.length - 1 ? 1 : at / total;
-      paperFrames.push({ transform: `translateY(${next})`, offset: moved }, { transform: `translateY(${next})`, offset: end });
-      const jog = i === stops.length - 1 ? 0 : (i + 1) % 2;
-      bodyFrames.push({ transform: `translateY(${jog}px)`, offset: moved }, { transform: `translateY(${jog}px)`, offset: end });
-      y = next;
-    });
-    const options = { duration: FEED_MS, easing: 'linear', fill: 'backwards' };
-    const main = node.animate(paperFrames, options);
-    animations.current = [main, device.current.animate(bodyFrames, options)];
-    main.onfinish = () => setPrinting(false);
+    /* The leading edge is the bottom of the paper, so it comes out last line first. */
+    const height = paper.current.offsetHeight;
+    const pitch = parseFloat(getComputedStyle(paper.current).lineHeight) || 20;
+    const lines = Math.max(1, Math.ceil(height / pitch));
+    const frames = [];
+    for (let i = 0; i <= lines; i += 1) {
+      const y = `translateY(${Math.min(0, i * pitch - height)}px)`;
+      frames.push({ transform: y, offset: i / lines });
+      if (i < lines) frames.push({ transform: y, offset: (i + 0.45) / lines });
+    }
+    const run = node.animate(frames, { duration: lines * LINE_MS, easing: 'linear', fill: 'backwards' });
+    animation.current = run;
+    const count = () => setLine({ at: Math.min(lines, Math.floor(((run.currentTime ?? 0) / LINE_MS))), of: lines });
+    count();
+    const timer = setInterval(count, LINE_MS);
+    run.onfinish = () => {
+      clearInterval(timer);
+      setPrinting(false);
+    };
     return () => {
-      main.onfinish = null;
-      animations.current.forEach((animation) => animation.cancel());
-      animations.current = [];
+      clearInterval(timer);
+      run.onfinish = null;
+      run.cancel();
+      animation.current = null;
     };
   }, [job]);
 
   const finish = () => {
-    if (!printing) return;
-    animations.current.forEach((animation) => animation.finish());
-    setPrinting(false);
+    if (printing) animation.current?.finish();
   };
 
   const copy = async () => {
@@ -217,13 +289,13 @@ export function PrinterUnit({ r, publication = null, autoPrint = false, intro = 
   };
 
   const download = (kind) => {
-    const text = kind === 'json' ? toJson(job.model) : toText(job.model);
+    const text = kind === 'json' ? toJson(shown) : toText(shown);
     let ok = true;
     try {
       const url = URL.createObjectURL(new Blob([text], { type: kind === 'json' ? 'application/json' : 'text/plain' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = `rehearsal-receipt-${job.model.digest.slice(0, 8)}.${kind}`;
+      link.download = `rehearsal-receipt-${shown.digest.slice(0, 8)}.${kind}`;
       root.current.appendChild(link);
       link.click();
       link.remove();
@@ -238,28 +310,35 @@ export function PrinterUnit({ r, publication = null, autoPrint = false, intro = 
   };
 
   const url = publication?.page?.url ?? publication?.url;
-  const state = !job ? 'idle' : printing ? 'printing' : 'done';
+  const state = printing ? 'printing' : waiting && !job ? 'idle' : 'done';
+  const total = r.result?.summary.total ?? 0;
+  const printed = state === 'done' && Boolean(shown) && !stale;
+  let printDetail = 'Waiting';
+  if (printing) printDetail = `Line ${line.at} of ${line.of}`;
+  else if (stale) printDetail = 'Printed copy is for the earlier draft';
+  else if (printed) printDetail = 'Receipt printed below the tear bar';
 
   return (
     <div className="rp-unit" ref={root}>
       <div className="rp-controls">
         {intro}
-        {state !== 'done' && (
-          <button type="button" className="rp-btn rp-btn-main" onClick={state === 'printing' ? finish : print} disabled={!live}>
-            {state === 'printing' ? 'Finish now' : 'Print receipt'}
+        <ol className="rp-stages">
+          <Stage name="Replay" done={Boolean(live)} detail={live ? `${total} past requests answered again` : 'No requests yet'} />
+          <Stage name="Digest" done={Boolean(live)} detail={live ? 'SHA-256 computed in this browser' : 'Waiting'} />
+          <Stage name="Print" done={printed} busy={printing} detail={printDetail} />
+        </ol>
+        {live && <LiveDigest hash={live.digest} earlier={stale ? job.model.digest : earlier || null} />}
+        {stale && !printing && <p className="rp-stale" role="status">The printed receipt is for the earlier draft.</p>}
+        <div className="rp-buttons">
+          <button type="button" className="rp-btn rp-btn-main" onClick={printing ? finish : print} disabled={!live}>
+            {printing ? 'Finish now' : job || (state === 'done' && live) ? 'Print again' : 'Print receipt'}
           </button>
-        )}
-        {state === 'done' && (
-          <>
-            {stale && <p className="rp-stale">The rule changed. Print again.</p>}
-            <button type="button" className="rp-btn rp-btn-main" onClick={print}>Print again</button>
-            <div className="rp-actions">
-              <button type="button" className="rp-btn" onClick={copy}>Copy digest</button>
-              <button type="button" className="rp-btn" onClick={() => download('txt')}>Download text</button>
-              <button type="button" className="rp-btn" onClick={() => download('json')}>Download JSON</button>
-            </div>
-          </>
-        )}
+          <div className="rp-actions">
+            <button type="button" className="rp-btn" onClick={copy} disabled={!shown}>Copy digest</button>
+            <button type="button" className="rp-btn" onClick={() => download('txt')} disabled={!shown}>Download text</button>
+            <button type="button" className="rp-btn" onClick={() => download('json')} disabled={!shown}>Download JSON</button>
+          </div>
+        </div>
         {publication?.differs && (
           <p className="rp-stale" role="alert">The published result differs from the one on screen. This receipt shows what was published.</p>
         )}
@@ -275,9 +354,10 @@ export function PrinterUnit({ r, publication = null, autoPrint = false, intro = 
 
       {/* Pointer shortcut only; keyboard users have the "Finish now" button. */}
       <div className={`rp-machine rp-${state}`} onClick={finish}>
-        <div className="rp-device" ref={device}><Body printing={printing} /></div>
+        <div ref={head}><Housing printing={printing} /></div>
+        <Lip />
         <div className="rp-window">
-          <div className="rp-stub" aria-hidden="true"><div className="rp-stub-paper" ref={stub} /></div>
+          {state === 'idle' && <div className="rp-stub" aria-hidden="true" />}
           <div className="rp-feed" ref={feed}>
             <div className="rp-paper" ref={paper} role="group" aria-label="Receipt">
               {shown && (
@@ -296,14 +376,15 @@ export function PrinterUnit({ r, publication = null, autoPrint = false, intro = 
 
 export default function ReceiptPrinter({ r, autoPrint = false }) {
   return (
-    <section className="rp-section" id="receipt" aria-labelledby="rp-headline">
+    <section className={r.mode === 'forge' ? 'rp-section' : 'rp-section rp-hosted'} id="receipt" aria-labelledby="rp-headline">
       <PrinterUnit
         r={r}
         autoPrint={autoPrint}
+        whenSeen
         intro={(
           <header className="rp-intro">
-            <h2 id="rp-headline">Leave with proof.</h2>
-            <p>Print what this draft would change, with a digest that shows if the record was edited.</p>
+            <h2 className="type-section" id="rp-headline">Leave with proof.</h2>
+            <p>Print what this draft would change. The digest covers the draft, the requests, their teams and the counts, so an edited record shows.</p>
           </header>
         )}
       />
