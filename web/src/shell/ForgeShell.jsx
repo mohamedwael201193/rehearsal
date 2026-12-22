@@ -4,6 +4,7 @@ import JiraTools from '../workspace/JiraTools.jsx';
 import ReceiptPrinter from '../printer/ReceiptPrinter.jsx';
 import { affectedCounts, money, plural } from '../workspace/model.js';
 import { AmountNotice, JiraEmpty, jiraEmpty, publishAction } from '../workspace/JiraNotice.jsx';
+import WorkflowGate from './WorkflowGate.jsx';
 import './forge-shell.css';
 import '../workspace/jira-notice.css';
 
@@ -202,6 +203,7 @@ function SetupView({ r }) {
         {jiraEmpty(r) && !r.error && r.status !== 'loading' && <JiraEmpty r={r} />}
         <AmountNotice r={r} onSeed={() => window.dispatchEvent(new CustomEvent('rehearsal:seed'))} />
       </section>
+      <WorkflowGate r={r} />
       <div className="fs-health">
         <section className="fs-card fs-health-card">
           <p className="fs-health-label"><span className="fs-dot" aria-hidden="true" /> Teamwork Graph</p>

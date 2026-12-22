@@ -1,5 +1,10 @@
-/* What the Teamwork Graph decided: three curated edges, each with live status,
+/* What the Teamwork Graph decided: curated edges, each with live status,
    exact answers settled, and a "Remove this edge" switch that replays immediately. */
+const GOAL_STATE_WORDS = {
+  ON_TRACK: 'On track', AT_RISK: 'At risk', OFF_TRACK: 'Off track', PENDING: 'Pending',
+  DONE: 'Done', PAUSED: 'Paused', CANCELLED: 'Cancelled', ARCHIVED: 'Archived',
+};
+
 export default function GraphStrip({ r }) {
   const isLedger = r.run?.mode === 'ledger' || r.run?.source === 'DEMO_LEDGER';
   const serverEdges = r.run?.graphEdges;
@@ -27,6 +32,18 @@ export default function GraphStrip({ r }) {
   // A draft with no goal sentence never reads the goal links, so "0 answers decided" would look broken.
   const draftUsesGoals = (r.ast?.clauses ?? []).some((c) => c.enabled !== false && c.conditions?.goalLinked != null);
   const missedTeams = impact?.space?.missedTeams ?? [];
+  const goalHealth = [];
+  {
+    const seen = new Set();
+    for (const q of r.baseRequests ?? []) {
+      for (const g of q.goals ?? []) {
+        if (!g?.id || seen.has(g.id)) continue;
+        seen.add(g.id);
+        goalHealth.push(g);
+      }
+    }
+  }
+  const ladder = impact?.undecided;
 
   return (
     <section className="ws-graph-strip" aria-label="What the graph decided" data-testid="graph-strip">
@@ -57,6 +74,15 @@ export default function GraphStrip({ r }) {
           </button>
         )}
       </div>
+
+      {ladder && (
+        <p className="ws-gs-impact" data-testid="graph-impact">
+          <span className="ws-gs-impact-label">Measured graph impact</span>
+          <span>
+            Undecided: <b>{ladder.full}</b> with the graph → <b>{ladder.withoutTeams}</b> without team edges → <b>{ladder.withoutGoals}</b> without goal links → <b>{ladder.withoutGraph}</b> without the graph
+          </span>
+        </p>
+      )}
 
       <div className="ws-gs-grid">
         {/* Edge 1: Team membership & roster */}
@@ -101,7 +127,17 @@ export default function GraphStrip({ r }) {
                 ? `${goalsDecided} ${goalsDecided === 1 ? 'answer becomes' : 'answers become'} undecided`
                 : `${goalsDecided} ${goalsDecided === 1 ? 'answer' : 'answers'} decided`}
           </p>
-          <p className="ws-gs-edge-id">jiraWorkItemGoals</p>
+          <p className="ws-gs-edge-id">jiraWorkItemGoals · atlassianGoalUpdates</p>
+          {draftUsesGoals && goalHealth.length > 0 && (
+            <ul className="ws-gs-health" data-testid="goal-health" aria-label="Goal health from the latest goal updates">
+              {goalHealth.map((g) => (
+                <li key={g.id} className={'is-' + String(g.state || 'unknown').toLowerCase()}>
+                  <span>{g.key || g.name}</span>
+                  <b>{GOAL_STATE_WORDS[g.state] ?? 'No update'}</b>
+                </li>
+              ))}
+            </ul>
+          )}
           {!draftUsesGoals && r.policies?.some((p) => p.id === 'goal-backed') && (
             <button
               type="button"
@@ -112,7 +148,7 @@ export default function GraphStrip({ r }) {
               Try Goal-backed draft
             </button>
           )}
-          <label className="ws-gs-toggle">
+          {draftUsesGoals && <label className="ws-gs-toggle">
             <span className="ws-switch">
               <input
                 type="checkbox"
@@ -124,7 +160,7 @@ export default function GraphStrip({ r }) {
               <i aria-hidden="true" />
             </span>
             <span>Remove this edge</span>
-          </label>
+          </label>}
         </article>
 
         {/* Edge 3: Space teams (announcement coverage) */}

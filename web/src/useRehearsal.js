@@ -27,6 +27,7 @@ export function useRehearsal(bridge) {
   const [disabledEdges, setDisabledEdges] = useState({ teams: false, goals: false, space: false });
   const [useSampleGraph, setUseSampleGraph] = useState(false);
   const [weeklyDrift, setWeeklyDrift] = useState(null);
+  const [workflowGate, setWorkflowGate] = useState(null);
   // Set when the first Jira load found 0 matching issues and the 48-request sample is shown instead.
   const [jiraFallback, setJiraFallback] = useState(null);
   // Live Atlassian Teams read from Teamwork Graph, kept when the sample quarter is shown instead of an empty Jira.
@@ -154,6 +155,8 @@ export function useRehearsal(bridge) {
         await loadInitial();
         const driftRes = await bridge.getWeeklyDrift?.({});
         if (live && driftRes?.ok) setWeeklyDrift(driftRes.data);
+        const gateRes = await bridge.getWorkflowGate?.({});
+        if (live && gateRes?.ok) setWorkflowGate(gateRes.data);
       }
     })();
     return () => { live = false; };
@@ -292,7 +295,7 @@ export function useRehearsal(bridge) {
     simulateEmpty, setSimulateEmpty,
     disabledEdges, toggleEdge,
     useSampleGraph, setUseSampleGraph,
-    graphImpact, spaceTeams, weeklyDrift,
+    graphImpact, spaceTeams, weeklyDrift, workflowGate, forge,
     announcementTeam, setAnnouncementTeam,
     assignTeam, ownerDecisions, setOwnerDecision,
     selectedId, select,

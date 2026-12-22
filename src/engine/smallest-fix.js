@@ -91,13 +91,17 @@ export function suggestFixes({
     for (const tok of amountTokens) {
       const current = tok.value;
       const nearby = new Set();
+      // Whole-dollar thresholds only: a suggested "$1,000.50" reads like a mistake to a finance owner.
       for (const amt of realAmounts) {
-        if (amt !== current) nearby.add(amt);
-        if (amt > 1 && amt - 1 !== current) nearby.add(amt - 1);
-        if (amt + 1 !== current) nearby.add(amt + 1);
+        for (const whole of new Set([Math.floor(amt), Math.ceil(amt)])) {
+          if (whole > 0 && whole !== current) nearby.add(whole);
+          if (whole > 1 && whole - 1 !== current) nearby.add(whole - 1);
+          if (whole + 1 !== current) nearby.add(whole + 1);
+        }
       }
       const sortedNearby = [...nearby]
         .sort((a, b) => Math.abs(a - current) - Math.abs(b - current))
+        .filter((v) => Number.isInteger(v))
         .slice(0, 14);
 
       for (const nextVal of sortedNearby) {
