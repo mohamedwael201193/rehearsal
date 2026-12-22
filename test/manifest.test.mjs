@@ -1,0 +1,50 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const manifest = readFileSync(resolve(root, 'manifest.yml'), 'utf8');
+
+test('app id and runtime are unchanged', () => {
+  assert.match(manifest, /id: ari:cloud:ecosystem::app\/61cb3d9c-49e4-4072-8f75-c5c442b275e7\s/);
+  assert.match(manifest, /name: nodejs24\.x/);
+});
+
+test('scopes are exactly the agreed set', () => {
+  const block = manifest.split('  scopes:\n')[1].split('\napp:')[0];
+  assert.deepEqual(block.split('\n').map((l) => l.trim().replace(/^- /, '')).filter(Boolean), [
+    'storage:app', 'read:jira-work', 'write:jira-work', 'read:jira-user', 'read:graph:user:atlassian',
+    'read:graph:team:atlassian', 'read:page:confluence', 'write:page:confluence', 'read:space:confluence'
+  ]);
+});
+
+test('no external permissions and no llm module', () => {
+  assert.doesNotMatch(manifest, /external:|^\s*llm:|remotes:/m);
+});
+
+test('all three page modules exist and every resource path does too', () => {
+  for (const module of ['jira:globalPage', 'confluence:globalPage', 'confluence:contentBylineItem']) {
+    assert.ok(manifest.includes(`  ${module}:\n`), module);
+  }
+  assert.ok(manifest.includes('key: rehearsal-probe-page'));
+  for (const [, path] of manifest.matchAll(/^\s*path: (\S+)/gm)) {
+    assert.ok(existsSync(resolve(root, path, 'index.html')), path);
+  }
+});
+
+test('index.js never imports llm-parser, directly or indirectly', () => {
+  const seen = new Set();
+  const walk = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const source = readFileSync(file, 'utf8');
+    for (const [, spec] of source.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"](\.[^'"]+)['"]/g)) {
+      walk(resolve(dirname(file), spec));
+    }
+  };
+  walk(resolve(root, 'src/index.js'));
+  assert.ok(seen.size > 8);
+  assert.ok(![...seen].some((f) => f.endsWith('llm-parser.js') || f.endsWith('parser-probe.mjs')));
+});
