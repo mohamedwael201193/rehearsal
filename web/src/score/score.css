@@ -21,7 +21,7 @@
 .note-unchanged { --tone: var(--ink); }
 .note-loosened { --tone: var(--emerald); }
 .note-tightened { --tone: var(--cobalt); }
-.note-newly_blocked { --tone: var(--crimson); }
+.note-newly_blocked { --tone: var(--refuse); }
 .note-undecided { --tone: var(--ink); }
 .score .note .mark, .score .chosen .mark, .score-legend .mark { fill: var(--tone); }
 .score .note:not(.is-changed) .mark { opacity: .5; }

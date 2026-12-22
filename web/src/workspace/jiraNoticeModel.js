@@ -30,6 +30,7 @@ export function unresolvedCount(r) {
 export function publishAction(r) {
   const total = r.result?.summary?.total ?? r.requests.length;
   if (!total) return { kind: 'empty', label: 'Publish with proof', disabled: true, title: 'Load requests before publishing' };
+  if (r.policy && !r.policy.canReplay) return { kind: 'blocked', label: 'Fix the draft first', disabled: false, title: 'The rule cannot be replayed yet' };
   const open = unresolvedCount(r);
   if (open > 0) {
     const word = open === 1 ? 'undecided request' : 'undecided requests';

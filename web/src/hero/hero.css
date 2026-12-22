@@ -65,7 +65,7 @@
 .cube[data-kind='unchanged'] { --top: #56657f; --left: #3d4a63; --right: #2a344a; --edge: #8595b3; }
 .cube[data-kind='loosened'] { --top: #34d399; --left: #059669; --right: #046247; --edge: #a7f3d0; --mark: #05281d; }
 .cube[data-kind='tightened'] { --top: #6ea0ff; --left: #2563eb; --right: #1a46a8; --edge: #cbdcff; --mark: #0b1a3d; }
-.cube[data-kind='refused'] { --top: #dc2626; --left: #9f1c1c; --right: #741414; --edge: #f87171; --mark: #ffffff; }
+.cube[data-kind='refused'] { --top: #e2e8f0; --left: #94a3b8; --right: #64748b; --edge: #f8fafc; --mark: #0f172a; }
 .cube[data-kind='undecided'] { --top: transparent; --left: transparent; --right: transparent; --edge: #ffffff; }
 .cube[data-kind='undecided'] .mark { fill: #0b0f19; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: round; }
 .sweep-sheet { fill: rgb(255 255 255 / .09); }
@@ -102,7 +102,7 @@
 .hero-legend li { display: flex; align-items: center; gap: 6px; }
 .key-loosened { fill: var(--emerald-lit); }
 .key-tightened { fill: var(--cobalt-lit); }
-.key-refused { fill: var(--crimson-lit); }
+.key-refused { fill: var(--refuse-lit); }
 .key-undecided { fill: none; stroke: #ffffff; stroke-width: 1.5; }
 
 .hero-pause { position: absolute; top: 16px; right: 16px; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 1px solid var(--stage-line); border-radius: var(--radius); background: var(--stage-2); color: var(--paper); font-size: 12px; line-height: 16px; font-weight: 600; cursor: pointer; }

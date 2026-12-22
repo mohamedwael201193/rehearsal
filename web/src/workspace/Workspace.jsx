@@ -4,12 +4,12 @@ import { replay } from '../../../src/engine/replay-engine.js';
 import Score from '../score/Score.jsx';
 import PlaybackDeck from '../play/PlaybackDeck.jsx';
 import PackBar from './PackBar.jsx';
-import DraftBar, { History } from './DraftBar.jsx';
+import Preview from './Preview.jsx';
+import { policyStatus } from './previewModel.js';
 import GraphStrip from './GraphStrip.jsx';
 import SmallestFixPanel from './SmallestFixPanel.jsx';
 import Instruments from './Instruments.jsx';
 import Inspector from './Inspector.jsx';
-import PolicyEditor from './PolicyEditor.jsx';
 import ValuePopover from './ValuePopover.jsx';
 import RequestList from './RequestList.jsx';
 import AudienceGap from './AudienceGap.jsx';
@@ -74,6 +74,7 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
     () => (preview ? replay({ draft: preview, requests: r.requests, announcementTeam: r.announcementTeam, spaceTeams: r.spaceTeams }) : r.result),
     [preview, r.requests, r.result, r.announcementTeam, r.spaceTeams],
   );
+  const status = useMemo(() => policyStatus(ast), [ast]);
   const { answered } = playback;
   const view = useMemo(
     () => partialView({ ast, requests: r.requests, result, answered }),
@@ -140,6 +141,10 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
   const loading = r.status === 'loading';
   const { summary } = view;
   const warnings = r.run?.warnings?.filter((w) => !(empty && w.code === 'TEAMS_INCOMPLETE')) ?? [];
+  const pick = (id) => {
+    r.select(id);
+    requestAnimationFrame(() => requestAnimationFrame(() => rootRef.current?.querySelector(`[data-row="${id}"]`)?.scrollIntoView({ block: 'center' })));
+  };
   const rehearseFix = () => {
     setFixesOpen(true);
     requestAnimationFrame(() => rootRef.current?.querySelector('[data-testid="smallest-fix"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
@@ -177,9 +182,15 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
           {r.overlayActive && (
             <p className="ws-sample-warning" role="alert">{SAMPLE_OVERLAY_WARNING} Publishing and receipts are off until you clear them.</p>
           )}
+          <Preview
+            r={r} ast={ast} result={result} status={status} decidingId={decidingId} openKey={openKey}
+            onOpen={(key) => { onCommit(); setOpenKey(key); }} onPick={pick}
+          />
+          {/* Without a readable rule there are no result numbers anywhere. */}
+          {status.canReplay && (<>
+          <h3 className="ws-second">Then: weekly check, department packs and detail</h3>
           <div className="ws-toolbar">
             <PackBar r={r} />
-            <DraftBar r={r} />
           </div>
           <PlaybackDeck playback={playback} requests={r.requests} result={result} />
           <Instruments
@@ -190,11 +201,7 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
 
           <div className="ws-desk">
             <div className="ws-cell ws-rule">
-              <div className="ws-row-head">
-                <h3 className="ws-title">The rule</h3>
-                <History r={r} />
-              </div>
-              <PolicyEditor r={r} ast={ast} decidingId={decidingId} openKey={openKey} onOpen={(key) => { onCommit(); setOpenKey(key); }} />
+              <h3 className="ws-title">Fixes and one request in full</h3>
               <SmallestFixPanel r={r} onPreviewAst={setPreview} open={fixesOpen} onOpenChange={setFixesOpen} />
               <label className="ws-graph">
                 <span className="ws-switch">
@@ -241,6 +248,7 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
           </div>
 
           <LowerTabs r={r} result={result} />
+          </>)}
         </>
       )}
 

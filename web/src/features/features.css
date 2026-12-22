@@ -1,7 +1,7 @@
 .mk { flex: none; fill: var(--ink); }
 .mk-loosened { fill: var(--emerald); }
 .mk-tightened { fill: var(--cobalt); }
-.mk-refused { fill: var(--crimson); }
+.mk-refused { fill: var(--refuse); }
 .mk-undecided { fill: none; stroke: var(--ink); stroke-width: 1.6; }
 
 .features > .wrap > .type-section + * { margin-top: 48px; }

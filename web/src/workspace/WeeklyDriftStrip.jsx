@@ -1,10 +1,9 @@
 import { money } from './model.js';
-import { countedLine, digestRows } from './cw33.js';
+import { digestRows } from './cw33.js';
 
 function Digest({ digest, unlinked, drift }) {
   const rows = digestRows(digest);
   const goals = unlinked?.checked ? unlinked.unlinked ?? [] : null;
-  const counted = countedLine(drift?.counted);
   return (
     <div className="ws-guard-details" data-testid="weekly-digest">
       <p className="ws-guard-week">
@@ -33,7 +32,6 @@ function Digest({ digest, unlinked, drift }) {
           </div>
         )}
       </dl>
-      {counted && <p className="ws-guard-note">{counted}</p>}
     </div>
   );
 }

@@ -121,21 +121,32 @@ function Page({ bridge }) {
     );
   }
 
+  const readable = r.policy.canReplay;
+
   return (
     <>
       <Header onLaunch={toWorkspace} />
       <main>
-        <Hero r={r} onLaunch={toWorkspace} onPrint={print} />
-        <CounterStage r={r} />
-        <Features r={r} openInDashboard={openInDashboard} />
-        <section className="section on-mist" id="try" aria-labelledby="try-title">
+        <section className="section on-mist lead" id="try" aria-labelledby="try-title">
           <div className="wrap">
-            <h2 className="type-section" id="try-title">Try the rule</h2>
+            <h2 className="lead-title" id="try-title">Try the rule</h2>
             {dashboard}
           </div>
         </section>
-        <div id="story"><Story r={r} /></div>
-        <ReceiptPrinter r={r} />
+        {/* The sections that show results wait until the draft can be replayed. */}
+        {readable && (
+          <>
+            <Hero r={r} onLaunch={toWorkspace} onPrint={print} />
+            <CounterStage r={r} />
+          </>
+        )}
+        <Features r={r} openInDashboard={openInDashboard} />
+        {readable && (
+          <>
+            <div id="story"><Story r={r} /></div>
+            <ReceiptPrinter r={r} />
+          </>
+        )}
         <div id="proof"><ProofWall r={r} /></div>
       </main>
       <Footer />

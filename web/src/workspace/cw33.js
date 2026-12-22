@@ -5,7 +5,8 @@ import { formatMoney } from '../../../src/engine/units.js';
 export function approverOf(t) {
   const list = t?.approvers;
   if (!list?.length) return t?.approver ?? null;
-  return list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`;
+  const join = t.approversMode === 'any' ? 'or' : 'and';
+  return list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')} ${join} ${list.at(-1)}`;
 }
 
 export function periodLine(p) {
@@ -120,9 +121,4 @@ export function digestRows(data) {
       const more = list.length > 3 ? `, and ${list.length - 3} more` : '';
       return { id, label, count: list.length, detail: list.slice(0, 3).join(id === 'creep' ? '; ' : ', ') + more };
     });
-}
-
-export function countedLine(counted) {
-  const n = counted?.otherIssues;
-  return n ? `The weekly check also counts ${n} ${n === 1 ? 'issue' : 'issues'} without the purchase-request label.` : null;
 }

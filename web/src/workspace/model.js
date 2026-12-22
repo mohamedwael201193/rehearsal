@@ -19,7 +19,7 @@ export const FACT_WORDS = {
   goal_link: 'whether it is linked to a goal', goal_health: "the linked goal's health",
   vendor_status: 'the vendor status', category: 'the category', policy_coverage: 'a rule that covers it',
   created_at: 'the request date', vendor: 'the vendor name', period_spend: 'the running total for the period',
-  hours: 'the number of hours', cadence: 'how often it is paid',
+  hours: 'the number of hours', cadence: 'how often it is paid', scope: 'whether the sentence’s own words cover it',
 };
 
 const FACT_HELP = {
@@ -36,6 +36,7 @@ const FACT_HELP = {
   vendor_status: 'Add a line "Vendor status: approved", "new" or "unverified" to the description',
   category: 'Add a line such as "Category: software" to the description',
   policy_coverage: 'Add a sentence to the rule such as "Everything else goes to Finance."',
+  scope: 'Name what the request covers in its category or scope, in the words of the sentence',
 };
 
 /* How to supply what is missing, one sentence per fact. */

@@ -17,7 +17,7 @@
 .deck-tick.is-loosened i { top: 12px; height: 12px; border-radius: 1px 1px 8px 8px; }
 .deck-tick.is-tightened { --tone: var(--cobalt-lit); }
 .deck-tick.is-tightened i { top: 0; height: 12px; border-radius: 8px 8px 1px 1px; }
-.deck-tick.is-refused { --tone: var(--crimson-lit); }
+.deck-tick.is-refused { --tone: var(--refuse-lit); }
 .deck-tick.is-refused i { top: 0; height: 24px; }
 .deck-tick.is-undecided { --tone: var(--paper); }
 .deck-tick.is-undecided i { top: 3px; height: 18px; border: 1.5px solid var(--tone); background: none; border-radius: 8px; }

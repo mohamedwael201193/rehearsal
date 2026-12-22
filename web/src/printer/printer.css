@@ -110,7 +110,7 @@
   .rp-face { padding-inline: 24px; }
   /* 35 digest characters at 12px fit on one line at 360px. */
   .rp-feed, .rp-stub { width: 90%; }
-  .rp-paper { padding-inline: 16px; font-size: 12px; line-height: 18px; }
+  .rp-paper { padding-inline: 16px; font-size: 13px; line-height: 18px; }
   .rp-title { font-size: 14px; }
   .rp-big + .rp-big strong { font-size: 40px; line-height: 44px; }
 }

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { compilePolicy, createHistory } from '../../src/engine/policy-compiler.js';
+import { compilePolicy, createHistory, toggleClause } from '../../src/engine/policy-compiler.js';
 import {
   activeSpaceTeamsFor, applyGraphEdges, compileDraft, localGraphImpact, localReplay, publishInput, teamNames,
   namedFirstApprover, sampleOverlayActive,
 } from './rehearsalModel.js';
+import { policyStatus } from './workspace/previewModel.js';
 import { createReceipt } from '../../src/engine/receipt.js';
 import { POLICY_PACKS, getPolicyPack, DEFAULT_PACK_ID } from '../../src/data/policy-packs.js';
 
@@ -85,6 +86,8 @@ export function useRehearsal(bridge) {
   // Team names learned after a load can change how a sentence reads; enabled flags are kept.
   const ast = useMemo(() => compileDraft(stored, knownTeams, siteTeams), [stored, knownTeams, siteTeams]);
   const bump = () => setVersion((v) => v + 1);
+  // Whether the draft can be replayed at all, and which sentences are left out.
+  const policy = useMemo(() => policyStatus(ast), [ast]);
 
   const isLedger = data.mode === 'ledger' || data.source === 'DEMO_LEDGER';
   const sampleId = data.packId ?? DEFAULT_PACK_ID;
@@ -152,7 +155,8 @@ export function useRehearsal(bridge) {
     setStatus('loading');
     setError(null);
     const response = await bridge.runRehearsal({
-      text: ast.source.trim() ? ast.source : getPolicyPack(DEFAULT_PACK_ID).policies[0].text, announcementTeam, useSampleGraph,
+      // A draft that cannot be replayed must not stop the issues loading, so the sample draft fetches them.
+      text: policy.canReplay ? ast.source : getPolicyPack(DEFAULT_PACK_ID).policies[0].text, announcementTeam, useSampleGraph,
       ...(forge && spaceRef.current ? { spaceId: spaceRef.current } : {}), ...input,
     });
     if (ticket !== sequence.current) return response;
@@ -165,7 +169,7 @@ export function useRehearsal(bridge) {
     source.current = input;
     if (response.data?.liveTeams?.teams?.length) setLiveTeams(response.data.liveTeams);
     if (input.mode !== 'ledger' || !input.fallback) setJiraFallback(null);
-    setData(response.data);
+    setData({ ...response.data, requests: response.data?.requests ?? [] });
     // A change of space changes no answer, so the choices already made stay.
     if (!keep) {
       setOverrides({});
@@ -279,6 +283,15 @@ export function useRehearsal(bridge) {
     bump();
   };
 
+  // A suggested wording a person accepted: the new text, with switched-off sentences still off.
+  const acceptWording = ({ text, off }) => {
+    let next = compile(text);
+    for (const clause of next.clauses) if (off.includes(clause.rawText)) next = toggleClause(next, clause.id, false);
+    histories.current.set('custom', createHistory(next));
+    setPolicyId('custom');
+    bump();
+  };
+
   const setAst = (next) => {
     history.push(next);
     bump();
@@ -382,8 +395,9 @@ export function useRehearsal(bridge) {
     packId, activePack, packs: POLICY_PACKS, selectPack,
     policies, policyId, selectPolicy,
     title: policies.find((p) => p.id === policyId)?.title ?? 'Your own policy',
-    setCustomText,
+    setCustomText, acceptWording,
     ast, setAst,
+    policy,
     undo: () => { history.undo(); bump(); },
     redo: () => { history.redo(); bump(); },
     reset,

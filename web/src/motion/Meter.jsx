@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { useFollow } from './useFollow.js';
 
 /*
-  A horizontal bar for a real ratio. `tone` is 'ink', 'cobalt', 'emerald' or 'crimson';
+  A horizontal bar for a real ratio. `tone` is 'ink', 'cobalt', 'emerald' or 'refuse';
   `dark` picks the colours for an obsidian ground. `label` names it for screen readers.
 */
 export function Meter({ value, max, tone = 'ink', label, valueText, dark = false, instant = false, className, ...rest }) {

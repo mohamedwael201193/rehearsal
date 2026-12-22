@@ -21,7 +21,7 @@
 .stg-bar { width: 3px; height: 16px; border-radius: 2px; background: var(--stage-line); }
 .stg-tick-loosened { --tone: var(--emerald-lit); }
 .stg-tick-tightened { --tone: var(--cobalt-lit); }
-.stg-tick-refused { --tone: var(--crimson-lit); }
+.stg-tick-refused { --tone: var(--refuse-lit); }
 .stg-tick-undecided { --tone: var(--paper); }
 .stg-tick-same { --tone: var(--stage-text); }
 .stg-tick .mk, .stg-key .mk { fill: var(--tone); }

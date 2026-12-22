@@ -14,7 +14,7 @@ export function Shape({ kind }) {
     <svg className={`ws-shape is-${kind}`} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
       {kind === 'loosened' && <circle cx="6" cy="6" r="5" />}
       {kind === 'tightened' && <path d="M6 0L12 6L6 12L0 6Z" />}
-      {kind === 'refused' && <rect x="1" y="1" width="10" height="10" />}
+      {kind === 'refused' && <><rect x="0.5" y="0.5" width="11" height="11" /><path d="M3.2 3.2 8.8 8.8M8.8 3.2 3.2 8.8" /></>}
       {kind === 'undecided' && <><circle cx="6" cy="6" r="5" /><path d="M4.4 4.6C4.4 2.8 7.6 2.8 7.6 4.6C7.6 5.7 6 5.6 6 7M6 8.4V9.2" /></>}
       {kind === 'same' && <circle cx="6" cy="6" r="2.5" />}
     </svg>

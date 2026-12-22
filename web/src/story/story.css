@@ -35,12 +35,12 @@
 .st-note { fill: var(--tone); --tone: var(--stage-text); }
 .st-loosened { --tone: var(--emerald-lit); }
 .st-tightened { --tone: var(--cobalt-lit); }
-.st-newly_blocked { --tone: var(--crimson-lit); }
+.st-newly_blocked { --tone: var(--refuse-lit); }
 .st-undecided { --tone: var(--paper); }
 .st-inked { --tone: var(--slate); }
 .st-inked.st-loosened { --tone: var(--emerald); }
 .st-inked.st-tightened { --tone: var(--cobalt); }
-.st-inked.st-newly_blocked { --tone: var(--crimson); }
+.st-inked.st-newly_blocked { --tone: var(--refuse); }
 .st-inked.st-undecided { --tone: var(--ink); }
 .st-note .st-ring { fill: var(--ink); stroke: var(--tone); stroke-width: 1.25; }
 .st-note.st-inked .st-ring { fill: var(--paper); }

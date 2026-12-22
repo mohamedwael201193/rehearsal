@@ -7,13 +7,13 @@
 .jx-empty { padding: 22px 24px; margin: 0 0 16px; }
 .jx-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; margin: 0 0 14px; border-left: 3px solid #475569; }
 .jx-notice p { margin: 0; flex: 1 1 360px; }
-.jx-kicker { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 12.5px; font-weight: 650; color: var(--jx-muted); letter-spacing: .01em; }
+.jx-kicker { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 13px; font-weight: 650; color: var(--jx-muted); letter-spacing: .01em; }
 .jx-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
 .jx-title { margin: 0 0 6px; font-size: 18px; line-height: 26px; font-weight: 700; }
 .jx-text { margin: 0 0 10px; color: #334155; }
 .jx-jql { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 10px 0 14px; }
-.jx-jql span { font-size: 12px; font-weight: 650; color: var(--jx-muted); }
-.jx-jql code { font-family: var(--mono); font-size: 12.5px; padding: 3px 8px; border-radius: 6px; background: #fff; border: 1px solid var(--jx-line); overflow-wrap: anywhere; }
+.jx-jql span { font-size: 13px; font-weight: 650; color: var(--jx-muted); }
+.jx-jql code { font-family: var(--mono); font-size: 13px; padding: 3px 8px; border-radius: 6px; background: #fff; border: 1px solid var(--jx-line); overflow-wrap: anywhere; }
 .jx-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .jx-notice .jx-actions { margin-top: 0; }
 .jx-btn {
@@ -27,8 +27,8 @@
 .jx-btn:focus-visible, .jx-link:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 .jx-link { border: 0; background: none; color: #1d4ed8; font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
 .jx-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 12px; }
-.jx-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 650; color: var(--jx-muted); flex: 1 1 280px; }
+.jx-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 650; color: var(--jx-muted); flex: 1 1 280px; }
 .jx-form input, .jx-form select { font: inherit; font-size: 13.5px; padding: 7px 9px; border-radius: 7px; border: 1px solid #94a3b8; background: #fff; color: var(--jx-ink); }
-.jx-problem { margin: 10px 0 0; color: #9f1239; }
+.jx-problem { margin: 10px 0 0; color: var(--refuse-text, #0f172a); font-weight: 600; }
 .ws .jx-empty { margin: 16px; }
 @media (max-width: 600px) { .jx-btn { white-space: normal; height: auto; min-height: 34px; padding: 6px 12px; } }

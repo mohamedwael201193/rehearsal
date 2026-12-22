@@ -255,9 +255,11 @@ export default function ForgeShell({ r, dashboard, onPrint }) {
   const changed = summary?.flipped ?? 0;
   const missed = r.result?.audienceGap?.missing?.length ?? 0;
   const active = TABS.find((t) => t.id === tab);
+  // A draft that cannot be replayed has no result numbers anywhere in the shell.
+  const readable = r.policy?.canReplay !== false;
   const badges = {
-    workspace: total ? changed + '/' + total : null,
-    teams: missed ? missed + ' missed' : null,
+    workspace: readable && total ? changed + '/' + total : null,
+    teams: readable && missed ? missed + ' missed' : null,
   };
 
   const seedWanted = useRef(false);
@@ -296,7 +298,10 @@ export default function ForgeShell({ r, dashboard, onPrint }) {
       });
     });
   };
-  const topAction = () => (action.kind === 'publish' ? publish() : goReady());
+  const topAction = () => {
+    if (!readable) return setTab('workspace');
+    return action.kind === 'publish' ? publish() : goReady();
+  };
 
   const publish = () => {
     // The readiness card owns the Confluence space choice and the publish guards.
@@ -366,11 +371,11 @@ export default function ForgeShell({ r, dashboard, onPrint }) {
               <span id="fs-missing-about" hidden>{MISSING_ABOUT} Opens Jira &amp; Setup.</span>
             </>
           )}
-          {total > 0 && tab !== 'workspace' && (
+          {readable && total > 0 && tab !== 'workspace' && (
             <p className="fs-impact"><b>{changed}/{total}</b> changed{hasDollars(r.requests) && <> <span aria-hidden="true">·</span> <b>{money(summary?.flippedAmount ?? 0)}</b></>}</p>
           )}
           <div className="fs-top-actions">
-            <button type="button" className="fs-btn" onClick={onPrint} disabled={!total}>Print receipt</button>
+            <button type="button" className="fs-btn" onClick={onPrint} disabled={!total || !readable}>Print receipt</button>
             <button
               type="button" className={'fs-btn ' + (action.kind === 'publish' ? 'is-primary' : 'is-resolve')}
               onClick={topAction} disabled={action.disabled} title={action.title} data-action={action.kind}
@@ -380,8 +385,13 @@ export default function ForgeShell({ r, dashboard, onPrint }) {
 
         <div className="fs-panel" role="region" aria-label={active.label}>
           <div hidden={tab !== 'workspace'} className="fs-view fs-view-workspace">{dashboard}</div>
-          {tab === 'teams' && <div className="fs-view"><TeamsView r={r} /></div>}
-          {tab === 'receipt' && (
+          {!readable && (tab === 'teams' || tab === 'receipt') && (
+            <div className="fs-view">
+              <p className="fs-card" role="status">{r.policy.message} Fix the rule in Workspace to see results here.</p>
+            </div>
+          )}
+          {readable && tab === 'teams' && <div className="fs-view"><TeamsView r={r} /></div>}
+          {readable && tab === 'receipt' && (
             <div className="fs-view fs-view-receipt">
               <ReceiptPrinter r={r} />
               <div className="fs-receipt-actions">

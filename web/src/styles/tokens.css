@@ -10,14 +10,15 @@
   --stage-text: #a9b6ca;
   --cobalt: #2563eb;
   --emerald: #059669;
-  --crimson: #dc2626;
+  /* Refused is told apart by weight, hatching, a crossed square and words, not by a warm hue. */
+  --refuse: #0f172a;
   /* The same meanings as text or thin strokes on a dark ground. */
   --cobalt-lit: #6ea0ff;
   --emerald-lit: #34d399;
-  --crimson-lit: #f87171;
+  --refuse-lit: #e2e8f0;
   /* Shades for text on a light ground. */
   --emerald-text: #047857;
-  --crimson-text: #b91c1c;
+  --refuse-text: #0f172a;
 
   --font: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   --mono: 'JetBrains Mono Variable', ui-monospace, monospace;

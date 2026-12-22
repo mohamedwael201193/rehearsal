@@ -67,10 +67,10 @@
     <circle cx="176" cy="170" r="5" fill="#0F172A" stroke="#6EA0FF" stroke-width="2"/><path d="M176 132 L182 138 L176 144 L170 138Z" fill="#6EA0FF"/>
     <circle cx="290" cy="138" r="5" fill="#0F172A" stroke="#6EA0FF" stroke-width="2"/><path d="M290 92 L296 98 L290 104 L284 98Z" fill="#6EA0FF"/>
     <circle cx="372" cy="170" r="5" fill="#0F172A" stroke="#6EA0FF" stroke-width="2"/><path d="M372 96 L378 102 L372 108 L366 102Z" fill="#6EA0FF"/>
-    <g fill="#F87171"><rect x="222" y="56" width="12" height="12" rx="2"/><rect x="346" y="56" width="12" height="12" rx="2"/></g>
-    <g stroke="#F87171" stroke-width="2"><line x1="228" y1="138" x2="228" y2="68"/><line x1="352" y1="102" x2="352" y2="68"/></g>
-    <circle cx="228" cy="138" r="5" fill="#0F172A" stroke="#F87171" stroke-width="2"/>
-    <circle cx="352" cy="102" r="5" fill="#0F172A" stroke="#F87171" stroke-width="2"/>
+    <g fill="#E2E8F0"><rect x="222" y="56" width="12" height="12" rx="2"/><rect x="346" y="56" width="12" height="12" rx="2"/></g>
+    <g stroke="#E2E8F0" stroke-width="2"><line x1="228" y1="138" x2="228" y2="68"/><line x1="352" y1="102" x2="352" y2="68"/></g>
+    <circle cx="228" cy="138" r="5" fill="#0F172A" stroke="#E2E8F0" stroke-width="2"/>
+    <circle cx="352" cy="102" r="5" fill="#0F172A" stroke="#E2E8F0" stroke-width="2"/>
     <!-- undecided ring -->
     <circle cx="418" cy="170" r="7" fill="none" stroke="#F8FAFC" stroke-width="2"/>
     <text x="418" y="174" font-size="10" font-weight="700" fill="#F8FAFC" text-anchor="middle" font-family="Inter, sans-serif">?</text>

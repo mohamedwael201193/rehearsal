@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { toggleClause } from '../../../src/engine/policy-compiler.js';
 import { SPRING_UI } from '../motion/tokens.js';
 import { clauseParts, plural } from './model.js';
+import { applyWording, readAs } from './previewModel.js';
 
 /* A wash that fades whenever `value` changes, never on the first paint. */
 function Flash({ value }) {
@@ -38,7 +39,7 @@ function CustomText({ source, ast, onText }) {
     timer.current = setTimeout(() => { sent.current = value; send.current(value); }, 150);
   };
   const understood = ast.clauses.filter((c) => c.kind !== 'unparsed').length;
-  const lost = ast.clauses.filter((c) => c.kind === 'unparsed');
+  const lost = ast.clauses.filter((c) => c.enabled && c.kind === 'unparsed');
 
   return (
     <div className="ws-custom">
@@ -53,22 +54,50 @@ function CustomText({ source, ast, onText }) {
       />
       <p className="ws-small" aria-live="polite">
         {draft.trim() ? `${plural(understood, 'sentence')} understood.` : 'Write a rule, for example: Purchases over $500 need Finance approval.'}
-        {lost.length > 0 && <span className="ws-diag"> Not understood: {lost.map((c) => `“${c.rawText}”`).join(', ')}.</span>}
+        {lost.length > 0 && <span className="ws-diag"> {plural(lost.length, 'sentence')} not understood, marked below.</span>}
       </p>
     </div>
   );
 }
 
-export default function PolicyEditor({ r, ast, decidingId, openKey, onOpen }) {
+/* A sentence the engine could not read: why, the nearest supported wording, and one button to accept it. */
+function Unread({ r, note }) {
+  const { suggestion } = note;
+  const accept = () => {
+    const next = applyWording(r.ast, note.id, suggestion.wording);
+    if (next) r.acceptWording(next);
+  };
+  return (
+    <div className="ws-suggest" data-testid="unread">
+      {/* The engine's general reason already opens with these words; a specific one gets the label. */}
+      <p>{!/not understood/i.test(note.reason) && <strong>Not understood. </strong>}<strong>{note.reason}</strong></p>
+      {suggestion && (
+        <>
+          <p>Nearest supported wording: <q>{suggestion.wording}</q></p>
+          {suggestion.leavesOut?.length > 0 && <p>It leaves out: {suggestion.leavesOut.join('; ')}.</p>}
+          <button type="button" className="ws-mini" data-testid="use-wording" onClick={accept}>Use this wording</button>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function PolicyEditor({ r, ast, status, decidingId, openKey, onOpen }) {
   const custom = r.policyId === 'custom';
   const loose = ast.diagnostics.filter((d) => !d.clauseIds.length && d.severity !== 'info');
+  const notes = new Map((status?.notUnderstood ?? []).map((n) => [n.id, n]));
+  const [all, setAll] = useState(false);
+  // With the text box open, the list repeats only the sentences that have something to say.
+  const attention = (c) => notes.has(c.id) || readAs(c) || !c.enabled
+    || ast.diagnostics.some((d) => d.clauseIds.at(0) === c.id && d.severity !== 'info');
+  const shown = custom && !all ? ast.clauses.filter(attention) : ast.clauses;
 
   return (
     <div className="ws-policy">
       {custom && <CustomText source={r.ast.source} ast={r.ast} onText={r.setCustomText} />}
 
-      <ol className="ws-clauses">
-        {ast.clauses.map((clause) => (
+      <ol className={`ws-clauses${custom ? ' is-custom' : ''}`}>
+        {shown.map((clause) => (
           <motion.li
             layout="position" transition={SPRING_UI}
             key={`${r.policyId}-${clause.id}`} data-clause={clause.id} tabIndex={-1}
@@ -96,12 +125,20 @@ export default function PolicyEditor({ r, ast, decidingId, openKey, onOpen }) {
               </span>
               <span className="ws-sr">Use sentence {clause.index + 1}</span>
             </label>
-            {ast.diagnostics.filter((d) => d.clauseIds.at(0) === clause.id && d.severity !== 'info').map((d) => (
+            {readAs(clause) && <p className="ws-read">{readAs(clause)}</p>}
+            {notes.has(clause.id) && <Unread r={r} note={notes.get(clause.id)} />}
+            {ast.diagnostics.filter((d) => d.clauseIds.at(0) === clause.id && d.severity !== 'info'
+              && !(notes.has(clause.id) && d.code === 'UNPARSED_CLAUSE')).map((d) => (
               <p key={d.code + d.message} className="ws-diag">{d.message.replace(/\bc(\d+)\b/g, 'sentence $1')}</p>
             ))}
           </motion.li>
         ))}
       </ol>
+      {custom && ast.clauses.length > 0 && (
+        <button type="button" className="ws-link" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? 'Hide the sentence list' : 'Adjust sentences one by one'}
+        </button>
+      )}
       {!ast.clauses.length && <p className="ws-small">There are no rules yet.</p>}
       {loose.map((d) => <p key={d.code} className="ws-diag">{d.message}</p>)}
     </div>

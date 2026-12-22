@@ -1,6 +1,7 @@
 /* global __FORGE__ */
 import { compilePolicy, toggleClause } from '../../src/engine/policy-compiler.js';
 import { replay, computeGraphImpact, usesGoalHealth } from '../../src/engine/replay-engine.js';
+import { policyStatus } from '../../src/engine/policy-status.js';
 import { suggestFixes } from '../../src/engine/smallest-fix.js';
 import { applyPackGoalLinks, getPolicyPack, DEFAULT_PACK_ID } from '../../src/data/policy-packs.js';
 import { createReceipt, canonicalJson, sha256 } from '../../src/engine/receipt.js';
@@ -81,7 +82,16 @@ export function createDemoBridge() {
       samplePolicies: SAMPLE_POLICIES, ledgerLabel: LEDGER_LABEL, rehearsals: [],
     }),
     compilePolicy: ({ text, knownTeams = TEAMS }) => ok({ ast: compilePolicy(text, { knownTeams }) }),
-    runRehearsal: (input) => ok(rehearse(input)),
+    // Wording that cannot be replayed returns the reasons and no result counts at all.
+    runRehearsal: (input) => {
+      const run = rehearse(input);
+      const { canReplay, complete, message, notUnderstood } = policyStatus(run.ast);
+      if (!canReplay) {
+        const { result, traces, summary, audienceGap, graphImpact, graphEdges, ...rest } = run;
+        return ok({ status: 'NEEDS_WORDING', message, notUnderstood, ...rest });
+      }
+      return ok(complete ? { status: 'COMPLETE', ...run } : { status: 'PARTIAL', message, notUnderstood, ...run });
+    },
     suggestFixes: (input) => {
       const run = rehearse(input);
       return ok(suggestFixes({ ast: run.ast, requests: run.requests, goal: input.goal || 'fewer_finance', announcementTeam: input.announcementTeam ?? null, knownTeams: run.knownTeams, limit: input.limit || 3 }));
@@ -98,6 +108,7 @@ export function createDemoBridge() {
         text: input.text || pack.policies[0].text,
         announcementTeam: input.announcementTeam ?? pack.policies[0].announcementTeam,
       });
+      if (!policyStatus(run.ast).canReplay) return ok({ hasActiveRule: false });
       const recent = run.requests.slice(-7);
       const traceById = new Map(run.result.traces.map((t) => [t.requestId, t]));
       const records = recent.map((req) => {
@@ -187,8 +198,21 @@ export function createBridge() {
   const demo = createDemoBridge();
   // Local preview only: ?shell=forge on this machine shows the Jira app shell with sample data.
   const host = globalThis.location?.hostname;
-  if ((host === 'localhost' || host === '127.0.0.1') && new URLSearchParams(globalThis.location.search).get('shell') === 'forge') {
-    return { ...demo, mode: 'forge' };
+  const params = new URLSearchParams(globalThis.location?.search ?? '');
+  if ((host === 'localhost' || host === '127.0.0.1') && params.get('shell') === 'forge') {
+    // &jira=empty stands for a site with no purchase requests.
+    return params.get('jira') === 'empty' ? emptySite({ ...demo, mode: 'forge' }) : { ...demo, mode: 'forge' };
   }
   return demo;
+}
+
+/* The mock bridge as a fresh site sees it: the Jira search finds nothing; the sample data still loads. */
+export function emptySite(bridge) {
+  return {
+    ...bridge,
+    runRehearsal: (input) => (input.mode === 'jira' ? Promise.resolve(ok({
+      mode: 'jira', source: 'JIRA_LIVE', label: 'Live Jira: 0 purchase requests', fetched: 0, skipped: 0, truncated: false,
+      requests: [], warnings: [], overrides: [], knownTeams: [], teamLookup: 'not_used', graph: { status: 'not_used', errors: [] },
+    })) : bridge.runRehearsal(input)),
+  };
 }

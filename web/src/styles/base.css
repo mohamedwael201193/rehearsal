@@ -9,6 +9,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .section { padding-block: var(--section); }
 .section > .type-section + * { margin-top: 48px; }
 .on-mist { background: var(--mist); }
+/* The dashboard leads the page, so its first screen carries the rule and the result. */
+.section.lead { padding-block: 8px 80px; }
+.lead-title { font-size: 15px; line-height: 22px; font-weight: 700; margin: 0 0 6px; }
+.section.lead #workspace { margin-top: 0; }
 [id] { scroll-margin-top: var(--header); }
 
 .type-hero { font-size: clamp(48px, 5.4vw, 76px); line-height: 1; font-weight: 700; letter-spacing: -0.04em; }
@@ -52,15 +56,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .meter-fill { display: block; width: 100%; height: 100%; background: var(--meter-tone); }
 .meter-cobalt { --meter-tone: var(--cobalt); }
 .meter-emerald { --meter-tone: var(--emerald); }
-.meter-crimson { --meter-tone: var(--crimson); }
+.meter-refuse { --meter-tone: var(--refuse); }
 .meter-dark { --meter-tone: var(--paper); background: var(--stage-line); }
 .meter-dark.meter-cobalt { --meter-tone: var(--cobalt-lit); }
 .meter-dark.meter-emerald { --meter-tone: var(--emerald-lit); }
-.meter-dark.meter-crimson { --meter-tone: var(--crimson-lit); }
+.meter-dark.meter-refuse { --meter-tone: var(--refuse-lit); }
 
 .crash { max-width: 560px; margin: 96px auto; padding-inline: var(--gutter); }
 .crash .button { margin-top: 24px; }
-.crash-detail { margin-top: 28px; font-size: 12px; opacity: 0.55; }
+.crash-detail { margin-top: 28px; font-size: 13px; opacity: 0.55; }
 .crash-detail summary { cursor: pointer; }
 .crash-detail code { display: block; margin-top: 6px; word-break: break-word; }
 

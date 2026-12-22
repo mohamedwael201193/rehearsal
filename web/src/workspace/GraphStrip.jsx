@@ -1,5 +1,6 @@
 import { SAMPLE_OVERLAY_WARNING } from '../../../src/forge/notices.js';
 import Select from '../ui/Select.jsx';
+import { spaceState } from './previewModel.js';
 
 /* What the Teamwork Graph decided: curated edges, each with live status,
    exact answers settled, and a "Remove this edge" switch that replays immediately. */
@@ -26,24 +27,14 @@ export default function GraphStrip({ r }) {
     ? 'Removed'
     : goalsSample ? 'Sample' : hasLiveGoals ? 'Live' : 'Empty';
 
-  const live = serverEdges?.space?.sample ? null : serverEdges?.space?.status;
   // Only live Jira data offers a choice; sample data has its own invented space.
   const choosing = r.forge && !isLedger;
-  let spaceState = 'empty';
-  if (disabled.space) spaceState = 'removed';
-  else if (isLedger) spaceState = r.spaceTeams?.length ? 'sample' : 'empty';
-  else if (live === 'live' || live === 'partial') spaceState = live;
-  else if (r.useSampleGraph && r.spaceTeams?.length) spaceState = 'sample';
-  else if (!r.spaceId || live === 'not_chosen') spaceState = 'not-chosen';
-  else if (live === 'unavailable') spaceState = 'unavailable';
-  const spaceStatus = {
-    removed: 'Removed', sample: 'Sample', live: 'Live', partial: 'Partial', empty: 'Empty', 'not-chosen': 'Not chosen', unavailable: 'Unavailable',
-  }[spaceState];
+  const space = spaceState({
+    disabled: disabled.space, isLedger, server: serverEdges?.space,
+    spaceTeams: r.spaceTeams ?? [], useSampleGraph: r.useSampleGraph, spaceId: r.spaceId,
+  });
   const spaceMetric = () => {
-    if (disabled.space) return 'Space team check removed';
-    if (spaceState === 'not-chosen') return 'No announcement space chosen';
-    if (spaceState === 'unavailable') return 'Lookup failed, so space teams are unknown';
-    if (!r.spaceTeams?.length) return 'No teams linked to this space';
+    if (!['sample', 'live', 'partial'].includes(space.id)) return space.words;
     if (missedTeams.length) return `${missedTeams.length} affected ${missedTeams.length === 1 ? 'team' : 'teams'} missed`;
     return 'All affected teams linked';
   };
@@ -123,7 +114,7 @@ export default function GraphStrip({ r }) {
               ? `${teamsDecided} ${teamsDecided === 1 ? 'answer becomes' : 'answers become'} undecided`
               : `${teamsDecided} ${teamsDecided === 1 ? 'answer' : 'answers'} decided`}
           </p>
-          <p className="ws-gs-role">User teams settle answers. The team roster confirms membership.</p>
+          <p className="ws-gs-role">User teams settle answers. The team roster is shown for reference and decides nothing.</p>
           <p className="ws-gs-edge-id">atlassianUserInTeams · atlassianTeamMembers</p>
           <label className="ws-gs-toggle">
             <span className="ws-switch">
@@ -202,7 +193,7 @@ export default function GraphStrip({ r }) {
         <article className={`ws-gs-card${disabled.space ? ' is-removed' : ''}`} data-testid="edge-space">
           <div className="ws-gs-top">
             <span className="ws-gs-name">Space audience</span>
-            <span className={`ws-gs-badge is-${spaceStatus.toLowerCase()}`}>{spaceStatus}</span>
+            <span className={`ws-gs-badge is-${space.id}`}>{space.label}</span>
           </div>
           <p className="ws-gs-metric" data-testid="space-metric">{spaceMetric()}</p>
           {choosing && r.spaces?.length > 0 && (
