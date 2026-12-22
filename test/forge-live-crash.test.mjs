@@ -14,16 +14,16 @@ import { fakeKvs } from './fake-kvs.mjs';
 const res = (json, status = 200) => ({ ok: status < 400, status, json: async () => json });
 const doc = (t) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: t }] }] });
 const live = (n, summary, rep, amount, goal) => ({
-  id: String(10000 + n), key: `BURN-${n}`,
+  id: String(10000 + n), key: `PUR-${n}`,
   fields: {
     summary, reporter: { accountId: rep, displayName: rep }, created: `2026-12-0${n}T00:00:00Z`, status: { name: 'To Do' },
-    project: { key: 'BURN' }, labels: [], description: doc(`Amount: $${amount}`),
+    project: { key: 'PUR' }, labels: [], description: doc(`Amount: $${amount}`),
   },
   changelog: { histories: [] }, _goal: goal,
 });
 const GOALS = {
-  'GLECYPQP-1': { id: 'ari:cloud:townsquare:cid:goal/GLECYPQP-1', key: 'GLECYPQP-1', name: 'Q1 Margin Discipline' },
-  'GLECYPQP-2': { id: 'ari:cloud:townsquare:cid:goal/GLECYPQP-2', key: 'GLECYPQP-2', name: 'Enterprise Expansion' },
+  'GOAL-1': { id: 'ari:cloud:townsquare:cid:goal/GOAL-1', key: 'GOAL-1', name: 'Q1 Margin Discipline' },
+  'GOAL-2': { id: 'ari:cloud:townsquare:cid:goal/GOAL-2', key: 'GOAL-2', name: 'Enterprise Expansion' },
 };
 
 function liveSite({ issues }) {
@@ -57,14 +57,14 @@ function liveSite({ issues }) {
   return { storage, call: (name, payload = {}) => handlers[name]({ payload, context }) };
 }
 
-const BURN = [
-  live(1, 'Finance laptop refresh — $3,200', 'u-fin', '3,200', 'GLECYPQP-1'),
-  live(2, 'Ops offsite venue — $8,400', 'u-ops', '8,400', 'GLECYPQP-2'),
-  live(3, 'Ops monitoring renewal — $1,100', 'u-ops', '1,100', 'GLECYPQP-2'),
+const LIVE_ISSUES = [
+  live(1, 'Finance laptop refresh — $3,200', 'u-fin', '3,200', 'GOAL-1'),
+  live(2, 'Ops offsite venue — $8,400', 'u-ops', '8,400', 'GOAL-2'),
+  live(3, 'Ops monitoring renewal — $1,100', 'u-ops', '1,100', 'GOAL-2'),
 ];
 
 test('Forge workspace load with live Teams and live Goals returns every field the Jira UI reads', async () => {
-  const site = liveSite({ issues: BURN });
+  const site = liveSite({ issues: LIVE_ISSUES });
   const ctx = await site.call('getWorkspaceContext');
   assert.equal(ctx.ok, true);
   assert.equal(ctx.data.extensionType, 'jira:globalPage');
@@ -78,7 +78,7 @@ test('Forge workspace load with live Teams and live Goals returns every field th
   assert.deepEqual(d.knownTeams, ['Finance', 'Operations']);
   assert.deepEqual([...new Set(d.requests.flatMap((r) => r.teams))].sort(), ['Finance', 'Operations']);
   const goals = d.requests.flatMap((r) => r.goals);
-  assert.deepEqual([...new Set(goals.map((g) => g.key))].sort(), ['GLECYPQP-1', 'GLECYPQP-2']);
+  assert.deepEqual([...new Set(goals.map((g) => g.key))].sort(), ['GOAL-1', 'GOAL-2']);
   assert.ok(d.requests.every((r) => r.goalProvenance === 'TEAMWORK_GRAPH_LIVE'));
   assert.ok(goals.every((g) => typeof g.id === 'string' && (g.state === null || typeof g.state === 'string')));
   assert.ok(goals.some((g) => g.state === 'AT_RISK'));
@@ -116,7 +116,7 @@ test('amount is read from the summary only when nothing else states it and it is
   assert.equal(amountFromSummary('Renewal 900 EUR').amount, 900);
   assert.equal(amountFromSummary('Renewal $100 or $200'), null);
   assert.equal(amountFromSummary('Renewal 25000'), null);
-  const base = { id: '10004', key: 'BURN-4', fields: { summary: 'Quarterly vendor renewal — $25,000', reporter: { accountId: 'u1' }, labels: [] } };
+  const base = { id: '10004', key: 'PUR-4', fields: { summary: 'Quarterly vendor renewal — $25,000', reporter: { accountId: 'u1' }, labels: [] } };
   assert.equal(mapIssue({ ...base, fields: { ...base.fields, description: null } }, {}).amount, 25000);
   assert.equal(mapIssue({ ...base, fields: { ...base.fields, description: doc('Amount: $300') } }, {}).amount, 300);
 });
@@ -129,12 +129,12 @@ async function gateFor(ruleText, issue) {
   });
   return createPolicyValidator({ storage, appJira, log: { error() {} } });
 }
-const BURN4 = { id: '10004', key: 'BURN-4', fields: { summary: 'Quarterly vendor renewal — $25,000', reporter: { accountId: 'u1', displayName: 'U' }, created: '2026-12-20T00:00:00Z', status: { name: 'To Do' }, project: { key: 'BURN' }, labels: [], description: null }, changelog: { histories: [] } };
+const PUR4 = { id: '10004', key: 'PUR-4', fields: { summary: 'Quarterly vendor renewal — $25,000', reporter: { accountId: 'u1', displayName: 'U' }, created: '2026-12-20T00:00:00Z', status: { name: 'To Do' }, project: { key: 'PUR' }, labels: [], description: null }, changelog: { histories: [] } };
 
-test('rehearsal-policy-gate blocks BURN-4 "Quarterly vendor renewal — $25,000" under every published sample rule', async () => {
+test('rehearsal-policy-gate blocks PUR-4 "Quarterly vendor renewal — $25,000" under every published sample rule', async () => {
   for (const p of SAMPLE_POLICIES) {
-    const validate = await gateFor(p.text, BURN4);
-    const out = await validate({ issue: { key: 'BURN-4' }, transition: { name: 'Done' } });
+    const validate = await gateFor(p.text, PUR4);
+    const out = await validate({ issue: { key: 'PUR-4' }, transition: { name: 'Done' } });
     assert.equal(out.result, false, p.id);
     assert.match(out.errorMessage, /^Blocked by Rehearsal policy \(/);
     assert.match(out.errorMessage, /Needs VP approval — Requests over \$10,000 need VP approval\./);
@@ -142,16 +142,16 @@ test('rehearsal-policy-gate blocks BURN-4 "Quarterly vendor renewal — $25,000"
   }
 });
 
-test('rehearsal-policy-gate still allows BURN-4 when no rule is published or a bypass label is present', async () => {
-  assert.deepEqual(await (await gateFor(null, BURN4))({ issue: { key: 'BURN-4' } }), { result: true });
-  const labelled = { ...BURN4, fields: { ...BURN4.fields, labels: ['rehearsal-approved'] } };
-  assert.deepEqual(await (await gateFor(SAMPLE_POLICIES[0].text, labelled))({ issue: { key: 'BURN-4' } }), { result: true });
+test('rehearsal-policy-gate still allows PUR-4 when no rule is published or a bypass label is present', async () => {
+  assert.deepEqual(await (await gateFor(null, PUR4))({ issue: { key: 'PUR-4' } }), { result: true });
+  const labelled = { ...PUR4, fields: { ...PUR4.fields, labels: ['rehearsal-approved'] } };
+  assert.deepEqual(await (await gateFor(SAMPLE_POLICIES[0].text, labelled))({ issue: { key: 'PUR-4' } }), { result: true });
 });
 
 test('rehearsal-policy-gate stays fail-open when an earlier auto-approve sentence could still apply', async () => {
-  const small = { ...BURN4, fields: { ...BURN4.fields, summary: 'Office snacks — $300' } };
-  const out = await (await gateFor(SAMPLE_POLICIES[0].text, small))({ issue: { key: 'BURN-4' } });
+  const small = { ...PUR4, fields: { ...PUR4.fields, summary: 'Office snacks — $300' } };
+  const out = await (await gateFor(SAMPLE_POLICIES[0].text, small))({ issue: { key: 'PUR-4' } });
   assert.deepEqual(out, { result: true });
-  const unknown = { ...BURN4, fields: { ...BURN4.fields, summary: 'Quarterly vendor renewal' } };
-  assert.deepEqual(await (await gateFor(SAMPLE_POLICIES[0].text, unknown))({ issue: { key: 'BURN-4' } }), { result: true });
+  const unknown = { ...PUR4, fields: { ...PUR4.fields, summary: 'Quarterly vendor renewal' } };
+  assert.deepEqual(await (await gateFor(SAMPLE_POLICIES[0].text, unknown))({ issue: { key: 'PUR-4' } }), { result: true });
 });

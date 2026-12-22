@@ -7,7 +7,7 @@ import {
 const res = (json, status = 200) => ({ ok: status < 400, status, json: async () => json });
 const page = (value, extra = {}) => ({
   id: '55', title: 'Policy', spaceId: '9', status: 'current', version: { number: 3 },
-  body: { storage: { value } }, _links: { base: 'https://x.atlassian.net/wiki', webui: '/spaces/A/pages/55' }, ...extra
+  body: { storage: { value } }, _links: { base: 'https://example.atlassian.net/wiki', webui: '/spaces/A/pages/55' }, ...extra
 });
 function fake(handler) {
   const calls = [];
@@ -61,7 +61,7 @@ test('receipt wording never claims signing or certification', () => {
 test('publish creates a page and builds the live URL', async () => {
   const f = fake(() => res(page('')));
   const out = await createConfluenceAdapter(f).publish({ spaceId: '9', title: 'R', section: '<p>s</p>' });
-  assert.equal(out.url, 'https://x.atlassian.net/wiki/spaces/A/pages/55');
+  assert.equal(out.url, 'https://example.atlassian.net/wiki/spaces/A/pages/55');
   assert.equal(f.calls[0].method, 'POST');
   assert.equal(f.calls[0].body.spaceId, '9');
 });

@@ -5,7 +5,17 @@ import { SAMPLE_ISSUES, SAMPLE_LABEL, SAMPLE_NOTICE, SAMPLE_PREFIX } from './sam
 import { Q4_FINANCE_LEDGER, LEDGER_LABEL } from '../data/q4-finance-ledger.js';
 
 export const MAX_RESULTS = 300;
-const LABEL_CLAUSE = 'labels in ("purchase-request", "purchase")';
+// What counts as a purchase request: the preview's default search and the weekly record both use this.
+const PURCHASE_LABELS = ['purchase-request', 'purchase'];
+const PROJECT_WORD = 'purchas';
+const TYPE_WORD = /purchase/i;
+const LABEL_CLAUSE = `labels in (${PURCHASE_LABELS.map((l) => `"${l}"`).join(', ')})`;
+
+export function isPurchaseRequest(fields = {}) {
+  return (fields.labels ?? []).some((l) => PURCHASE_LABELS.includes(String(l).toLowerCase()))
+    || [fields.project?.key, fields.project?.name].some((s) => String(s ?? '').toLowerCase().includes(PROJECT_WORD))
+    || TYPE_WORD.test(fields.issuetype?.name ?? '');
+}
 const CATEGORIES = ['software', 'hardware', 'travel', 'events', 'contractors', 'gift_cards', 'office', 'training',
   'discounts', 'offsites', 'leave', 'access'];
 
@@ -411,13 +421,13 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     const clauses = [LABEL_CLAUSE];
     const list = (ids) => ids.map((id) => String(id).replace(/[^0-9]/g, '')).filter(Boolean).join(', ');
     try {
-      const page = await get(route`/rest/api/3/project/search?query=${'purchas'}&maxResults=20`);
+      const page = await get(route`/rest/api/3/project/search?query=${PROJECT_WORD}&maxResults=20`);
       const ids = list((page?.values || []).map((p) => p.id));
       if (ids) clauses.push(`project in (${ids})`);
     } catch { /* the label clause still applies */ }
     try {
       const types = await get(route`/rest/api/3/issuetype`);
-      const ids = list((types || []).filter((t) => /purchase/i.test(t.name)).map((t) => t.id));
+      const ids = list((types || []).filter((t) => TYPE_WORD.test(t.name)).map((t) => t.id));
       if (ids) clauses.push(`issuetype in (${ids})`);
     } catch { /* the label clause still applies */ }
     const any = clauses.join(' OR ');
@@ -492,11 +502,12 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     return { requests, source: 'JIRA_LIVE', label: `Live Jira: ${requests.length} purchase requests`, ...counts };
   }
 
-  async function fetchSingleRequest(issueKey) {
+  // purchaseOnly: null for an issue the default search would not select.
+  async function fetchSingleRequest(issueKey, { purchaseOnly = false } = {}) {
     if (typeof issueKey !== 'string' || !ISSUE_KEY.test(issueKey)) return null;
     const fieldMap = await customFields();
-    const [issue] = await getIssues([issueKey], fieldsFor(fieldMap));
-    if (!issue) return null;
+    const [issue] = await getIssues([issueKey], [...fieldsFor(fieldMap), 'project', 'issuetype']);
+    if (!issue || (purchaseOnly && !isPurchaseRequest(issue.fields))) return null;
     const mapped = mapIssue(issue, fieldMap);
     if (!mapped) return null;
     await nameSampleRequesters([mapped]);

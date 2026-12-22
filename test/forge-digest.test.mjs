@@ -87,12 +87,13 @@ test('roster reads every team, caches, and reports counts when time runs out', a
   assert.equal(calls, 15);
 });
 
-test('weekly check splits purchase requests from other recorded issues', async () => {
+test('weekly check leaves recorded issues outside the purchase request search out of every count', async () => {
   const storage = createStorage({ kvs: fakeKvs() });
   await storage.saveActiveRule({ policyText: RULE, digest: 'd1' });
   for (const key of ['PUR-1', 'PUR-2']) await storage.saveDriftRecord(key, { comparison: 'MATCHES' });
   const drift = createDriftService({ storage, twg: {} });
   const week = await drift.getWeeklyDrift({ selected: async () => new Set(['PUR-1']) });
-  assert.deepEqual(week.counted, { purchaseRequests: 1, otherIssues: 1 });
-  assert.equal(week.total, 2);
+  assert.equal(week.total, 1);
+  assert.equal(week.matches, 1);
+  assert.deepEqual(week.issueKeys, ['PUR-1']);
 });

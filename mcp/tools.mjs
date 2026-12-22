@@ -3,6 +3,7 @@
 import { compilePolicy, toggleClause } from '../src/engine/policy-compiler.js';
 import { replay, computeGraphImpact } from '../src/engine/replay-engine.js';
 import { suggestFixes, FIX_GOALS } from '../src/engine/smallest-fix.js';
+import { readStatus } from '../src/engine/policy-status.js';
 import { ENV, LiveError, readConfig, fetchLive } from './live.mjs';
 import { POLICY_PACKS, DEFAULT_PACK_ID, getPolicyPack, applyPackGoalLinks } from '../src/data/policy-packs.js';
 
@@ -35,6 +36,7 @@ const REQUEST_SCHEMA = {
     attendees: { type: ['integer', 'null'], minimum: 0, maximum: 1000000 },
     teams: { type: ['array', 'null'], maxItems: 20, items: str(100) },
     vendorStatus: { type: ['string', 'null'], maxLength: 100 },
+    scopes: { type: ['array', 'null'], maxItems: 20, items: str(200), description: 'What the purchase is for, such as "construction contracts". Needed for sentences limited to such words. An empty list means none apply.' },
     category: { type: ['string', 'null'], maxLength: 100 },
     recurring: flag,
     emergency: flag,
@@ -98,28 +100,31 @@ function prepare(args) {
   };
 }
 
-const notUnderstood = (ast) => ast.clauses
-  .filter((c) => c.enabled !== false && c.kind === 'unparsed')
-  .map((c) => ({ id: c.id, sentence: c.rawText }));
-
 function compile(args) {
   const { ast, pack } = prepare(args);
   return {
+    ...readStatus(ast),
     dataSource: args.policyId === undefined ? 'caller' : 'sample',
     ...(args.policyId !== undefined && { pack: pack.id, policyId: args.policyId }),
     clauses: ast.clauses.filter((c) => c.kind !== 'unparsed').map((c) => ({
       id: c.id, sentence: c.rawText, kind: c.kind, verdict: c.verdict, ...(c.approver && { approver: c.approver }),
       ...(c.approvers && { approvers: c.approvers }),
+      ...(c.approversMode && { approversMode: c.approversMode }),
+      ...(c.requires && { requires: c.requires }),
+      ...(c.deadline && { deadline: c.deadline }),
+      ...(c.notes && { notes: c.notes }),
+      ...(c.reading && { reading: c.reading }),
       conditions: c.conditions, exceptions: c.exceptions.map((x) => ({ sentence: x.rawText, conditions: x.conditions })),
     })),
-    notUnderstood: notUnderstood(ast),
     diagnostics: ast.diagnostics.map(({ code, severity, message, clauseIds }) => ({ code, severity, message, clauseIds })),
   };
 }
 
 function replayPolicy(args) {
   const { ast, requests, announcementTeam, spaceTeams, origin } = prepare(args);
-  return { ...origin, ...report(ast, requests, replay({ draft: ast, requests, announcementTeam, spaceTeams })) };
+  const read = readStatus(ast);
+  if (read.status === 'NEEDS_WORDING') return { ...read, ...origin };
+  return { ...read, ...origin, ...report(ast, requests, replay({ draft: ast, requests, announcementTeam, spaceTeams })) };
 }
 
 function report(ast, requests, { traces, summary, routing }) {
@@ -136,6 +141,9 @@ function report(ast, requests, { traces, summary, routing }) {
     ...(summary.otherCurrencies && { otherCurrencies: summary.otherCurrencies }),
     ...(summary.normalizedUSD && { normalizedUSD: summary.normalizedUSD }),
     ...(routing && { routing }),
+    ...(summary.notCovered && { notCovered: summary.notCovered }),
+    ...(summary.requirements && { requirements: summary.requirements }),
+    ...(summary.openScope && { openScope: summary.openScope }),
     requests: traces.map((t) => {
       const r = byId.get(t.requestId);
       return {
@@ -150,13 +158,14 @@ function report(ast, requests, { traces, summary, routing }) {
         // For an undecided request this is the first sentence that could not be checked.
         decidingSentence: sentences.get(t.matchedClauseId) ?? null,
         missingFacts: t.missingFacts,
+        ...(t.notCovered && { notCovered: true }),
         ...(t.approver && { approver: t.approver }),
         ...(t.approvers && { approvers: t.approvers }),
+        ...(t.approversMode && { approversMode: t.approversMode }),
         ...(t.periodSpend && { periodSpend: t.periodSpend }),
         ...(t.fx && { fx: t.fx }),
       };
     }),
-    notUnderstood: notUnderstood(ast),
   };
 }
 
@@ -165,11 +174,15 @@ async function rehearseLive({ projectKey, maxIssues = 100, ...policy }) {
     const config = readConfig(process.env);
     // Compiles first, so a bad policy is reported before anything is read.
     const { ast, announcementTeam } = prepare(policy);
+    const read = readStatus(ast);
+    // Nothing to replay, so nothing is read.
+    if (read.status === 'NEEDS_WORDING') return { ...read, dataSource: 'jira_live', site: config.host };
     const { requests, fetched, skipped, truncated } = await fetchLive(config, { projectKey, maxIssues });
     const out = report(ast, requests, replay({ draft: ast, requests, announcementTeam, spaceTeams: null }));
     const keys = new Map(requests.map((r) => [r.id, r.key]));
     out.requests = out.requests.map((r) => ({ key: keys.get(r.id), ...r }));
     return {
+      ...read,
       dataSource: 'jira_live', site: config.host, fetched, skipped, truncated,
       graph: 'not_available_over_api_token', ...out,
     };
@@ -182,8 +195,11 @@ async function rehearseLive({ projectKey, maxIssues = 100, ...policy }) {
 function findSmallestFix(args) {
   const { ast, requests, announcementTeam, knownTeams, origin } = prepare(args);
   const goal = args.goal ?? 'fewer_finance';
+  const read = readStatus(ast);
+  if (read.status === 'NEEDS_WORDING') return { ...read, ...origin };
   const found = suggestFixes({ ast, requests, goal, announcementTeam, knownTeams, limit: args.limit ?? 3 });
   return {
+    ...read,
     ...origin,
     goal,
     testedCount: found.testedCount,
@@ -194,16 +210,19 @@ function findSmallestFix(args) {
       policyText: s.nextText, disabledClauseIds: s.disabledClauseIds,
     })),
     basis: found.honestNote,
-    message: found.message,
+    message: [read.message, found.message].filter(Boolean).join(' ') || null,
   };
 }
 
 function measureGraphImpact(args) {
   const { ast, requests, announcementTeam, spaceTeams, origin } = prepare(args);
+  const read = readStatus(ast);
+  if (read.status === 'NEEDS_WORDING') return { ...read, ...origin };
   const impact = computeGraphImpact({ draft: ast, requests, announcementTeam, spaceTeams });
   const u = impact.undecided;
   const step = (name, undecided) => ({ step: name, undecided, answersLost: undecided - u.full });
   return {
+    ...read,
     ...origin,
     total: requests.length,
     steps: [
@@ -222,17 +241,23 @@ const list = { type: 'array', items: obj };
 const int = { type: 'integer' };
 const row = {
   type: 'object',
-  properties: { approver: { type: 'string' }, approvers: { type: 'array', items: { type: 'string' } }, periodSpend: obj, fx: obj },
+  properties: { notCovered: { type: 'boolean' }, approversMode: { type: 'string' }, approver: { type: 'string' }, approvers: { type: 'array', items: { type: 'string' } }, periodSpend: obj, fx: obj },
 };
 const replayOutput = {
   total: int, changed: int, amountAffectedUSD: { type: 'number' }, undecided: int, undecidedAmountUSD: { type: 'number' },
-  outcomes: obj, changesByDirection: obj, requests: { type: 'array', items: row }, notUnderstood: list,
+  outcomes: obj, changesByDirection: obj, requests: { type: 'array', items: row },
 };
-const replayExtras = { otherCurrencies: obj, normalizedUSD: obj, routing: { type: 'object', properties: { lanes: list, rerouted: int } } };
-const output = (properties, required = Object.keys(properties), extras = {}) => ({
+// Present on every answer. With NEEDS_WORDING nothing else about outcomes is returned.
+const statusOutput = {
+  status: { type: 'string', enum: ['NEEDS_WORDING', 'PARTIAL', 'COMPLETE'] },
+  message: { type: ['string', 'null'] },
+  notUnderstood: list,
+};
+const replayExtras = { notCovered: obj, requirements: list, openScope: list, otherCurrencies: obj, normalizedUSD: obj, routing: { type: 'object', properties: { lanes: list, rerouted: int } } };
+const output = (properties, extras = {}) => ({
   type: 'object',
-  properties: { dataSource: { type: 'string', enum: ['sample', 'caller'] }, ...properties, ...extras },
-  required: ['dataSource', ...required],
+  properties: { dataSource: { type: 'string', enum: ['sample', 'caller'] }, ...statusOutput, ...properties, ...extras },
+  required: ['dataSource', ...Object.keys(statusOutput)],
 });
 
 const tool = (name, title, description, inputSchema, outputSchema, run) => ({
@@ -248,7 +273,7 @@ function liveTool() {
   const title = 'Rehearse a policy on live Jira issues';
   const properties = {
     dataSource: { type: 'string', enum: ['jira_live'] }, site: { type: 'string' }, fetched: int, skipped: int,
-    truncated: { type: 'boolean' }, graph: { type: 'string', enum: ['not_available_over_api_token'] }, ...replayOutput,
+    truncated: { type: 'boolean' }, graph: { type: 'string', enum: ['not_available_over_api_token'] }, ...statusOutput, ...replayOutput,
   };
   return {
     definition: {
@@ -261,7 +286,7 @@ function liveTool() {
         projectKey: str(50, 'Limit the search to one project.'),
         maxIssues: { type: 'integer', minimum: 1, maximum: 300, description: 'Defaults to 100.' },
       }),
-      outputSchema: { type: 'object', properties: { ...properties, ...replayExtras }, required: Object.keys(properties) },
+      outputSchema: { type: 'object', properties: { ...properties, ...replayExtras }, required: ['dataSource', 'site', ...Object.keys(statusOutput)] },
       annotations: { title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     run: rehearseLive,
@@ -272,12 +297,12 @@ export const TOOLS = [
   tool('rehearsal_compile_policy', 'Compile a spending policy',
     'Turns policy text into structured sentences and lists the sentences it did not understand.',
     input(POLICY_PROPS),
-    output({ clauses: list, notUnderstood: list, diagnostics: list }),
+    output({ clauses: list, diagnostics: list }),
     compile),
   tool('rehearsal_replay_policy', 'Replay a policy against past requests',
     'Says how many past requests would be answered differently, the amount affected, what is undecided, and for each request the answer before and after with the deciding sentence.',
     input(REPLAY_PROPS),
-    output(replayOutput, Object.keys(replayOutput), replayExtras),
+    output(replayOutput, replayExtras),
     replayPolicy),
   tool('rehearsal_find_smallest_fix', 'Find the smallest fix',
     'Tests single edits to the policy and returns the ones that best reach the goal while moving the fewest other answers.',

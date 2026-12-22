@@ -22,7 +22,7 @@ const issue = (n, lines = ['Amount: $500'], extra = {}) => ({
   id: String(n), key: `PUR-${n}`,
   fields: {
     summary: `Request ${n}`, reporter: { accountId: `rep${n}`, displayName: `Rep ${n}` }, created: '2026-10-01T00:00:00Z',
-    status: { name: 'Finance Approved' },
+    status: { name: 'Finance Approved' }, labels: ['purchase-request'],
     description: { type: 'doc', content: lines.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })) },
     ...extra,
   },
@@ -114,7 +114,8 @@ test('rehearse: sample quarter only when Jira has no requests, and it says so', 
 
 test('rehearse: sentences not understood are listed', async () => {
   const out = await setup().actions.rehearsePolicyDraft({ policyText: `Purple elephants sing loudly.\n${TEAM_POLICY}` }, CONTEXT);
-  assert.deepEqual(out.notUnderstood, ['Purple elephants sing loudly.']);
+  assert.equal(out.status, 'PARTIAL');
+  assert.deepEqual(out.notUnderstood.map((n) => [n.sentence, n.suggestion]), [['Purple elephants sing loudly.', null]]);
 });
 
 test('rehearse: empty and failing graph leave answers undecided, without raw errors', async () => {
@@ -194,7 +195,7 @@ test('check: unread goal health is undecided, not "not on track"', async () => {
 test('check: the issue comes from the Rovo context when none is given', async () => {
   const s = setup();
   await publishRule(s, TEAM_POLICY);
-  for (const jira of [{ issueKey: 'PUR-1' }, { issueKey: 1, projectKey: 'PUR' }, { url: 'https://x.atlassian.net/browse/PUR-1' }]) {
+  for (const jira of [{ issueKey: 'PUR-1' }, { issueKey: 1, projectKey: 'PUR' }, { url: 'https://example.atlassian.net/browse/PUR-1' }]) {
     const out = await s.actions.checkIssuePolicy({ issueKey: 'this one', context: { jira } }, CONTEXT);
     assert.equal(out.issueKey, 'PUR-1');
     assert.equal(out.verdict, 'AUTO_APPROVED');
@@ -229,8 +230,10 @@ test('ablate: published rule first, else the sample Goal-backed draft', async ()
 
 test('ablate: empty and partial graph, sample fallback and bad input', async () => {
   const empty = await setup({ teams: {} }).actions.ablateTeamworkGraph({ policyText: HEALTH_POLICY }, CONTEXT);
-  assert.equal(empty.undecided.fullGraph, 1);
+  // The read finished and found no goal, so "not linked" is known, with a note that no link was seen at all.
+  assert.equal(empty.undecided.fullGraph, 0);
   assert.equal(empty.goalLookup, 'empty');
+  assert.match(empty.warnings.join(' '), /No goal link was found on the 1 request/);
   const partial = await setup({
     issues: [issue(1), issue(2)], goals: { 1: ['a'], 2: ['b'] }, states: { a: 'ON_TRACK' },
   }).actions.ablateTeamworkGraph({ policyText: HEALTH_POLICY }, CONTEXT);
@@ -261,16 +264,16 @@ test('health is read before the replay, published with the same facts, and remov
   assert.equal(ops(s, 'rehearsal_goalUpdates').length, before);
 });
 
-test('goals beyond the lookup limit stay unknown', async () => {
+test('every goal a health sentence needs is read, however many requests there are', async () => {
   const numbers = Array.from({ length: 45 }, (_, i) => i + 1);
   const s = setup({
     issues: numbers.map((n) => issue(n)), goals: Object.fromEntries(numbers.map((n) => [n, [`g${n}`]])),
     states: Object.fromEntries(numbers.map((n) => [`g${n}`, 'ON_TRACK'])),
   });
   const run = await s.handlers.runRehearsal({ payload: { text: HEALTH_POLICY }, context: { accountId: 'viewer', cloudId: 'c' } });
-  assert.equal(ops(s, 'rehearsal_goalUpdates').length, 40);
-  assert.equal(run.data.requests.filter((r) => r.goals[0]?.state === null).length, 5);
-  assert.equal(run.data.summary.undecided, 5);
+  assert.equal(ops(s, 'rehearsal_goalUpdates').length, 45);
+  assert.equal(run.data.requests.filter((r) => r.goals[0]?.state === null).length, 0);
+  assert.equal(run.data.summary.undecided, 0);
 });
 
 test('the event path never queries the graph and waits on goal health', async () => {

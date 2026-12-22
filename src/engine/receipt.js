@@ -76,7 +76,7 @@ function evidenceOf(result) {
   const traces = result.traces ?? [];
   const totals = traces.filter((t) => t.periodSpend).map((t) => ({ requestId: t.requestId, ...t.periodSpend }));
   const named = traces.filter((t) => t.approver || t.approvers)
-    .map((t) => ({ requestId: t.requestId, approvers: t.approvers ?? [t.approver] }));
+    .map((t) => ({ requestId: t.requestId, approvers: t.approvers ?? [t.approver], ...(t.approversMode && { approversMode: t.approversMode }) }));
   const rates = new Map(traces.filter((t) => t.fx).map((t) => [`${t.fx.from}>${t.fx.to}`, t.fx]));
   return {
     ...(totals.length && { periodTotals: totals }),

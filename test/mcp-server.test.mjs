@@ -89,13 +89,14 @@ test('initialize, initialized and tools/list', async () => {
 test('compile gives clauses and what was not understood', async () => {
   const out = await call(client, 'rehearsal_compile_policy', { policyText: 'Gift cards are always refused. Be sensible.' });
   assert.deepEqual(out, {
+    status: 'PARTIAL', message: '1 sentence was not understood and is left out of these results.',
     dataSource: 'caller',
     clauses: [{
       id: 'c1', sentence: 'Gift cards are always refused.', kind: 'rule', verdict: 'REFUSED',
       conditions: { amount: null, teams: [], vendorStatus: [], categories: ['gift_cards'], recurring: null, emergency: null },
       exceptions: [],
     }],
-    notUnderstood: [{ id: 'c2', sentence: 'Be sensible.' }],
+    notUnderstood: [{ id: 'c2', sentence: 'Be sensible.', reason: 'This sentence was not understood, so it is not applied.', suggestion: null }],
     diagnostics: [
       { code: 'UNPARSED_CLAUSE', severity: 'error', message: 'This sentence was not understood, so it is not applied.', clauseIds: ['c2'] },
       { code: 'MISSING_FALLBACK', severity: 'warning', message: 'No fallback such as "Everything else needs Finance approval".', clauseIds: [] },
@@ -108,7 +109,7 @@ test('replay of caller requests gives the exact answers', async () => {
   const out = await call(client, 'rehearsal_replay_policy', args);
   const { routing, ...figures } = out; // present once the engine returns routing lanes
   assert.deepEqual(figures, {
-    dataSource: 'caller', total: 3, changed: 2, amountAffectedUSD: 1000, undecided: 0, undecidedAmountUSD: 0,
+    status: 'COMPLETE', message: null, dataSource: 'caller', total: 3, changed: 2, amountAffectedUSD: 1000, undecided: 0, undecidedAmountUSD: 0,
     outcomes: { AUTO_APPROVED: 0, NEEDS_FINANCE: 1, NEEDS_VP: 1, REFUSED: 1, UNDECIDED: 0 },
     changesByDirection: {
       TIGHTENED: { count: 1, amount: 900 }, NEWLY_BLOCKED: { count: 1, amount: 100 }, LOOSENED: { count: 0, amount: 0 },
@@ -128,7 +129,7 @@ test('replay of the bundled sample pack', async () => {
   const out = await call(client, 'rehearsal_replay_policy', { policyId: 'q1-2027' });
   const { requests, outcomes, changesByDirection, routing, ...head } = out;
   assert.deepEqual(head, {
-    dataSource: 'sample', pack: 'procurement', policyId: 'q1-2027', total: 48, changed: 21, amountAffectedUSD: 40621,
+    status: 'COMPLETE', message: null, dataSource: 'sample', pack: 'procurement', policyId: 'q1-2027', total: 48, changed: 21, amountAffectedUSD: 40621,
     undecided: 3, undecidedAmountUSD: head.undecidedAmountUSD, notUnderstood: [],
   });
   assert.equal(requests.length, 48);
@@ -144,6 +145,7 @@ test('smallest fix', async () => {
   const out = await call(client, 'rehearsal_find_smallest_fix', args);
   const { suggestions: [best, ...rest], ...head } = out;
   assert.deepEqual(head, {
+    status: 'COMPLETE', notUnderstood: [],
     dataSource: 'sample', pack: 'procurement', policyId: 'q1-2027', goal: 'fewer_finance', testedCount: 101, before: 17,
     basis: 'Best of 101 edits tested', message: null,
   });
@@ -159,6 +161,7 @@ test('smallest fix', async () => {
 
 test('graph impact ladder', async () => {
   assert.deepEqual(await call(client, 'rehearsal_measure_graph_impact', { policyId: 'goal-backed' }), {
+    status: 'COMPLETE', message: null, notUnderstood: [],
     dataSource: 'sample', pack: 'procurement', policyId: 'goal-backed', total: 48,
     steps: [
       { step: 'with_graph', undecided: 2, answersLost: 0 },

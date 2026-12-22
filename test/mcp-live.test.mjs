@@ -12,7 +12,7 @@ const MOCK = new URL('./mcp-live-mock.mjs', import.meta.url).href;
 const TOKEN = 'secret-token-value';
 const EMAIL = 'someone@example.test';
 const SECRETS = [TOKEN, Buffer.from(`${EMAIL}:${TOKEN}`).toString('base64')];
-const ENV = { JIRA_BASE_URL: 'https://demo.atlassian.net', FORGE_EMAIL: EMAIL, FORGE_API_TOKEN: TOKEN };
+const ENV = { JIRA_BASE_URL: 'https://example.atlassian.net', FORGE_EMAIL: EMAIL, FORGE_API_TOKEN: TOKEN };
 const POLICY = 'Software over $250 needs VP approval. Everything else goes to Finance.';
 
 /* One server process, one tools/call; returns the reply and every request the mock saw. */
@@ -33,7 +33,7 @@ async function run(args = { policyText: POLICY }, { env = ENV, mode = 'ok' } = {
   for (const secret of SECRETS) assert.ok(!(out + err).includes(secret), 'token leaked');
   for (const c of calls) {
     assert.ok(c.method === 'GET' || (c.method === 'POST' && c.pathname === '/rest/api/3/search/jql'), `${c.method} ${c.pathname}`);
-    assert.equal(c.host, 'demo.atlassian.net');
+    assert.equal(c.host, 'example.atlassian.net');
     assert.equal(c.redirect, 'manual');
   }
   const reply = JSON.parse(out);
@@ -54,7 +54,7 @@ test('replays live issues across pages', async () => {
   const out = result.structuredContent;
   assert.deepEqual(
     [out.dataSource, out.site, out.fetched, out.skipped, out.truncated, out.graph, out.total, out.changed, out.amountAffectedUSD, out.undecided],
-    ['jira_live', 'demo.atlassian.net', 5, 0, false, 'not_available_over_api_token', 5, 3, 1200, 0],
+    ['jira_live', 'example.atlassian.net', 5, 0, false, 'not_available_over_api_token', 5, 3, 1200, 0],
   );
   assert.deepEqual(out.requests.map((r) => [r.key, r.amount, r.before, r.after]).slice(1, 3), [
     ['PUR-2', 200, 'NEEDS_FINANCE', 'NEEDS_FINANCE'], ['PUR-3', 300, 'NEEDS_FINANCE', 'NEEDS_VP'],
@@ -79,9 +79,9 @@ test('unset variables name all three and send nothing', async () => {
 
 test('only a bare https atlassian.net address is used', async () => {
   for (const url of [
-    'http://demo.atlassian.net', 'https://demo.example.com', 'https://atlassian.net.example.com', 'https://demoatlassian.net',
-    'https://u:p@demo.atlassian.net', 'https://demo.atlassian.net:443', 'https://demo.atlassian.net/jira', 'https://demo.atlassian.net?x=1',
-    'https://example.com\\@demo.atlassian.net',
+    'http://example.atlassian.net', 'https://demo.example.com', 'https://atlassian.net.example.com', 'https://exampleatlassian.net',
+    'https://u:p@example.atlassian.net', 'https://example.atlassian.net:443', 'https://example.atlassian.net/jira', 'https://example.atlassian.net?x=1',
+    'https://example.com\\@example.atlassian.net',
   ]) {
     assert.equal((await failsWith(/JIRA_BASE_URL must look like/, { env: { ...ENV, JIRA_BASE_URL: url } })).length, 0, url);
   }
@@ -108,7 +108,7 @@ test('the client cannot send a write', async () => {
   let sent = 0;
   globalThis.fetch = async () => { sent += 1; throw new Error('sent'); };
   try {
-    const { requestJira } = createClient({ origin: 'https://demo.atlassian.net', authorization: 'x' });
+    const { requestJira } = createClient({ origin: 'https://example.atlassian.net', authorization: 'x' });
     for (const [path, method] of [
       ['/rest/api/3/issue/bulk', 'POST'], ['/rest/api/3/issue/A-1/assignee', 'PUT'], ['/rest/api/3/issue/A-1', 'DELETE'],
       ['/rest/api/3/issue/A-1', 'patch'], ['/rest/api/3/search/jql/../../issue', 'POST'], ['https://example.com/rest/api/3/field', 'GET'],

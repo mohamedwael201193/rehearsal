@@ -14,7 +14,8 @@ import { needsConsent, RESERVED_KEYS } from './http.js';
 import { readableIssueKeys, purchaseRequestKeys } from './drift.js';
 import { visibleDigest } from './digest.js';
 import { findUnlinkedGoals } from './unlinked.js';
-import { attachGoalStates, DISPLAY_GOAL_LIMIT, POLICY_GOAL_LIMIT } from './goal-health.js';
+import { attachGoalStates, goalFacts, DISPLAY_GOAL_LIMIT } from './goal-health.js';
+import { readStatus } from '../engine/policy-status.js';
 
 const OWNER_VERDICTS = new Set(['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED']);
 const SAFE_CODES = new Set([
@@ -126,7 +127,8 @@ export function createHandlers(deps) {
       discoveredTeamAris = resolved.teamAris || [];
       graph = { status: resolved.status, errors: resolved.errors };
 
-      // Edge 2: atlassianTeamMembers — settle undecided requesters by checking discovered team rosters.
+      // Edge 2: atlassianTeamMembers. Reported only: which rosters can be found depends on who else is in
+      // this run, so a roster never decides anyone's teams.
       const unresolvedIds = ids.filter((id) => !byAccount[id]?.teams);
       if (!simulateEmpty && unresolvedIds.length && discoveredTeamAris.length && typeof twg.teamRoster === 'function') {
         const roster = await twg.teamRoster(discoveredTeamAris, { viewerId, timeLimitMs: Math.min(4000, remaining()) });
@@ -134,15 +136,6 @@ export function createHandlers(deps) {
           status: roster.status, complete: roster.complete, count: Object.keys(roster.rows || {}).length,
           teamsTotal: roster.teamsTotal ?? discoveredTeamAris.length, teamsRead: roster.teamsRead ?? null
         };
-        for (const entry of Object.values(roster.rows || {})) {
-          for (const memberId of entry.members || []) {
-            if (!byAccount[memberId]?.teams) {
-              byAccount[memberId] = { teams: [entry.displayName], provenance: 'TEAMWORK_GRAPH_ROSTER' };
-            } else if (!byAccount[memberId].teams.includes(entry.displayName)) {
-              byAccount[memberId] = { ...byAccount[memberId], teams: [...byAccount[memberId].teams, entry.displayName] };
-            }
-          }
-        }
       }
 
       // Edge 3: jiraWorkItemGoals — check which issues are linked to company goals.
@@ -152,7 +145,10 @@ export function createHandlers(deps) {
         });
         goalsEdge = { ...goalRes, sample: false };
       }
+    }
 
+    if (!ledger) {
+      const remaining = () => Math.max(0, LOOKUP_DEADLINE_MS - (now() - started));
       // Edge 4: atlassianTeamsBySpace — check which teams are linked to the Confluence announcement space.
       if (!disableSpace && spaceId) {
         spaceEdge = { status: 'unavailable', complete: false, teams: [], sample: false };
@@ -170,30 +166,20 @@ export function createHandlers(deps) {
 
     let requests = fetched.requests.map((r) => {
       const found = byAccount[r.requester?.accountId];
-      let goalLinked = null;
-      let goals = [];
-      let goalProvenance = 'UNKNOWN';
-      if (!ledger && !disableGoals && goalsEdge.rows && Object.hasOwn(goalsEdge.rows, r.id)) {
-        const linkedGoals = goalsEdge.rows[r.id] || [];
-        if (linkedGoals.length > 0) {
-          goalLinked = true;
-          goals = linkedGoals;
-          goalProvenance = 'TEAMWORK_GRAPH_LIVE';
-        } else if (goalsEdge.anyGoalFound) {
-          // Safety rule: treat "no goal" as false ONLY when the edge returned at least one goal elsewhere in this run.
-          goalLinked = false;
-          goalProvenance = 'TEAMWORK_GRAPH_LIVE';
-        }
-      }
       return {
         ...r,
         teams: found?.teams ?? null,
         teamProvenance: found?.teams ? found.provenance : 'UNKNOWN',
-        goalLinked,
-        goals,
-        goalProvenance,
+        ...goalFacts(!ledger && !disableGoals ? goalsEdge : null, r.id),
       };
     });
+    const unlinkedRead = requests.filter((r) => r.goalLinked === false).length;
+    if (!ledger && unlinkedRead && !goalsEdge.anyGoalFound) {
+      warnings.push({
+        code: 'NO_GOAL_LINKS_FOUND', count: unlinkedRead,
+        message: `No goal link was found on ${unlinkedRead === 1 ? 'the 1 request' : `any of the ${unlinkedRead} requests`} whose links were read. If you expected links, check that you can see the goals.`
+      });
+    }
 
     let sampleOverlay = null;
     if (ledger) {
@@ -203,7 +189,8 @@ export function createHandlers(deps) {
       sampleOverlay = { label: SAMPLE_OVERLAY_LABEL, warning: SAMPLE_OVERLAY_WARNING };
       requests = applySampleGoalLinks(requests, { enabled: true });
       goalsEdge = { status: 'sample', complete: true, anyGoalFound: true, rows: {}, sample: true };
-      if (!disableSpace && !spaceEdge.teams.length) {
+      // A chosen space that really has no teams stays 'empty'.
+      if (!disableSpace && !spaceEdge.teams.length && spaceEdge.status !== 'empty') {
         spaceEdge = { status: 'sample', complete: true, teams: SAMPLE_SPACE_TEAMS.teams, sample: true };
       }
     }
@@ -226,18 +213,28 @@ export function createHandlers(deps) {
       ...Object.values(byAccount).flatMap((v) => v.teams || []),
       ...Object.values(overrides).flatMap((o) => o.teams || [])
     ].filter(Boolean))].sort() : null;
-    let ast = compilePolicy(policyText, { knownTeams, ...(siteTeams ? { siteTeams } : {}) });
+    // The published wording is read with the published team names, as the single issue check reads it.
+    let published = null;
+    if (!ledger) {
+      try {
+        const rule = await storage.getActiveRule();
+        if (rule?.policyText === policyText) published = rule.knownTeams ?? [];
+      } catch { /* storage is optional for a rehearsal */ }
+    }
+    let ast = compilePolicy(policyText, { knownTeams: published ?? knownTeams, ...(siteTeams ? { siteTeams } : {}) });
     for (const id of strings(payload.disabledClauseIds)) {
       if (ast.clauses.some((c) => c.id === id)) ast = toggleClause(ast, id, false);
     }
     // Curated query 5: atlassianGoalUpdates, the latest health of each linked goal. A sentence about goal
     // health is decided by it, so it is read before the replay; otherwise it is only shown on screen.
-    const healthUsed = usesGoalHealth(ast);
+    const read = readStatus(ast);
+    const replayable = read.status !== 'NEEDS_WORDING';
+    const healthUsed = replayable && usesGoalHealth(ast);
     let goalUpdates = { status: ledger && !disableGoals ? 'sample' : 'empty', rows: {} };
     if (!ledger && !disableGoals) {
       const attached = await attachGoalStates(requests, {
         twg, needsConsent,
-        limit: healthUsed ? POLICY_GOAL_LIMIT : DISPLAY_GOAL_LIMIT,
+        limit: healthUsed ? Infinity : DISPLAY_GOAL_LIMIT,
         timeLimitMs: Math.min(healthUsed ? 5000 : 3000, Math.max(0, LOOKUP_DEADLINE_MS - (now() - started))),
       });
       requests = attached.requests;
@@ -245,8 +242,9 @@ export function createHandlers(deps) {
       else if (requests.some((r) => r.goalProvenance === 'DEMO_GRAPH' && r.goals.length)) goalUpdates = { status: 'sample', rows: {} };
     }
 
-    const result = replay({ draft: ast, requests, announcementTeam, peopleTeams, spaceTeams: activeSpaceTeams });
-    const graphImpact = computeGraphImpact({ draft: ast, requests, announcementTeam, peopleTeams, spaceTeams: activeSpaceTeams });
+    // With no understood approval rule there is nothing to replay, so no outcome is counted.
+    const result = replayable ? replay({ draft: ast, requests, announcementTeam, peopleTeams, spaceTeams: activeSpaceTeams }) : null;
+    const graphImpact = replayable ? computeGraphImpact({ draft: ast, requests, announcementTeam, peopleTeams, spaceTeams: activeSpaceTeams }) : null;
 
     if (ledger && simulateEmpty) graph = { status: 'empty', errors: [] };
     // CW-9 polish: never warn about unknown team membership when there are 0 requests loaded.
@@ -258,8 +256,12 @@ export function createHandlers(deps) {
       });
     }
     // With unknown teams no change can be seen for those requests, so an empty gap is not "nobody is missing".
-    const gap = result.audienceGap;
+    const gap = result?.audienceGap;
     if (gap?.status === 'COMPLETE' && result.traces.some((t) => t.missingFacts?.includes('team_membership'))) {
+      gap.status = gap.covered.length ? 'PARTIAL' : 'UNKNOWN';
+    }
+    // A chosen space with no linked teams cannot show that anyone has been told.
+    if (gap?.status === 'COMPLETE' && !ledger && spaceId && !disableSpace && spaceEdge.status === 'empty') {
       gap.status = gap.covered.length ? 'PARTIAL' : 'UNKNOWN';
     }
     // Who set each override that applies to the people in this view.
@@ -269,7 +271,7 @@ export function createHandlers(deps) {
     // Live Atlassian Teams from Teamwork Graph, shown with a "Live Teamwork Graph" badge in Teams & Graph.
     const liveTeamNames = new Set(discoveredTeamAris.map((t) => t.displayName).filter(Boolean));
     for (const v of Object.values(byAccount)) {
-      if (v?.teams && ['TEAMWORK_GRAPH_LIVE', 'TEAMWORK_GRAPH_ROSTER'].includes(v.provenance)) v.teams.forEach((n) => liveTeamNames.add(n));
+      if (v?.teams && v.provenance === 'TEAMWORK_GRAPH_LIVE') v.teams.forEach((n) => liveTeamNames.add(n));
     }
     const liveTeamsStatus = ledger ? 'not_used' : graph.status;
     if (!ledger && !fetched.requests.length && viewerId && !simulateEmpty && typeof twg.resolveTeams === 'function') {
@@ -286,31 +288,32 @@ export function createHandlers(deps) {
       goalUpdates: {
         status: goalUpdates.status,
         usedByPolicy: healthUsed,
-        answersDecided: graphImpact.health?.answersDecided ?? 0,
+        answersDecided: graphImpact ? graphImpact.health?.answersDecided ?? 0 : null,
       },
       teams: {
         status: ledger ? (simulateEmpty ? 'empty' : 'sample') : graph.status,
         rosterStatus: rosterEdge.status,
         ...(rosterEdge.teamsTotal ? { roster: { complete: rosterEdge.complete, teamsRead: rosterEdge.teamsRead, teamsTotal: rosterEdge.teamsTotal } } : {}),
         disabled: simulateEmpty,
-        answersDecided: graphImpact.teams.answersDecided,
+        answersDecided: graphImpact?.teams.answersDecided ?? null,
       },
       goals: {
         status: goalsEdge.status,
         sample: Boolean(goalsEdge.sample),
         disabled: disableGoals,
-        answersDecided: graphImpact.goals.answersDecided,
+        answersDecided: graphImpact?.goals.answersDecided ?? null,
       },
       space: {
         status: spaceEdge.status,
         sample: Boolean(spaceEdge.sample),
         disabled: disableSpace,
         linkedTeams: activeSpaceTeams,
-        missedTeams: graphImpact.space.missedTeams,
+        missedTeams: graphImpact?.space.missedTeams ?? [],
       },
     };
 
     return {
+      ...read,
       mode: ledger ? 'ledger' : 'jira', source: fetched.source,
       label: sampleOverlay ? `${fetched.label} (${SAMPLE_OVERLAY_LABEL})` : fetched.label,
       ...(sampleOverlay ? { sampleOverlay } : {}),
@@ -411,14 +414,18 @@ export function createHandlers(deps) {
           run.warnings.push({ code: 'NOT_SAVED', message: 'The rehearsal ran but could not be saved.' });
         }
       }
-      const { traces, summary, audienceGap } = run.result;
+      const { traces = null, summary = null, audienceGap = null } = run.result ?? {};
       return { ...run, traces, summary, audienceGap, teamLookup: run.graph.status };
     }),
 
     suggestFixes: handle(async (payload, viewerId, context) => {
       const run = await rehearse(payload, viewerId, context);
       const goal = typeof payload.goal === 'string' ? payload.goal : 'fewer_finance';
-      return suggestFixes({
+      const { status, message, notUnderstood } = run;
+      if (status === 'NEEDS_WORDING') {
+        return { status, message, notUnderstood, goal, suggestions: [], testedCount: 0, baseMetric: null, honestNote: message };
+      }
+      const found = suggestFixes({
         ast: run.ast,
         requests: run.requests,
         goal,
@@ -426,6 +433,7 @@ export function createHandlers(deps) {
         knownTeams: run.knownTeams,
         limit: Math.min(Math.max(1, Number(payload.limit) || 3), 5),
       });
+      return { status, notUnderstood, ...found, message: [message, found.message].filter(Boolean).join(' ') || null };
     }),
 
     getIssueCheck: handle(async (payload, viewerId, context) => {
@@ -507,6 +515,7 @@ export function createHandlers(deps) {
       if (ast.clauses.some((c) => c.enabled !== false && c.kind === 'unparsed')) {
         throw fail('PUBLISH_REFUSED', 'A sentence in the policy was not understood. Reword or disable it first.');
       }
+      if (run.status === 'NEEDS_WORDING') throw fail('PUBLISH_REFUSED', run.message);
       const badRate = ast.diagnostics.find((d) => ['INVALID_RATE', 'DUPLICATE_RATE'].includes(d.code));
       if (badRate) throw fail('PUBLISH_REFUSED', badRate.message);
       if (ast.diagnostics.some((d) => d.code === 'INVALID_RANGE')) {

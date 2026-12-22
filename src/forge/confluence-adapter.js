@@ -70,6 +70,11 @@ export function renderReceiptStorage({ wording = '', result, requests = [], deci
     '<h2>Rehearsal receipt</h2>',
     '<h3>Wording tested</h3>',
     ...String(wording).split('\n').filter((l) => l.trim()).map((l) => `<p>${escapeXml(l)}</p>`),
+    ...(summary.openScope?.length ? [
+      '<h3>Assumptions</h3>',
+      '<p>A request that does not mention these words was treated as outside the sentence.</p>',
+      table(['Words', 'Mentioned, so undecided', 'Not mentioned, so not applied'], summary.openScope.map((o) => [o.text, o.mentioned, o.notMentioned])),
+    ] : []),
     '<h3>Outcomes</h3>',
     table(['Outcome', 'Requests'], Object.entries(summary.byOutcome || {}).map(([k, v]) => [k, typeof v === 'object' ? v.count : v])),
     '<h3>Changes by direction</h3>',

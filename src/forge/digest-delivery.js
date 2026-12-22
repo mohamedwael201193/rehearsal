@@ -7,7 +7,7 @@ export const PAGE_TITLE = 'Rehearsal weekly spending digest';
 const VERSION_MESSAGE = 'Rehearsal weekly digest';
 const MARKERS = ['[Rehearsal digest: start]', '[Rehearsal digest: end]'];
 const ROWS = 50;
-const FACTS = { team_membership: 'team', goal_link: 'goal link', goal_health: 'goal health', amount: 'amount', vendor: 'vendor', vendor_status: 'vendor status', category: 'category', history: 'earlier spending' };
+const FACTS = { team_membership: 'team', goal_link: 'goal link', goal_health: 'goal health', amount: 'amount', vendor: 'vendor', vendor_status: 'vendor status', category: 'category', history: 'earlier spending', scope: 'what the purchase is for' };
 const MESSAGES = {
   403: 'The app cannot write in this space.',
   404: 'The page or space was not found. A deleted page is not created again. Turn delivery off and on to make a new one.',

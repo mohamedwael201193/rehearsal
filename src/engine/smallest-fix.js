@@ -4,6 +4,7 @@
 import { patchClauseThreshold, patchClauseTeam, toggleClause } from './policy-compiler.js';
 import { replay } from './replay-engine.js';
 import { buildPeriodSpend } from './period-spend.js';
+import { hasDecisionRule, readStatus } from './policy-status.js';
 import { THRESHOLD_UNITS, formatThreshold } from './units.js';
 
 export const FIX_GOALS = {
@@ -71,6 +72,11 @@ export function suggestFixes({
   if (!Array.isArray(requests)) throw new TypeError('requests must be an array');
   if (!Object.hasOwn(FIX_GOALS, goal)) throw new TypeError(`Unsupported goal: ${goal}`);
 
+  const read = readStatus(ast);
+  if (read.status === 'NEEDS_WORDING') {
+    return { goal, testedCount: 0, baseMetric: null, suggestions: [], honestNote: read.message, message: read.message };
+  }
+
   const teamsPool = [...new Set([
     ...(knownTeams ?? []),
     ...requests.flatMap((r) => r.teams ?? []),
@@ -86,7 +92,9 @@ export function suggestFixes({
       baseMetric: 0,
       suggestions: [],
       honestNote: 'Already at 0 for this goal.',
-      message: 'This draft already meets that goal.',
+      message: read.status === 'PARTIAL'
+        ? `The sentences that were understood already meet that goal. ${read.message}`
+        : 'This draft already meets that goal.',
     };
   }
 
@@ -219,10 +227,15 @@ export function suggestFixes({
 
   const scored = [];
   for (const cand of candidates) {
+    // Switching off the last approval rule is not a fix.
+    if (!hasDecisionRule(cand.nextAst)) continue;
     const nextResult = replay({ draft: cand.nextAst, requests, announcementTeam, peopleTeams, spaceTeams });
     const nextMetric = metricFor(nextResult, goal);
     const goalDelta = baseMetric - nextMetric;
     if (goalDelta <= 0) continue;
+    // Narrowing a sentence until a request is no longer covered settles nothing about it.
+    if (goal === 'fewer_undecided' && nextResult.traces.some((t, i) => t.notCovered && t.rehearsedOutcome !== 'UNDECIDED'
+      && base.traces[i].rehearsedOutcome === 'UNDECIDED')) continue;
     const otherAnswersMoved = countOtherMoved(base.traces, nextResult.traces, goal);
     scored.push({
       id: cand.id,

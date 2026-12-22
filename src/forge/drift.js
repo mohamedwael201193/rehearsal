@@ -3,11 +3,13 @@
 // Graph-dependent verdicts are resolved asUser() when a person opens the issue, using only their access.
 import { compilePolicy } from '../engine/policy-compiler.js';
 import { evaluateRequest, usesGoalHealth } from '../engine/replay-engine.js';
-import { attachGoalStates, POLICY_GOAL_LIMIT } from './goal-health.js';
+import { openScopeRows } from '../engine/open-scope.js';
+import { attachGoalStates, goalFacts } from './goal-health.js';
 import { needsConsent } from './http.js';
 import { historyFor, capNeeds } from './history.js';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_RECORDS = 1000;
 const GRAPH_FACTS = new Set(['team_membership', 'goal_link', 'goal_health']);
 
 export function compareOutcome(verdict, humanOutcome) {
@@ -43,7 +45,8 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
       return { skipped: 'other_project', issueKey, projectKey };
     }
 
-    const request = await appJira.fetchSingleRequest(issueKey);
+    // Only what the preview would read is recorded, so both count the same requests.
+    const request = await appJira.fetchSingleRequest(issueKey, { purchaseOnly: true });
     if (!request) return { skipped: 'unmapped_issue', issueKey };
 
     const ast = compilePolicy(activeRule.policyText, { knownTeams: activeRule.knownTeams ?? [] });
@@ -97,22 +100,18 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
     const foundTeam = teamRes.byAccount[baseRequest.requester?.accountId];
 
     const goalRes = await twg.requestGoals([baseRequest.id], { cloudId, timeLimitMs: 5000 });
-    const issueGoals = goalRes.rows?.[baseRequest.id] ?? [];
-    const goalLinked = issueGoals.length > 0 ? true : (goalRes.anyGoalFound ? false : null);
 
     let request = {
       ...baseRequest,
       teams: foundTeam?.teams ?? null,
       teamProvenance: foundTeam?.teams ? foundTeam.provenance : 'UNKNOWN',
-      goalLinked,
-      goals: issueGoals,
-      goalProvenance: goalLinked === null ? 'UNKNOWN' : 'TEAMWORK_GRAPH_LIVE',
+      ...goalFacts(goalRes, baseRequest.id),
     };
 
-    const knownTeams = [...new Set([...(activeRule.knownTeams ?? []), ...(request.teams ?? [])])].sort();
-    const ast = compilePolicy(activeRule.policyText, { knownTeams });
+    // The published team names only, so the wording reads the same for every request.
+    const ast = compilePolicy(activeRule.policyText, { knownTeams: activeRule.knownTeams ?? [] });
     if (usesGoalHealth(ast)) {
-      [request] = (await attachGoalStates([request], { twg, needsConsent, limit: POLICY_GOAL_LIMIT, timeLimitMs: 4000 })).requests;
+      [request] = (await attachGoalStates([request], { twg, needsConsent, limit: Infinity, timeLimitMs: 4000 })).requests;
     }
     const options = await historyFor(ast, request, { jira: userJira, projectKey: activeRule.projectKey });
     if (options.history) options.history = await withGraphFacts(ast, options.history, { viewerId, cloudId });
@@ -124,9 +123,12 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
     }
     const matched = ast.clauses.find((c) => c.id === outcome.matchedClauseId) ?? null;
 
+    // Limiting words the issue does not mention: the sentence was not applied, and that is said.
+    const assumed = openScopeRows(ast, [request]).filter((r) => r.notMentioned).map((r) => r.text);
     return {
       hasActiveRule: true,
       issueKey,
+      ...(assumed.length ? { notMentioned: assumed } : {}),
       summary: request.summary,
       amount: request.amount,
       currency: request.currency ?? 'USD',
@@ -136,6 +138,8 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
       verdict: outcome.verdict,
       approver: outcome.approver ?? null,
       ...(outcome.approvers ? { approvers: outcome.approvers } : {}),
+      ...(outcome.approversMode ? { approversMode: outcome.approversMode } : {}),
+      ...(outcome.notCovered ? { notCovered: true, message: 'No sentence in the published rule covers this request.' } : {}),
       ...(outcome.periodSpend ? { periodSpend: outcome.periodSpend } : {}),
       ...(outcome.fx ? { fx: outcome.fx } : {}),
       notUnderstood,
@@ -161,27 +165,23 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
     }
     if (needs.goals) {
       const res = await twg.requestGoals(out.map((r) => r.id), { cloudId, timeLimitMs: 3000 });
-      out = out.map((r) => {
-        const goals = res.rows?.[r.id];
-        const goalLinked = goals?.length ? true : (goals && res.anyGoalFound ? false : null);
-        return { ...r, goals: goals ?? [], goalLinked };
-      });
+      out = out.map((r) => ({ ...r, ...goalFacts(res, r.id) }));
       if (usesGoalHealth(ast)) {
-        out = (await attachGoalStates(out, { twg, needsConsent, limit: POLICY_GOAL_LIMIT, timeLimitMs: 2000 })).requests;
+        out = (await attachGoalStates(out, { twg, needsConsent, limit: Infinity, timeLimitMs: 2000 })).requests;
       }
     }
     return out;
   }
 
-  // `selected` returns the keys the rehearsal's own purchase request search finds, to explain count differences.
-  // `readable` narrows the stored records to issues the person asking can open.
+  // `selected` returns the keys the preview's purchase request search finds; records outside it count nowhere.
+  // `readable` says which of the other stored records the person asking could open, to report them as hidden.
   async function getWeeklyDrift({ projectKey = null, readable = null, selected = null } = {}) {
     const activeRule = await storage.getActiveRule();
     if (!activeRule?.policyText) {
       return { hasActiveRule: false, activeRule: null, windowDays: 7, total: 0, differs: 0, matches: 0, dollarsAtRisk: 0, waitingForGraph: 0, issueKeys: [], records: [] };
     }
     const cutoff = now() - WEEK_MS;
-    const all = await storage.listDriftRecords(50);
+    const all = await storage.listDriftRecords(MAX_RECORDS);
     let records = all.filter((r) => {
       if (!r?.issueKey) return false;
       const t = Date.parse(r.recordedAt || '');
@@ -190,25 +190,16 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
       return true;
     });
 
+    // What the viewer's own search finds is readable by them; only the rest needs checking.
+    const keys = selected && records.length ? await selected(projectKey) : null;
+    const others = records.filter((r) => !keys?.has(r.issueKey));
     let hidden = 0;
-    if (readable && records.length) {
-      const allowed = await readable(records.map((r) => r.issueKey));
-      hidden = records.length;
-      records = records.filter((r) => allowed.has(r.issueKey));
-      hidden -= records.length;
+    if (readable && others.length) {
+      const allowed = await readable(others.map((r) => r.issueKey));
+      hidden = others.filter((r) => !allowed.has(r.issueKey)).length;
+      if (!keys) records = records.filter((r) => allowed.has(r.issueKey));
     }
-
-    // Events record every issue in scope; the rehearsal reads only issues marked as purchase requests.
-    let counted = null;
-    if (selected) {
-      try {
-        const keys = await selected(projectKey);
-        const inSearch = records.filter((r) => keys.has(r.issueKey)).length;
-        counted = { purchaseRequests: inSearch, otherIssues: records.length - inSearch };
-      } catch (err) {
-        if (needsConsent(err)) throw err;
-      }
-    }
+    if (keys) records = records.filter((r) => keys.has(r.issueKey));
 
     const differs = records.filter((r) => r.comparison === 'DIFFERS').length;
     const dollarsAtRisk = Math.round(records.filter((r) => r.comparison === 'DIFFERS' && (r.currency ?? 'USD') === 'USD').reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
@@ -224,7 +215,6 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
       },
       windowDays: 7,
       total: records.length,
-      ...(counted ? { counted } : {}),
       differs,
       matches,
       dollarsAtRisk,

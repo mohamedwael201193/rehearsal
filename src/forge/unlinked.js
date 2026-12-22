@@ -2,6 +2,7 @@
 // access and compared only with their own snapshot. A failed or incomplete goal read reports nothing
 // and leaves the snapshot as it was.
 import { needsConsent } from './http.js';
+import { goalFacts } from './goal-health.js';
 
 export const SNAPSHOT_ISSUES = 200;
 const SNAPSHOT_GOALS = 10;
@@ -18,12 +19,12 @@ export async function findUnlinkedGoals({ jira, twg, storage, viewerId, projectK
     if (needsConsent(err)) throw err;
     return skipped('READ_FAILED');
   }
-  if (goals.status !== 'live' || !goals.complete) return skipped('GOALS_INCOMPLETE');
+  // No goal anywhere can also mean goals cannot be seen at all, so it never reports every link as lost.
+  if (goals.status === 'empty') return skipped('GOALS_INCOMPLETE');
+  const read = requests.map((r) => ({ key: r.key, ...goalFacts(goals, r.id) }));
+  if (read.some((r) => r.goalLinked === null)) return skipped('GOALS_INCOMPLETE');
 
-  const current = {};
-  for (const r of requests) {
-    if (Object.hasOwn(goals.rows, r.id)) current[r.key] = goals.rows[r.id].map((g) => g.key || g.id);
-  }
+  const current = Object.fromEntries(read.map((r) => [r.key, r.goals.map((g) => g.key || g.id)]));
   const previous = (await storage.getGoalSnapshot(viewerId))?.links ?? null;
   const unlinked = [];
   for (const [issueKey, now] of Object.entries(current)) {

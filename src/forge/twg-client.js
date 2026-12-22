@@ -208,8 +208,8 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
   }
 
   /* Curated query: jiraWorkItemGoals.
-     Safety rule: a missing scope returns empty silently, so "no goal" is treated as false ONLY
-     when the edge returned at least one goal elsewhere in the same run; otherwise it stays unknown (null). */
+     Safety rule: an issue gets a row only when its read finished: no error, every page read and no goal
+     hidden from the viewer. Without a row its goal link is unknown (see goalFacts in goal-health.js). */
   async function requestGoals(issueIds, { cloudId, simulateEmpty = false, timeLimitMs = budgetMs } = {}) {
     const ids = [...new Set((issueIds || []).map((id) => String(id)).filter(Boolean))];
     if (simulateEmpty || !ids.length) {
@@ -234,6 +234,7 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
           const goals = [];
           let after = null;
           let pagedComplete = false;
+          let hidden = false;
           for (let page = 0; page < MAX_PAGES; page++) {
             const variables = { id: ari, first: 10 };
             if (after) variables.after = after;
@@ -243,7 +244,8 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
             );
             for (const edge of conn.edges) {
               const node = edge?.node;
-              if (node?.id && !node.archived) {
+              if (!node?.id) hidden = true;
+              else if (!node.archived) {
                 goals.push({ id: node.id, key: node.key || null, name: node.name || node.key || node.id, url: node.url || null });
               }
             }
@@ -251,9 +253,9 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
             after = conn.pageInfo.endCursor;
             if (!after) break;
           }
-          if (!pagedComplete) allComplete = false;
           if (goals.length) anyGoalFound = true;
-          rows[id] = goals;
+          if (pagedComplete && !hidden) rows[id] = goals;
+          else allComplete = false;
           return;
         } catch (err) {
           if (needsConsent(err)) throw err;
@@ -271,6 +273,7 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
     let status = 'empty';
     if (errors.length) status = anyGoalFound ? 'partial' : 'unavailable';
     else if (anyGoalFound) status = allComplete ? 'live' : 'partial';
+    else if (!allComplete) status = Object.keys(rows).length ? 'partial' : 'unavailable';
     return { status, rows, complete: allComplete && !errors.length && anyGoalFound, errors, anyGoalFound };
   }
 
@@ -370,6 +373,7 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
           const found = [];
           let after = null;
           let complete = false;
+          let hidden = false;
           for (let page = 0; page < MAX_PAGES; page++) {
             const variables = { spaceAri: ari, first: 25 };
             if (after) variables.after = after;
@@ -378,7 +382,8 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
               deadline
             );
             for (const edge of conn.edges) {
-              if (edge?.node?.displayName) {
+              if (!edge?.node?.displayName) hidden = true;
+              else {
                 found.push({ id: edge.node.id || null, displayName: edge.node.displayName });
                 allTeamNames.add(edge.node.displayName);
               }
@@ -387,7 +392,7 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
             after = conn.pageInfo.endCursor;
             if (!after) break;
           }
-          if (!complete) allComplete = false;
+          if (!complete || hidden) allComplete = false;
           rows[ari] = found;
           failure = null;
           break;
@@ -407,6 +412,7 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
     let status = 'empty';
     if (errors.length) status = teams.length ? 'partial' : 'unavailable';
     else if (teams.length) status = allComplete ? 'live' : 'partial';
+    else if (!allComplete) status = 'unavailable';
     return { status, rows, teams, complete: allComplete && !errors.length && teams.length > 0, errors };
   }
 

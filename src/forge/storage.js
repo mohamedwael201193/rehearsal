@@ -40,12 +40,12 @@ export function createStorage({ kvs, now = Date.now, beginsWith = (value) => ({ 
     return value;
   }
 
-  async function list(prefix, limit) {
-    const max = Math.min(Math.max(1, Math.trunc(limit) || 20), 50);
+  async function list(prefix, limit, cap = 50) {
+    const max = Math.min(Math.max(1, Math.trunc(limit) || 20), cap);
     const out = [];
     let cursor;
     do {
-      let q = need().query().where('key', beginsWith(prefix)).limit(max - out.length);
+      let q = need().query().where('key', beginsWith(prefix)).limit(Math.min(100, max - out.length));
       if (cursor) q = q.cursor(cursor);
       const page = await q.getMany();
       out.push(...page.results);
@@ -161,6 +161,6 @@ export function createStorage({ kvs, now = Date.now, beginsWith = (value) => ({ 
       const key = text(issueKey, 'issueKey', 60);
       return (await need().get(`drift:${safe(key)}`)) ?? null;
     },
-    listDriftRecords: (limit = 50) => list('drift:', limit)
+    listDriftRecords: (limit = 50) => list('drift:', limit, 1000)
   };
 }

@@ -1,16 +1,17 @@
 import { clausePriority } from './policy-compiler.js';
 import { buildPeriodSpend } from './period-spend.js';
 import { fxPair, fxScale, fxUsed } from './fx.js';
+import { testOpenScope, openScopeRows } from './open-scope.js';
 
 const SEVERITY = { AUTO_APPROVED: 0, NEEDS_FINANCE: 1, NEEDS_VP: 2, REFUSED: 3 };
 const OUTCOMES = [...Object.keys(SEVERITY), 'UNDECIDED'];
 const DIRECTIONS = ['TIGHTENED', 'NEWLY_BLOCKED', 'LOOSENED', 'UNCHANGED', 'UNRESOLVED'];
 const FLIPS = new Set(['TIGHTENED', 'NEWLY_BLOCKED', 'LOOSENED']);
-const FACT_ORDER = ['amount', 'currency', 'cadence', 'percent', 'days', 'hours', 'attendees', 'team_membership', 'goal_link', 'goal_health', 'vendor_status', 'category', 'vendor', 'requester', 'created_at', 'period_spend', 'policy_coverage'];
+const FACT_ORDER = ['amount', 'currency', 'cadence', 'percent', 'days', 'hours', 'attendees', 'team_membership', 'goal_link', 'goal_health', 'vendor_status', 'category', 'scope', 'vendor', 'requester', 'created_at', 'period_spend', 'policy_coverage'];
 const FACT_WORDS = {
   amount: 'the amount', currency: 'a US dollar amount', team_membership: "the requester's team",
   percent: 'the discount percentage', days: 'the number of days', hours: 'the number of hours', cadence: 'whether it is billed monthly, yearly or once', attendees: 'the number of attendees',
-  goal_link: 'whether it is linked to a goal', goal_health: "the linked goal's health", vendor_status: 'the vendor status', category: 'the category', vendor: 'the vendor name', requester: 'who asked', created_at: 'when it was requested', period_spend: 'the total spent in the period', policy_coverage: 'a clause that covers it',
+  goal_link: 'whether it is linked to a goal', goal_health: "the linked goal's health", vendor_status: 'the vendor status', category: 'the category', scope: 'what the purchase is for', vendor: 'the vendor name', requester: 'who asked', created_at: 'when it was requested', period_spend: 'the total spent in the period', policy_coverage: 'a clause that covers it',
 };
 
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -50,7 +51,7 @@ function testConditions(conditions = {}, request, rates = null) {
   const facts = [];
   let failed = false;
   let fx = null;
-  const { amount, percent, days, hours, teams, vendorStatus, categories, recurring, emergency, goalLinked, goalHealth } = conditions;
+  const { amount, percent, days, hours, teams, vendorStatus, categories, scopeText, recurring, emergency, goalLinked, goalHealth } = conditions;
   const periodic = bounded(amount) && (amount.per === 'month' || amount.per === 'year');
   // A one-time purchase is never measured against a monthly or yearly limit.
   if (periodic && request.cadence === 'one-time') failed = true;
@@ -87,6 +88,13 @@ function testConditions(conditions = {}, request, rates = null) {
   oneOf(teams, knownTeams(request.teams), 'team_membership');
   oneOf(vendorStatus, request.vendorStatus == null ? null : [request.vendorStatus], 'vendor_status');
   oneOf(categories, request.category == null ? null : [request.category], 'category');
+  // Every limiting entry must hold.
+  const hasAmount = bounded(amount) || Boolean(conditions.cap);
+  for (const entry of scopeText ?? []) {
+    const { state } = testOpenScope(request, entry, { hasAmount });
+    if (state === false) failed = true;
+    else if (state === 'unknown' && !facts.includes('scope')) facts.push('scope');
+  }
   if (goalLinked !== null && goalLinked !== undefined) {
     if (request.goalLinked === null || request.goalLinked === undefined) facts.push('goal_link');
     else if (Boolean(request.goalLinked) !== goalLinked) failed = true;
@@ -141,15 +149,17 @@ export function testClause(clause, request, spend = null, rates = spend?.rates ?
 }
 
 function evaluationOrder(ast) {
-  return [...clausePriority(ast), ...ast.clauses.filter((c) => c.kind === 'fallback' && c.enabled !== false)];
+  // A requirement is a duty, not an approval decision, so it never decides.
+  return [...clausePriority(ast), ...ast.clauses.filter((c) => c.kind === 'fallback' && c.enabled !== false)]
+    .filter((c) => c.kind !== 'requirement');
 }
 
 /* Named approvers, only when nothing still open could send the request to someone else. */
-const whoOf = (clause) => JSON.stringify(clause.approvers ? [...clause.approvers].sort() : clause.approver ?? null);
+const whoOf = (clause) => JSON.stringify(clause.approvers ? [clause.approversMode ?? 'all', ...[...clause.approvers].sort()] : clause.approver ?? null);
 const approverOf = (hit, unknown) => {
   const agreed = unknown.filter((clause) => clause.verdict === hit.verdict).every((clause) => whoOf(clause) === whoOf(hit));
   if (!agreed) return {};
-  if (hit.approvers) return { approvers: [...hit.approvers] };
+  if (hit.approvers) return { approvers: [...hit.approvers], ...(hit.approversMode === 'any' && { approversMode: 'any' }) };
   return hit.approver ? { approver: hit.approver } : {};
 };
 
@@ -191,13 +201,16 @@ function evaluateOrdered(order, request, spend, rates = null) {
       explanation: `Clause ${hit.id} gives ${hit.verdict}: "${hit.rawText}"${decided.sentence ? ` ${decided.sentence()}` : ''}`,
     };
   }
-  if (!hit) facts.add('policy_coverage');
+  // Not covered: no sentence applies and nothing is unknown. Otherwise the unknown facts are what is missing.
+  const notCovered = !hit && !unknown.length;
+  if (notCovered) facts.add('policy_coverage');
   const missingFacts = FACT_ORDER.filter((fact) => facts.has(fact));
   const blocked = open.find((result) => result.periodSpend);
   return {
     verdict: 'UNDECIDED',
     matchedClauseId: unknown[0]?.id ?? null,
     missingFacts,
+    ...(notCovered && { notCovered }),
     ...extras(blocked),
     explanation: `Undecided. Missing: ${missingFacts.map((fact) => (fact === 'currency' ? currencyWords(unknown, request) : FACT_WORDS[fact])).join(', ')}.${blocked ? ` ${blocked.sentence()}` : ''}`,
   };
@@ -245,7 +258,8 @@ export function evaluateRequest(ast, request, { history = null } = {}) {
 
 const TIER_LANE = { NEEDS_FINANCE: 'Finance', NEEDS_VP: 'VP' };
 const lanesOf = (verdict, who = {}) => (!TIER_LANE[verdict] ? []
-  : who.approvers ?? [who.approver ?? TIER_LANE[verdict]]);
+  : who.approversMode === 'any' ? [who.approvers.join(' or ')]
+    : who.approvers ?? [who.approver ?? TIER_LANE[verdict]]);
 const laneRank = (lane) => (lane === 'Finance' ? 0 : lane === 'VP' ? 1 : 2);
 
 function direction(before, after) {
@@ -341,7 +355,7 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
   const baselineOrder = baseline ? evaluationOrder(baseline) : null;
   const clauseById = new Map(draft.clauses.map((clause) => [clause.id, clause]));
   const clauseRows = new Map(draft.clauses
-    .filter((clause) => clause.kind !== 'unparsed' && clause.kind !== 'setting')
+    .filter((clause) => !['unparsed', 'setting', 'requirement'].includes(clause.kind))
     .map((clause) => [clause.id, { clauseId: clause.id, decided: 0, flipped: 0, flippedCents: 0, undecided: 0 }]));
   const byOutcome = Object.fromEntries(OUTCOMES.map((outcome) => [outcome, 0]));
   const byDirection = Object.fromEntries(DIRECTIONS.map((name) => [name, { count: 0, cents: 0 }]));
@@ -361,13 +375,27 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
     return lanes.get(lane);
   };
   let rerouted = 0;
+  const notCovered = { count: 0, kept: 0 };
   // Dollar totals with listed currencies converted, kept in cents times the dollar's scale.
   const normal = { used: false, flipped: 0, undecided: 0 };
 
   const traces = sorted.map((request) => {
-    const outcome = evaluateOrdered(order, request, spend, rates);
+    let outcome = evaluateOrdered(order, request, spend, rates);
     const prior = baselineOrder ? evaluateOrdered(baselineOrder, request, baselineSpend, baseline.fxRates ?? null) : null;
-    const previous = prior ? prior.verdict : request.previousOutcome ?? null;
+    const previous = prior && !(prior.notCovered && request.previousOutcome) ? prior.verdict : request.previousOutcome ?? null;
+    // A request no sentence covers keeps today's answer. No approver is named for it.
+    const kept = Boolean(outcome.notCovered) && Object.hasOwn(SEVERITY, previous ?? '');
+    if (outcome.notCovered) {
+      notCovered.count += 1;
+      if (kept) {
+        notCovered.kept += 1;
+        outcome = {
+          verdict: previous, matchedClauseId: null, missingFacts: [], notCovered: true,
+          ...(outcome.fx && { fx: outcome.fx }),
+          explanation: "No sentence in the policy covers this request, so today's answer is kept.",
+        };
+      }
+    }
     const flipDirection = direction(previous, outcome.verdict);
     const flipped = FLIPS.has(flipDirection);
     const value = cents(request);
@@ -379,7 +407,7 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
     if (flipped) normal.flipped += units;
     if (undecided) normal.undecided += units;
     const beforeLanes = lanesOf(previous, prior ?? {});
-    const afterLanes = lanesOf(outcome.verdict, outcome);
+    const afterLanes = kept ? beforeLanes : lanesOf(outcome.verdict, outcome);
     // Counted like the Finance queue: only requests whose answer is known on both sides.
     if (flipDirection !== 'UNRESOLVED') {
       for (const lane of beforeLanes) laneRow(lane).before += 1;
@@ -439,16 +467,34 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
       flipped,
       flipDirection,
       missingFacts: outcome.missingFacts,
+      ...(outcome.notCovered && { notCovered: true }),
       resolutionProvenance: knownTeams(request.teams) ? request.teamProvenance ?? 'UNKNOWN' : 'UNKNOWN',
       explanation: outcome.explanation,
       amount: request.amount ?? null,
       ...(outcome.approver && { approver: outcome.approver }),
       ...(outcome.approvers && { approvers: outcome.approvers }),
+      ...(outcome.approversMode && { approversMode: outcome.approversMode }),
       ...(outcome.periodSpend && { periodSpend: outcome.periodSpend }),
       ...(outcome.fx && { fx: outcome.fx }),
     };
   });
 
+  // Duties beside the approval answer: how many requests each one applies to. They decide nothing.
+  const requirements = draft.clauses
+    .filter((c) => c.enabled !== false && (c.kind === 'requirement' || c.requires?.length))
+    .map((clause) => {
+      let applies = 0;
+      let unknown = 0;
+      let amount = 0;
+      for (const request of sorted) {
+        const { state } = testClause(clause, request, spend, rates);
+        if (state === true) { applies += 1; amount += cents(request); }
+        else if (state === 'unknown') unknown += 1;
+      }
+      return { clauseId: clause.id, applies, unknown, amount: amount / 100 };
+    });
+
+  const openScope = openScopeRows(draft, sorted);
   const hoursPerReview = median(reviewHours);
   const delta = finance.after - finance.before;
   const unresolved = byDirection.UNRESOLVED.count;
@@ -481,6 +527,9 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
           undecidedAmount: Math.round(normal.undecided / usd) / 100,
         },
       }),
+      ...(notCovered.count && { notCovered }),
+      ...(requirements.length && { requirements }),
+      ...(openScope.length && { openScope }),
     },
     teams: [...teams.values()]
       .sort((a, b) => (a.team === 'Unknown') - (b.team === 'Unknown') || compare(a.team, b.team))

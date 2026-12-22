@@ -40,7 +40,7 @@ const issue = (n, amount, status = 'Finance Approved') => ({
   id: String(n), key: `PUR-${n}`,
   fields: {
     summary: `Request ${n}`, reporter: { accountId: `rep${n}`, displayName: `Rep ${n}` },
-    created: '2026-10-01T00:00:00Z', status: { name: status },
+    created: '2026-10-01T00:00:00Z', status: { name: status }, labels: ['purchase-request'],
     description: { type: 'doc', content: amount ? [{ type: 'paragraph', content: [{ type: 'text', text: `Amount: ${amount}` }] }] : [] },
   },
   changelog: { histories: [] },

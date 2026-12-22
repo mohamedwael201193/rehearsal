@@ -7,7 +7,7 @@ import { SAMPLE_POLICIES } from '../data/q4-finance-ledger.js';
 import { ISSUE_KEY, PROJECT_KEY } from './jira-adapter.js';
 import { cloudIdFromContext } from './twg-client.js';
 import { needsConsent } from './http.js';
-import { readableIssueKeys } from './drift.js';
+import { readableIssueKeys, purchaseRequestKeys } from './drift.js';
 import { visibleDigest } from './digest.js';
 
 export const MAX_POLICY_CHARS = 10000;
@@ -104,7 +104,7 @@ export function createRovoActions(deps) {
   /* Live Jira first. The sample quarter is used only when Jira answered and held no purchase requests. */
   async function rehearse(payload, who) {
     const live = await run(payload, who);
-    if (live.requests.length) return { data: live, note: null };
+    if (live.requests.length || live.status === 'NEEDS_WORDING') return { data: live, note: null };
     const { scopeProjectKey, ...rest } = payload;
     return { data: await run({ ...rest, mode: 'ledger' }, who), note: SAMPLE_NOTE };
   }
@@ -113,6 +113,14 @@ export function createRovoActions(deps) {
     ...data.warnings.map((w) => clip(w.message, 300)),
     ...(data.truncated ? [`Only the first ${data.fetched} issues were read.`] : []),
   ];
+
+  // Said first whenever a sentence was not understood.
+  const wordingOf = (data) => ({
+    status: data.status,
+    ...(data.message ? { message: data.message } : {}),
+    notUnderstood: data.notUnderstood.slice(0, MAX_ROWS)
+      .map((n) => ({ id: n.id, sentence: clip(n.sentence), reason: clip(n.reason, 300), suggestion: n.suggestion })),
+  });
 
   const sentenceOf = (ast, id) => {
     const clause = ast.clauses.find((c) => c.id === id);
@@ -150,6 +158,9 @@ export function createRovoActions(deps) {
       ...(projectKey ? { scopeProjectKey: projectKey } : {}),
       ...(announcementTeam ? { announcementTeam } : {}),
     }, who);
+    if (data.status === 'NEEDS_WORDING') {
+      return { ...wordingOf(data), source: data.source, ...(note ? { note } : {}), teamLookup: data.graph.status, warnings: warningsOf(data) };
+    }
     const { ast, result, requests } = data;
     const { summary, traces, audienceGap } = result;
     const byId = new Map(requests.map((r) => [r.id, r]));
@@ -164,6 +175,7 @@ export function createRovoActions(deps) {
     const otherCurrency = requests.filter((r) => r.currency !== 'USD').length;
 
     return {
+      ...wordingOf(data),
       source: data.source,
       ...(note ? { note } : {}),
       ...(projectKey && !note ? { projectKey } : {}),
@@ -183,12 +195,14 @@ export function createRovoActions(deps) {
         ...row(t), before: t.previousOutcome, after: t.rehearsedOutcome,
         ...(t.approver ? { approver: t.approver } : {}),
         ...(t.approvers ? { approvers: t.approvers } : {}),
+        ...(t.approversMode ? { approversMode: t.approversMode } : {}),
         ...(t.periodSpend ? { periodSpend: t.periodSpend } : {}),
         ...(t.fx ? { fx: t.fx } : {}),
         decidingSentence: sentenceOf(ast, t.matchedClauseId),
       })),
-      notUnderstood: ast.clauses.filter((c) => c.enabled !== false && c.kind === 'unparsed')
-        .slice(0, MAX_ROWS).map((c) => clip(c.rawText)),
+      ...(summary.notCovered ? { notCovered: summary.notCovered } : {}),
+      ...(summary.openScope ? { openScope: summary.openScope.slice(0, MAX_ROWS) } : {}),
+      ...(summary.requirements ? { requirements: summary.requirements.slice(0, MAX_ROWS).map((r) => ({ ...r, sentence: sentenceOf(ast, r.clauseId) })) } : {}),
       suggestedSmallestFix: smallestFix(data, announcementTeam, started),
       ...(announcementTeam ? {
         announcement: { team: announcementTeam, status: audienceGap?.status ?? null, teamsMissed: (audienceGap?.missedTeams ?? []).slice(0, MAX_ROWS) },
@@ -224,6 +238,9 @@ export function createRovoActions(deps) {
       verdict: check.verdict,
       approver: check.approver,
       ...(check.approvers ? { approvers: check.approvers } : {}),
+      ...(check.approversMode ? { approversMode: check.approversMode } : {}),
+      ...(check.notCovered ? { notCovered: true, message: check.message } : {}),
+      ...(check.notMentioned ? { notMentioned: check.notMentioned } : {}),
       ...(check.periodSpend ? { periodSpend: check.periodSpend } : {}),
       ...(check.fx ? { fx: check.fx } : {}),
       decidingSentence: check.decidingSentence === null ? null : clip(check.decidingSentence),
@@ -251,13 +268,23 @@ export function createRovoActions(deps) {
       }
     }
     const { data, note } = await rehearse({ text: policyText, ...(knownTeams.length ? { knownTeams } : {}) }, who);
-    const impact = data.graphImpact.undecided;
-    const notUnderstood = data.ast.clauses.filter((c) => c.enabled !== false && c.kind === 'unparsed').length;
-    return {
+    const about = {
       source: data.source,
       ...(note ? { note } : {}),
       policy,
       ...(policy === 'SAMPLE_DRAFT' ? { policyNote: 'No rule is published, so the sample Goal-backed draft was used.' } : {}),
+    };
+    const lookups = {
+      teamLookup: data.graph.status,
+      goalLookup: data.graphEdges.goals.status,
+      goalHealthLookup: data.graphEdges.goalUpdates.status,
+      warnings: warningsOf(data),
+    };
+    if (data.status === 'NEEDS_WORDING') return { ...wordingOf(data), ...about, ...lookups };
+    const impact = data.graphImpact.undecided;
+    return {
+      ...wordingOf(data),
+      ...about,
       requests: data.result.summary.total,
       undecided: {
         fullGraph: impact.full,
@@ -266,18 +293,15 @@ export function createRovoActions(deps) {
         withoutGoalHealth: impact.withoutHealth ?? null,
         withoutGraph: impact.withoutGraph,
       },
-      ...(notUnderstood ? { sentencesNotUnderstood: notUnderstood } : {}),
-      teamLookup: data.graph.status,
-      goalLookup: data.graphEdges.goals.status,
-      goalHealthLookup: data.graphEdges.goalUpdates.status,
-      warnings: warningsOf(data),
+      ...(data.notUnderstood.length ? { sentencesNotUnderstood: data.notUnderstood.length } : {}),
+      ...lookups,
     };
   });
 
   const weeklyDriftCheck = action(async (payload) => {
     const projectKey = input(payload, 'projectKey', 50)?.toUpperCase() ?? null;
     if (projectKey && !PROJECT_KEY.test(projectKey)) throw bad('projectKey is not a project key. Give one such as ABC.');
-    const week = await drift.getWeeklyDrift({ projectKey, readable: readableIssueKeys(jira) });
+    const week = await drift.getWeeklyDrift({ projectKey, readable: readableIssueKeys(jira), selected: purchaseRequestKeys(jira) });
     if (!week.hasActiveRule) {
       return { source: 'JIRA_LIVE', published: false, message: 'No spending rule has been published yet, so there is nothing to compare this week with.' };
     }
