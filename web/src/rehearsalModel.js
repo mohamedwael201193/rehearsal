@@ -1,0 +1,57 @@
+// Pure part of useRehearsal: what is on screen, built the same way the server builds it.
+import { compilePolicy, toggleClause } from '../../src/engine/policy-compiler.js';
+import { replay } from '../../src/engine/replay-engine.js';
+
+export function teamNames(base, overrides = {}) {
+  return [...new Set([...base, ...Object.values(overrides).flat()])].sort();
+}
+
+// Disabled sentences go through toggleClause, as on the server, so diagnostics and digest agree.
+export function compileDraft(stored, knownTeams) {
+  return stored.clauses.reduce((ast, clause, i) => (clause.enabled || !ast.clauses[i]
+    ? ast : toggleClause(ast, ast.clauses[i].id, false)), compilePolicy(stored.source, { knownTeams }));
+}
+
+export function applyTeams(requests, overrides, simulateEmpty) {
+  return requests.map((request) => {
+    const manual = overrides[request.requester?.accountId];
+    if (manual?.length) return { ...request, teams: manual, teamProvenance: 'MANUAL_OVERRIDE' };
+    if (simulateEmpty && request.teamProvenance !== 'MANUAL_OVERRIDE') {
+      return { ...request, teams: null, teamProvenance: 'UNKNOWN' };
+    }
+    return request;
+  });
+}
+
+export function localReplay({ ast, requests, announcementTeam, overrides = {}, simulateEmpty = false, serverGap = null }) {
+  const peopleTeams = {};
+  // The server knows approver teams; keep what it said about the same announcement team.
+  if (!simulateEmpty && serverGap?.announcementTeam && serverGap.announcementTeam === announcementTeam) {
+    for (const person of serverGap.covered) peopleTeams[person.accountId] = [announcementTeam];
+    for (const person of serverGap.missing) peopleTeams[person.accountId] = ['Another team'];
+  }
+  Object.assign(peopleTeams, overrides);
+  const out = replay({ draft: ast, requests, announcementTeam, peopleTeams });
+  const audience = out.audienceGap;
+  if (audience.status === 'COMPLETE' && out.traces.some((t) => t.missingFacts.includes('team_membership'))) {
+    audience.status = audience.covered.length ? 'PARTIAL' : 'UNKNOWN';
+  }
+  return out;
+}
+
+export function publishInput({ ast, result, source, mode, announcementTeam, simulateEmpty, knownTeams, ownerDecisions, target = {} }) {
+  const open = new Set(result.traces.filter((t) => t.rehearsedOutcome === 'UNDECIDED').map((t) => t.requestId));
+  const { spaceId, pageId, parentId, title } = target;
+  return {
+    text: ast.source,
+    // A search that fell back to the sample ledger must not send its keys or filter with "ledger".
+    ...(mode === 'ledger' ? {} : source),
+    mode,
+    announcementTeam,
+    simulateEmptyGraph: simulateEmpty,
+    disabledClauseIds: ast.clauses.filter((c) => !c.enabled).map((c) => c.id),
+    knownTeams,
+    spaceId, pageId, parentId, title,
+    undecidedDecisions: Object.fromEntries(Object.entries(ownerDecisions).filter(([id]) => open.has(id))),
+  };
+}

@@ -1,0 +1,125 @@
+/*
+  First screen height budget, header to the lowest line of the score.
+  1280x800: header 64, top 32, headline 2 x 70, gap 20, sentence and actions 92, gap 40,
+            score with legend 284. Total 672.
+  390x844:  header 64, top 12, headline 3 x 42, gap 12, figure 56, gap 12, sentence 3 x 26,
+            gap 12, actions 44, gap 24, score with legend 249. Total 689.
+*/
+.hero { padding-top: 32px; padding-bottom: 32px; }
+.hero-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title result' 'intro intro'; column-gap: 32px; row-gap: 20px; align-items: last baseline; margin-bottom: 40px; }
+.hero-head > * { min-width: 0; }
+.hero-head h1 { grid-area: title; max-width: 840px; text-wrap: balance; }
+.hero-result { grid-area: result; display: flex; align-items: last baseline; gap: 16px; font-variant-numeric: tabular-nums; }
+.hero-figure { font-size: 140px; line-height: .8; font-weight: 700; letter-spacing: -0.06em; }
+.hero-caption { font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+.hero-caption > span { display: block; }
+.hero-intro { grid-area: intro; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; color: var(--slate); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero-actions .button { min-height: 48px; }
+
+@media (max-width: 1040px) {
+  .hero-head { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'result' 'intro'; }
+  .hero-figure { font-size: 112px; }
+}
+@media (max-width: 720px) {
+  .hero { padding-top: 12px; }
+  .hero-head { row-gap: 12px; margin-bottom: 24px; }
+  .hero-figure { font-size: 70px; }
+  .hero-result { gap: 12px; }
+  .hero-caption { font-size: 20px; line-height: 26px; white-space: normal; }
+  .hero-caption > span { display: inline; }
+  .hero-intro { gap: 12px; }
+  .hero-actions .button { min-height: 44px; }
+}
+
+/* The scroll rehearsal */
+.story { height: 340vh; border-top: 1px solid var(--line); }
+.story-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; align-items: center; background: var(--paper); }
+.story-layout { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.story-layout > *, .story-top > * { min-width: 0; }
+.story-score { min-width: 0; }
+.score-compact .score-scroll svg { cursor: default; }
+.story-amount { font-weight: 600; white-space: nowrap; }
+.story-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; align-items: end; }
+.story-policy { list-style: none; margin: 0; padding: 0; }
+.story-clause { padding: 2px 0; font-size: 18px; line-height: 26px; font-weight: 500; color: var(--slate); }
+.story-clause.is-deciding { color: var(--ink); text-decoration: underline; text-decoration-color: var(--cobalt); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.story-figures { display: flex; justify-content: flex-end; gap: 48px; margin: 0; font-variant-numeric: tabular-nums; }
+.story-figure { display: flex; flex-direction: column-reverse; }
+.story-figure dt { font-size: 14px; line-height: 20px; color: var(--slate); }
+.story-figure dd { margin: 0; font-size: 72px; line-height: 76px; font-weight: 700; letter-spacing: -0.04em; white-space: nowrap; }
+.story-count { min-width: 2ch; }
+.story-dollars { min-width: var(--story-dollars-ch, 7ch); }
+.story-current { display: flex; align-items: baseline; gap: 16px; min-height: 40px; padding-top: 12px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.story-key { font-family: var(--mono); font-size: 14px; }
+.story-summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.story-answer { min-width: 22ch; text-align: right; font-weight: 700; }
+
+@media (min-width: 721px) and (max-width: 1040px) {
+  .story-figures { gap: 24px; }
+  .story-figure dd { font-size: 52px; line-height: 56px; }
+}
+@media (min-width: 721px) and (max-height: 700px) {
+  .story-layout { gap: 12px; }
+  .story-clause { padding: 0; font-size: 15px; line-height: 22px; }
+}
+@media (max-width: 720px) {
+  .story { height: 300vh; }
+  .story-layout { gap: 16px; }
+  .story-top { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .story-policy { min-height: 112px; }
+  .story-clause { display: none; font-size: 19px; line-height: 28px; }
+  .story-clause.is-deciding { display: block; }
+  .story-figures { justify-content: flex-start; gap: 16px; }
+  .story-figure dd { font-size: 40px; line-height: 48px; }
+  .story-current { flex-wrap: wrap; gap: 0 12px; min-height: 91px; align-content: flex-start; }
+  .story-summary { flex-basis: calc(100% - 90px); }
+  .story-answer { flex: 1; min-width: 0; }
+}
+
+.story-still { height: auto; }
+.story-still .story-stage { position: static; height: auto; overflow: visible; padding-block: calc(var(--section) / 2); }
+@media (prefers-reduced-motion: reduce) {
+  .story { height: auto; }
+  .story-stage { position: static; height: auto; overflow: visible; padding-block: calc(var(--section) / 2); }
+}
+
+/* How it works */
+.how-drawing { display: block; width: 100%; height: auto; margin-top: 48px; overflow: visible; }
+.how-drawing * { vector-effect: non-scaling-stroke; }
+.how-drawing path, .how-drawing circle, .how-drawing rect { fill: none; }
+.how-drawing text { font-family: var(--font); font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; }
+.how { min-width: 0; }
+.how-drawing .how-label { letter-spacing: -0.01em; }
+.how-drawing .how-mark { stroke: none; }
+.how-wide text { font-size: 18px; }
+.how-tall text { font-size: 16px; }
+.how-tall { display: none; max-width: 440px; margin-inline: auto; }
+.how-drawing .how-thin { stroke: var(--ink); stroke-width: 1; }
+.how-drawing .how-staff { stroke: var(--ink); stroke-width: 1; }
+.how-drawing .how-dashed { stroke-dasharray: 6 5; }
+.how-drawing .how-text { stroke: var(--slate); stroke-width: 2; }
+.how-drawing .how-text-ink { stroke: var(--ink); stroke-width: 2; }
+.how-drawing .how-drop { stroke: var(--line); stroke-width: 1; }
+.how-drawing .how-note, .how-drawing .how-person { fill: var(--ink); }
+.how-drawing .how-person { stroke: var(--paper); stroke-width: 2; }
+.how-drawing .how-ring { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.how-drawing .how-hollow { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+.how-drawing .how-unknown { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.how-drawing .how-emerald { fill: var(--emerald); }
+.how-drawing .how-cobalt { fill: var(--cobalt); }
+.how-drawing .how-stem-emerald { stroke: var(--emerald); stroke-width: 2; }
+.how-drawing .how-stem-cobalt { stroke: var(--cobalt); stroke-width: 2; }
+.how-drawing .how-slot { fill: var(--ink); }
+.how-sentences { display: grid; grid-template-columns: 270fr 730fr 200fr; margin-top: 32px; border-top: 1px solid var(--line); }
+.how-sentences p { min-width: 0; padding: 16px 24px 0 0; max-width: 46ch; }
+.how-sentences p:last-child { padding-right: 0; }
+.how-note-text { margin-top: 24px; font-size: 14px; line-height: 20px; color: var(--slate); }
+
+@media (max-width: 1040px) {
+  .how-wide { display: none; }
+  .how-tall { display: block; }
+  .how-sentences { grid-template-columns: minmax(0, 1fr); }
+}
+
+.story-footer { padding-top: 24px; padding-bottom: 48px; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px; color: var(--slate); }
