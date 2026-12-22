@@ -196,15 +196,16 @@ function packRun(packId, draftId) {
 test('strict leave caps: flips and dollars counted by hand from the rows', () => {
   // Worked out row by row from the sentences: VP for long leave and large access, Manager for 6 to 15 days,
   // refusals, auto-approvals, and the fallback against each past decision.
-  const flipped = [401, 402, 403, 404, 405, 406, 408, 411, 412, 414, 415, 416, 417, 418, 421, 423, 424, 426, 427, 430, 441, 442, 443, 447];
+  // 412 (unverified agency, not an access request) and 421 (gift cards) stay with the manager, as before.
+  const flipped = [401, 402, 403, 404, 405, 406, 408, 411, 414, 415, 416, 417, 418, 423, 424, 426, 427, 430, 441, 442, 443, 447];
   const { result } = packRun('hr-leave-access', 'hr-contractor-tight');
   assert.deepEqual(result.traces.filter((t) => t.flipped).map((t) => t.requestId), flipped.map((n) => `PPL-${n}`));
-  assert.equal(result.summary.flippedAmount, 70800);
+  assert.equal(result.summary.flippedAmount, 68450);
   assert.deepEqual(result.traces.filter((t) => t.rehearsedOutcome === 'UNDECIDED').map((t) => t.requestId), ['PPL-439', 'PPL-445', 'PPL-446']);
 });
 
 test('each rewritten pack reads goal health, and removing it changes answers', () => {
-  for (const [packId, draftId, without] of [['sales-discounts', 'revops-goal', 11], ['travel-offsites', 'ops-goal-travel', 18], ['hr-leave-access', 'hr-goal-backed', 16]]) {
+  for (const [packId, draftId, without] of [['sales-discounts', 'revops-goal', 11], ['travel-offsites', 'ops-goal-travel', 18], ['hr-leave-access', 'hr-goal-backed', 15]]) {
     const { input, ast, requests, result } = packRun(packId, draftId);
     const impact = computeGraphImpact(input);
     assert.equal(impact.undecided.withoutHealth, without, draftId);
@@ -212,6 +213,20 @@ test('each rewritten pack reads goal health, and removing it changes answers', (
     const receipt = createReceipt({ ast, requests, result, timestamp: 't', mode: 'sample' });
     const changed = requests.map((r) => ({ ...r, goals: (r.goals ?? []).map((g) => ({ ...g, state: 'AT_RISK' })) }));
     assert.equal(verifyReceipt(receipt, { ast, requests: changed, announcementTeam: input.announcementTeam }).valid, false);
+  }
+});
+
+test('Sales and HR drafts use their own language, not purchasing language', () => {
+  const sentences = (packId) => getPolicyPack(packId).policies.flatMap((p) => p.text.split('\n'));
+  for (const s of sentences('sales-discounts')) assert.doesNotMatch(s, /vendor|gift|purchase/i);
+  for (const s of sentences('hr-leave-access')) {
+    assert.doesNotMatch(s, /gift|purchase/i);
+    if (/vendor/i.test(s)) assert.match(s, /access/i);
+    if (/leave|PTO/i.test(s)) assert.doesNotMatch(s, /vendor|\$/i);
+  }
+  for (const draft of getPolicyPack('hr-leave-access').policies) {
+    const fallback = compilePolicy(draft.text).clauses.find((c) => c.kind === 'fallback');
+    assert.deepEqual([fallback.verdict, fallback.approver], ['NEEDS_FINANCE', 'Manager']);
   }
 });
 

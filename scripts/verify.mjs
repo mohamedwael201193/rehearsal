@@ -132,9 +132,9 @@ check('procurement drafts compile, replay and hash byte-identically to the froze
 
 /* Regression figures of the other sample packs, recorded from a run: [flipped, US dollars, undecided, undecided without goal health]. */
 const PACKS = {
-  'revops-q1': [10, 23490, 4], 'revops-goal': [17, 43630, 3, 11], 'revops-tight': [16, 45900, 3],
+  'revops-q1': [10, 37930, 3], 'revops-goal': [17, 58480, 2, 11], 'revops-tight': [18, 80280, 2],
   'ops-travel-q1': [24, 53960, 3], 'ops-goal-travel': [23, 36970, 2, 18], 'ops-strict-caps': [31, 56640, 3],
-  'hr-q1': [13, 42080, 4], 'hr-goal-backed': [17, 42640, 4, 16], 'hr-contractor-tight': [24, 70800, 3],
+  'hr-q1': [12, 41830, 4], 'hr-goal-backed': [15, 40290, 3, 15], 'hr-contractor-tight': [22, 68450, 3],
 };
 for (const pack of POLICY_PACKS.slice(1)) {
   const knownTeams = [...new Set(pack.requests.flatMap((r) => r.teams ?? []))].sort();
