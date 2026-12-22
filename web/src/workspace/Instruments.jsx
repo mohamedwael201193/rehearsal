@@ -271,9 +271,9 @@ export default function Instruments({ view, result, instant, ...rest }) {
   return (
     <div className="ws-dials">
       <FinanceQueue first={rest.r.firstReview} finance={view.finance} traces={view.traces} instant={instant} />
-      {view.done && <Lanes routing={result.routing} />}
       <DollarImpact summary={view.summary} finished={result.summary} instant={instant} dollars={hasDollars(rest.requests)} />
       <Readiness view={view} result={result} {...rest} />
+      {view.done && <Lanes routing={result.routing} />}
     </div>
   );
 }

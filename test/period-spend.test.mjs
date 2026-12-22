@@ -106,10 +106,10 @@ test('300 requests under 20 cap clauses stay fast', () => {
 
 test('a receipt carries the totals and tampering with one fails', () => {
   const ast = policy();
-  const requests = [req('a', DAY, 50), req('z', 0, 60)];
+  const requests = [req('a', DAY, 50, { previousOutcome: 'NEEDS_FINANCE' }), req('z', 0, 60, { previousOutcome: 'NEEDS_FINANCE' })];
   const receipt = createReceipt({ ast, requests, result: replay({ draft: ast, requests }), timestamp: 't', mode: 'sample' });
   assert.equal(receipt.periodTotals[0].total, 110);
-  assert.equal(receipt.routing.lanes[0].lane, 'CFO');
+  assert.ok(receipt.routing.lanes.some((l) => l.lane === 'CFO' && l.after === 1));
   assert.equal(verifyReceipt(receipt, { ast, requests }).valid, true);
   receipt.periodTotals[0].total = 90;
   assert.ok(verifyReceipt(receipt, { ast, requests }).failures.includes('periodTotals does not match'));

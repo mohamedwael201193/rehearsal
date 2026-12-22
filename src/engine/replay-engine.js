@@ -378,8 +378,11 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
     if (undecided) normal.undecided += units;
     const beforeLanes = lanesOf(previous, prior ?? {});
     const afterLanes = lanesOf(outcome.verdict, outcome);
-    for (const lane of beforeLanes) laneRow(lane).before += 1;
-    for (const lane of afterLanes) { laneRow(lane).after += 1; laneRow(lane).units += units; }
+    // Counted like the Finance queue: only requests whose answer is known on both sides.
+    if (flipDirection !== 'UNRESOLVED') {
+      for (const lane of beforeLanes) laneRow(lane).before += 1;
+      for (const lane of afterLanes) { laneRow(lane).after += 1; laneRow(lane).units += units; }
+    }
     if (previous === outcome.verdict && TIER_LANE[previous]
       && JSON.stringify([...beforeLanes].sort()) !== JSON.stringify([...afterLanes].sort())) rerouted += 1;
 

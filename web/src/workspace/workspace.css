@@ -699,6 +699,7 @@
 .ws-sample-warning { margin: 0 0 12px; padding: 12px 16px; background: #8a1c1c; color: #fff; font-size: 15px; font-weight: 600; line-height: 1.4; border-radius: 6px; }
 
 .ws-inspector.has-extra { height: auto; }
+.ws-dials .ws-dial.ws-lanes { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
 .ws-lanes table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .ws-lanes th, .ws-lanes td { padding: 4px 6px; text-align: right; border-bottom: 1px solid var(--line); }
 .ws-lanes th:first-child { text-align: left; }

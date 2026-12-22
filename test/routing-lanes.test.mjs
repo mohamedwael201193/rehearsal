@@ -25,3 +25,13 @@ test('baseline approvers give the before side', () => {
   assert.deepEqual(out.routing.lanes.map((l) => [l.lane, l.before, l.after]), [['Legal', 1, 0], ['Security', 0, 1]]);
   assert.equal(out.routing.rerouted, 1);
 });
+
+test('the Finance lane agrees with the Finance queue on every bundled draft', async () => {
+  const { POLICY_PACKS, applyPackGoalLinks } = await import('../src/data/policy-packs.js');
+  const { compilePolicy: compile } = await import('../src/engine/policy-compiler.js');
+  for (const pack of POLICY_PACKS) for (const draft of pack.policies) {
+    const out = replay({ draft: compile(draft.text), requests: applyPackGoalLinks(pack.requests, pack.id) });
+    const lane = out.routing.lanes.find((l) => l.lane === 'Finance') ?? { before: 0 };
+    assert.equal(lane.before, out.finance.before, `${pack.id}/${draft.id}`);
+  }
+});

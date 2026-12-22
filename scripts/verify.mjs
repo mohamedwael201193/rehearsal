@@ -157,7 +157,7 @@ const capRun = run(caps);
 check(`${caps.title}: ${capRun.summary.flipped} flipped, ${capRun.summary.undecided} undecided, ${capRun.routing.rerouted} rerouted`, () => isDeepStrictEqual(
   [capRun.summary.flipped, capRun.summary.flippedAmount, capRun.summary.undecided, capRun.routing.rerouted,
     capRun.routing.lanes.map((l) => `${l.lane} ${l.before}>${l.after}`)],
-  [28, 52076, 1, 6, ['Finance 29>18', 'VP 7>1', 'CFO 0>23', 'Legal 0>8', 'Security 0>2']],
+  [28, 52076, 1, 6, ['Finance 28>18', 'VP 7>1', 'CFO 0>23', 'Legal 0>8', 'Security 0>2']],
 ));
 
 console.log(failed ? `${failed} check(s) failed` : 'All checks passed');
