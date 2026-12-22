@@ -1,11 +1,11 @@
 {
   "tests": {
-    "passed": 452,
-    "total": 452
+    "passed": 491,
+    "total": 491
   },
   "fuzz": {
-    "cases": 18500,
-    "passed": 18500,
+    "cases": 20000,
+    "passed": 20000,
     "seed": 20261222
   },
   "policyPacks": [
@@ -14,7 +14,7 @@
       "name": "Procurement & Spending",
       "department": "Finance",
       "requests": 48,
-      "drafts": 4,
+      "drafts": 5,
       "defaultFlipped": 21,
       "defaultFlippedAmount": 40621,
       "goalAblation": {
@@ -52,7 +52,7 @@
         "full": 2,
         "withoutTeams": 4,
         "withoutGoals": 39,
-        "withoutGraph": 42,
+        "withoutGraph": 40,
         "withoutHealth": 18
       }
     },
@@ -74,10 +74,10 @@
     }
   ],
   "verify": {
-    "passed": 26,
-    "total": 26
+    "passed": 27,
+    "total": 27
   },
   "externalHosts": 0,
   "runsOnAtlassian": true,
-  "generatedAt": "2026-12-22T17:26:08.769Z"
+  "generatedAt": "2026-12-22T17:50:39.571Z"
 }
