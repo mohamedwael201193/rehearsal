@@ -10,7 +10,9 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "build:web": "npm run build:web --prefix web",
+    "build:forge": "npm run build:forge --prefix web"
   },
   "dependencies": {
     "@forge/api": "^8.6.1",

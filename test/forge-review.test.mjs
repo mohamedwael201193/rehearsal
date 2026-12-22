@@ -1,12 +1,10 @@
 // Regression tests from the Forge and security review.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createHandlers } from '../src/forge/handlers.js';
 import { createTwgClient, cacheKey } from '../src/forge/twg-client.js';
 import { createJiraAdapter } from '../src/forge/jira-adapter.js';
 import { createStorage } from '../src/forge/storage.js';
-import { createProbe } from '../src/forge/probe.js';
 import { canonicalJson, sha256 } from '../src/engine/receipt.js';
 import { fakeKvs } from './fake-kvs.mjs';
 
@@ -25,8 +23,7 @@ function setup() {
     storage: createStorage({ kvs }),
     twg: createTwgClient({ kvs, requestTeamworkGraph: async () => reply({}, 429) }),
     jira: { canEditTeams: async () => true, currentUserName: async () => 'R', fetchRequests: async () => ({ requests: [request], source: 'JIRA_LIVE', label: 'Live', fetched: 1, skipped: 0, truncated: false }) },
-    confluence: { publish: async (p) => { pages.push(p.section); return { pageId: '7', version: 1, url: 'https://s/secret-title' }; } },
-    probe: async () => ({})
+    confluence: { publish: async (p) => { pages.push(p.section); return { pageId: '7', version: 1, url: 'https://s/secret-title' }; } }
   });
   const call = (name, payload, accountId = ID) => handlers[name]({ payload, context: { accountId } });
   return { call, kvs, pages, handlers };
@@ -34,7 +31,7 @@ function setup() {
 
 test('only the intended resolver functions are exposed', () => {
   assert.deepEqual(Object.keys(setup().handlers).sort(), [
-    'compilePolicy', 'getReceiptHistory', 'getWorkspaceContext', 'listProjects', 'listSpaces', 'publishToConfluence', 'runProbe',
+    'compilePolicy', 'getReceiptHistory', 'getWorkspaceContext', 'listProjects', 'listSpaces', 'publishToConfluence',
     'runRehearsal', 'saveTeamOverride', 'seedSampleJiraRequests'
   ]);
 });
@@ -117,22 +114,7 @@ test('a slow Jira search stops paging and says it was truncated', async () => {
   assert.equal((await jira.fetchRequests({ jql: 'x' })).truncated, true);
 });
 
-test('the probe only reads and redacts identifiers in errors', async () => {
-  const api = { asUser: () => ({
-    requestTeamworkGraph: async () => reply({ errors: [{ message: `no access for ari:cloud:identity::user/${ID}` }] }),
-    requestJira: async (_u, init) => { assert.equal(init, undefined); return reply({}); },
-    requestConfluence: async (_u, init) => { assert.equal(init, undefined); return reply({}); }
-  }) };
-  const out = await createProbe({ api, route: (s) => s[0] })({ accountId: ID });
-  assert.ok(!JSON.stringify(out).includes('0a1b2c3d'));
-});
-
 test('index.js loads and exports the resolver', async () => {
   const module = await import('../src/index.js');
   assert.equal(typeof module.probeResolver, 'function');
-});
-
-test('the probe page writes text only', () => {
-  const app = readFileSync(new URL('../static/probe/app.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(app, /innerHTML|insertAdjacentHTML|document\.write/);
 });

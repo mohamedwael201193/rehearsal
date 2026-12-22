@@ -30,7 +30,10 @@ test('all three page modules exist and every resource path does too', () => {
   }
   assert.ok(manifest.includes('key: rehearsal-probe-page'));
   for (const [, path] of manifest.matchAll(/^\s*path: (\S+)/gm)) {
-    assert.ok(existsSync(resolve(root, path, 'index.html')), path);
+    if (existsSync(resolve(root, path, 'index.html'))) continue;
+    // A build output may be absent before building, but only if it is ignored and the build writes there.
+    assert.ok(readFileSync(resolve(root, '.gitignore'), 'utf8').split('\n').includes(`${path}/`), path);
+    assert.ok(readFileSync(resolve(root, 'web/vite.config.js'), 'utf8').includes(`path('../${path}')`), path);
   }
 });
 

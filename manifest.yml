@@ -1,21 +1,21 @@
 modules:
   jira:globalPage:
     - key: rehearsal-probe-page
-      resource: probe-ui
+      resource: rehearsal-ui
       resolver:
         function: probeResolver
       title: Rehearsal
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   confluence:globalPage:
     - key: rehearsal-confluence-page
-      resource: probe-ui
+      resource: rehearsal-ui
       resolver:
         function: probeResolver
       title: Rehearsal
       route: rehearsal
   confluence:contentBylineItem:
     - key: rehearsal-byline
-      resource: probe-ui
+      resource: rehearsal-ui
       resolver:
         function: probeResolver
       title: Rehearsal
@@ -24,8 +24,8 @@ modules:
     - key: probeResolver
       handler: index.probeResolver
 resources:
-  - key: probe-ui
-    path: static/probe
+  - key: rehearsal-ui
+    path: static/rehearsal-ui
 permissions:
   scopes:
     - storage:app

@@ -22,7 +22,7 @@ const strings = (list, max = 100) =>
 
 export function createHandlers(deps) {
   const {
-    twg, jira, confluence, storage, probe, now = Date.now,
+    twg, jira, confluence, storage, now = Date.now,
     compilePolicy = defaultCompile, replay = defaultReplay, createReceipt = defaultReceipt
   } = deps;
 
@@ -267,8 +267,6 @@ export function createHandlers(deps) {
       return { page, receipt, publication, ownerDecisions: decisions, receiptSaved };
     }),
 
-    getReceiptHistory: handle(async (payload) => ({ receipts: await storage.listReceipts(payload.limit) })),
-
-    runProbe: handle(async (_payload, _viewerId, context) => probe(context))
+    getReceiptHistory: handle(async (payload) => ({ receipts: await storage.listReceipts(payload.limit) }))
   };
 }

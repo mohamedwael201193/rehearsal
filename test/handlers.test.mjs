@@ -44,7 +44,6 @@ function setup({ issues, searchStatus = 200, teams = { rep: ['Marketing'], boss:
       }
     }),
     storage: createStorage({ kvs }),
-    probe: async () => ({ fine: true }),
     now: () => Date.parse('2026-12-22T00:00:00Z')
   });
   const call = (name, payload, context = { accountId: 'viewer' }) => handlers[name]({ payload, context });
@@ -160,16 +159,16 @@ test('bad input and unexpected errors do not leak details', async () => {
   const s = setup();
   assert.equal((await s.call('runRehearsal', { text: 'x'.repeat(20001) })).error.code, 'BAD_INPUT');
   assert.equal((await s.call('runRehearsal', { text: POLICY, mode: 'other' })).error.code, 'BAD_INPUT');
-  const broken = createHandlers({ probe: async () => { throw new Error('Bearer secret-token at /srv/x.js:1'); } });
-  const out = await broken.runProbe({ payload: {}, context: { accountId: 'v' } });
+  const broken = createHandlers({ jira: { listProjects: async () => { throw new Error('Bearer secret-token at /srv/x.js:1'); } } });
+  const out = await broken.listProjects({ payload: {}, context: { accountId: 'v' } });
   assert.deepEqual(out, { ok: false, error: { code: 'INTERNAL', message: 'Something went wrong. Try again.' } });
 });
 
 test('a consent error is passed to Forge', async () => {
   const handlers = createHandlers({
-    probe: async () => { throw Object.assign(new Error('NEEDS_AUTHENTICATION_ERR'), { name: 'NeedsAuthenticationError' }); }
+    jira: { listProjects: async () => { throw Object.assign(new Error('NEEDS_AUTHENTICATION_ERR'), { name: 'NeedsAuthenticationError' }); } }
   });
-  await assert.rejects(handlers.runProbe({ context: { accountId: 'v' } }), { name: 'NeedsAuthenticationError' });
+  await assert.rejects(handlers.listProjects({ context: { accountId: 'v' } }), { name: 'NeedsAuthenticationError' });
 });
 
 test('compilePolicy returns an AST', async () => {
