@@ -7,7 +7,7 @@ import { createReceipt, verifyReceipt } from '../src/engine/receipt.js';
 import { createPolicyValidator, BLOCKING_VERDICTS, BYPASS_LABELS } from '../src/forge/validator.js';
 
 export const FUZZ_SEED = 20261222;
-export const FUZZ_TOTAL_CASES = 20_000;
+export const FUZZ_TOTAL_CASES = 23_000;
 
 const VALID_VERDICTS = new Set(['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED', 'UNDECIDED']);
 const TEAMS = ['Marketing', 'Engineering', 'Support', 'Finance', 'HR', 'Sales', 'Operations', 'Customer Success', 'IT', 'People'];
@@ -390,7 +390,7 @@ const SIGNERS = [
   ['Director', 'NEEDS_VP'], ['legal', 'NEEDS_FINANCE', 'Legal'], ['Security', 'NEEDS_FINANCE'], ['CEO', 'NEEDS_VP'],
   ['Head of Marketing', 'NEEDS_VP'], ['VP of Engineering', 'NEEDS_VP'], ['Procurement', 'NEEDS_FINANCE'], ['Sales Manager', 'NEEDS_FINANCE'],
 ];
-const NONSENSE = ['Prior', 'Written', 'Full', 'Additional', 'Special', 'Software', 'Vendor Manager', '3', 'Director or Legal', 'CFO and Zorg', 'Security or HR'];
+const NONSENSE = ['Prior', 'Written', 'Full', 'Additional', 'Special', 'Software', 'Vendor Manager', '3', 'Director or Zorg', 'CFO and Zorg', 'Zorg or HR'];
 
 test('fuzz 6/6 (3,000 cases): new units, cadence and approvers', () => {
   const rng = mulberry32(FUZZ_SEED + 5);
@@ -466,5 +466,50 @@ test('fuzz caps (1,500 cases): totals and compound approvers compile, round-trip
       text.replace(money, `${(i % 90) + 1}%`),
     ]);
     assert.equal(compilePolicy(bad).clauses[0].kind, 'unparsed', bad);
+  }
+});
+
+/* ---- Ordinary wording: the reading is known in advance, and one turning word must stop it. 3,000 cases. ---- */
+
+test('fuzz reader (3,000 cases): ordinary sentences are read as written, and a turning word is never ignored', () => {
+  const rng = mulberry32(FUZZ_SEED + 7);
+  const roles = ['Finance Director', 'Dean', 'Department Head', 'City Manager', 'Legal', 'CFO', 'Procurement Manager'];
+  const subjects = ['procurement requests', 'purchases', 'orders', 'transactions'];
+  const bounds = [['over', 'min', false], ['of at least', 'min', true], ['exceeding', 'min', false], ['up to', 'max', true], ['under', 'max', false]];
+  const counts = [['two', 2], ['three', 3], ['at least three', 3]];
+  for (let i = 0; i < 3000; i++) {
+    const amount = randInt(rng, 1, 900) * 100;
+    const [word, side, inclusive] = pick(rng, bounds);
+    const about = `${pick(rng, subjects)} ${word} $${amount.toLocaleString('en-US')}`;
+    const [first, second] = [...roles].sort(() => rng() - 0.5);
+    const join = pick(rng, ['and', 'or', null]);
+    const who = join ? `${first} ${join} ${second}` : first;
+    const [countWord, count] = pick(rng, counts);
+    const quotes = rng() < 0.3;
+    const say = (start, not, end) => (quotes
+      ? `${start}${about} ${not ? 'do not require' : 'require'} ${countWord} written quotes${end}`
+      : `${start}${about} must ${not ? 'not ' : ''}be approved by the ${who}${end}`);
+    const text = say('All ', false, '.');
+    const [clause, ...more] = compilePolicy(text).clauses;
+    assert.equal(more.length, 0, text);
+    assert.equal(clause.kind, quotes ? 'requirement' : 'rule', text);
+    const other = side === 'min' ? 'max' : 'min';
+    assert.deepEqual([clause.conditions.amount[side], clause.conditions.amount[`${side}Inclusive`], clause.conditions.amount[other]], [amount, inclusive, null], text);
+    if (quotes) assert.deepEqual(clause.requires.map((r) => [r.type, r.count]), [['quotes', count]], text);
+    else {
+      assert.deepEqual(clause.approvers ?? [clause.approver], join ? [first, second] : [first], text);
+      assert.equal(clause.approversMode, join === 'or' ? 'any' : undefined, text);
+    }
+
+    const bad = pick(rng, [
+      say('Half of ', false, '.'), say('Budgets for ', false, '.'), say('All ', false, ' until June.'),
+      say('All ', false, ', otherwise they are refused.'), say('The proposal that ', false, ' was rejected.'),
+    ]);
+    assert.ok(compilePolicy(bad).clauses.every((c) => c.kind === 'unparsed'), bad);
+    // A negated sentence is unread, or kept as "not required". It never asks for or waives an approval.
+    const negated = say('All ', true, '.');
+    for (const c of compilePolicy(negated).clauses) {
+      assert.ok(c.kind === 'unparsed' || (c.kind === 'requirement' && c.requires.every((r) => ['permission', 'conduct'].includes(r.type))), negated);
+    }
   }
 });

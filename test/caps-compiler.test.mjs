@@ -52,7 +52,7 @@ test('compound approvers keep source order and take the highest tier', () => {
 
 test('not understood, with a message', () => {
   for (const text of [
-    'Software needs Legal or CFO approval.', 'Software needs Marketing and approval.', 'Software needs Legal and Zorg approval.',
+    'Software needs Marketing and approval.', 'Software needs Legal and Zorg approval.',
     'Software needs Legal and Legal approval.', 'Cumulative spend over $500 needs VP approval.',
     'Team monthly spend over 15% needs VP approval.', 'Spend over $500 per month needs VP approval.',
   ]) {

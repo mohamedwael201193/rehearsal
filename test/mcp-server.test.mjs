@@ -96,9 +96,9 @@ test('compile gives clauses and what was not understood', async () => {
       conditions: { amount: null, teams: [], vendorStatus: [], categories: ['gift_cards'], recurring: null, emergency: null },
       exceptions: [],
     }],
-    notUnderstood: [{ id: 'c2', sentence: 'Be sensible.', reason: 'This sentence was not understood, so it is not applied.', suggestion: null }],
+    notUnderstood: [{ id: 'c2', sentence: 'Be sensible.', reason: 'No limit, approval or duty was recognised in this sentence, so it is not applied.', suggestion: null }],
     diagnostics: [
-      { code: 'UNPARSED_CLAUSE', severity: 'error', message: 'This sentence was not understood, so it is not applied.', clauseIds: ['c2'] },
+      { code: 'UNPARSED_CLAUSE', severity: 'error', message: 'No limit, approval or duty was recognised in this sentence, so it is not applied.', clauseIds: ['c2'] },
       { code: 'MISSING_FALLBACK', severity: 'warning', message: 'No fallback such as "Everything else needs Finance approval".', clauseIds: [] },
     ],
   });

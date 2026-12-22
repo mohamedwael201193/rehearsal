@@ -61,9 +61,9 @@ test('nonsense and compound approvers are never captured', () => {
     assert.equal('approver' in ast.clauses[0], false);
     assert.match(ast.diagnostics[0].message, /not (understood|applied)/, words);
   }
-  const either = compile('Purchases over $500 need Legal or Security approval.');
-  assert.ok(either.clauses.every((c) => c.kind === 'unparsed'));
-  assert.match(either.diagnostics[0].message, /two to four known roles/);
+  const either = one('Purchases over $500 need Legal or Security approval.');
+  assert.deepEqual([either.approvers, either.approversMode, either.verdict], [['Legal', 'Security'], 'any', 'NEEDS_FINANCE']);
+  assert.match(compile('Purchases over $500 need Legal and Zorg approval.').diagnostics[0].message, /two to four known roles/);
   assert.match(compile('Purchases over $500 need Prior approval.').diagnostics[0].message, /name an approver/);
 });
 

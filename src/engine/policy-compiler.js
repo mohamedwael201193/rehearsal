@@ -3,6 +3,7 @@
 
 import { FX_RATE_LIMITS } from './fx.js';
 import { APPROVERS, THRESHOLD_UNITS, formatThreshold } from './units.js';
+import { readSentence } from './sentence-reader.js';
 
 const VERDICTS = ['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED'];
 
@@ -766,8 +767,9 @@ function whyUnparsed(parts) {
   if (some((l) => !l.tokens.some((t) => t.type === 'verdict') && OTHER_SIGNER_RE.test(l.raw))) {
     return 'This sentence was not understood, so it is not applied. To name an approver, use one role, such as Director, Legal or Head of Marketing, or ask for Finance or VP approval.';
   }
-  return 'This sentence was not understood, so it is not applied.';
+  return NOT_UNDERSTOOD;
 }
+const NOT_UNDERSTOOD = 'This sentence was not understood, so it is not applied.';
 const CADENCE_IN_TEXT = /\/\s?(?:week|month|quarter|year)|(?<![\p{L}])(?:(?:per|a|each|every)\s+(?:week|month|quarter|year)|weekly|monthly|quarterly|annually|annual|yearly)(?![\p{L}])/iu;
 
 // ---------- settings ----------
@@ -815,13 +817,13 @@ function readRates(clauses) {
 
 // ---------- ordering and analysis ----------
 
-const specificity = (c) => [c.teams.length, c.vendorStatus.length, c.categories.length, c.recurring, c.emergency, c.goalLinked != null, c.goalHealth?.length].filter(Boolean).length;
+const specificity = (c) => [c.scopeText?.length, c.teams.length, c.vendorStatus.length, c.categories.length, c.recurring, c.emergency, c.goalLinked != null, c.goalHealth?.length].filter(Boolean).length;
 const tier = (cl) => (cl.kind === 'fallback' ? 2 : cl.absolute ? 0 : 1);
 
 /** Enabled rule clauses (then the fallback) in evaluation order. */
 export function clausePriority(ast) {
   return ast.clauses
-    .filter((c) => c.enabled && c.kind !== 'unparsed' && c.kind !== 'setting')
+    .filter((c) => c.enabled && !['unparsed', 'setting', 'requirement'].includes(c.kind))
     .sort((a, b) => tier(a) - tier(b)
       || (tier(a) === 1 ? specificity(b.conditions) - specificity(a.conditions) : 0)
       || a.index - b.index);
@@ -855,9 +857,10 @@ function amountContains(outer, inner) {
 
 const LISTS = ['teams', 'vendorStatus', 'categories'];
 // A ceiling on a total only carries over when both totals count the same requests.
-const sameCounted = (a, b) => [...LISTS, 'goalHealth', 'goalLinked', 'recurring', 'emergency'].every((k) => String(a[k]) === String(b[k]));
+const sameCounted = (a, b) => [...LISTS, 'scopeText', 'goalHealth', 'goalLinked', 'recurring', 'emergency'].every((k) => String(a[k]) === String(b[k]));
 const contains = (outer, inner) => (!outer.cap || outer.cap.max === null || sameCounted(outer, inner)) && THRESHOLD_UNITS.every((unit) => amountContains(outer[unit], inner[unit]))
   && (!outer.goalHealth || Boolean(inner.goalHealth?.every((h) => outer.goalHealth.includes(h))))
+  && (outer.scopeText ?? []).every((s) => (inner.scopeText ?? []).includes(s))
   && LISTS.every((k) => !outer[k].length || (inner[k].length > 0 && inner[k].every((v) => outer[k].includes(v))))
   && (!outer.recurring || Boolean(inner.recurring))
   && (!outer.emergency || Boolean(inner.emergency))
@@ -888,6 +891,7 @@ function intersect(a, b) {
     out[unit] = intersectAmount(a[unit], b[unit]);
     if (emptyRange(out[unit])) return null;
   }
+  if (a.scopeText || b.scopeText) out.scopeText = [...new Set([...a.scopeText ?? [], ...b.scopeText ?? []])];
   if (a.goalHealth || b.goalHealth) {
     out.goalHealth = !a.goalHealth ? b.goalHealth : !b.goalHealth ? a.goalHealth : a.goalHealth.filter((h) => b.goalHealth.includes(h));
     if (!out.goalHealth.length) return null;
@@ -976,6 +980,7 @@ export function compilePolicy(text, { knownTeams = [], siteTeams } = {}) {
     if (body.inherited) clause.inheritsAmountFrom = `c${index}`;
     if (body.approver) clause.approver = body.approver;
     if (body.approvers) clause.approvers = [...body.approvers];
+    for (const k of ['approversMode', 'requires', 'deadline', 'notes', 'reading', 'reasonCode']) if (body[k]) clause[k] = body[k];
     clauses.push(clause);
     return clause;
   };
@@ -1011,6 +1016,8 @@ export function compilePolicy(text, { knownTeams = [], siteTeams } = {}) {
         }
       }
     }
+    // "..., otherwise they are refused" speaks of the same purchases, not of everything else.
+    if (/(?<![\p{L}])otherwise,?\s+(?:they|it|these|those|this|such)(?![\p{L}])/iu.test(raw)) bodies = null;
     if (bodies) {
       bodies.forEach((body, i) => addClause(parts[i].start, parts[i].end, body));
       continue;
@@ -1021,9 +1028,19 @@ export function compilePolicy(text, { knownTeams = [], siteTeams } = {}) {
       ignored(segment.start, segment.end);
       continue;
     }
-    const clause = addClause(segment.start, segment.end, unparsed(segment));
+    // Only a sentence the strict parser does not understand reaches the wider reader.
+    const read = readSentence(raw, { categories: CATEGORIES, teams: teams.names });
+    if (read.body) {
+      addClause(segment.start, segment.end, read.body);
+      continue;
+    }
+    const notRule = read.code === 'NOT_A_RULE';
+    const clause = addClause(segment.start, segment.end, { ...unparsed(segment), ...(notRule && { reasonCode: 'NOT_A_RULE' }) });
     if (ambiguous) diagnose('AMBIGUOUS_WORDING', 'warning', `"${ambiguous[0]}" has no precise meaning. State an exact amount or condition.`, clause);
-    diagnose('UNPARSED_CLAUSE', 'error', whyUnparsed(parts ?? [{ lexed: lex(raw, teams) }]), clause);
+    let why = whyUnparsed(parts ?? [{ lexed: lex(raw, teams) }]);
+    if (why === NOT_UNDERSTOOD) why = notRule ? `${read.reason}, so it is not applied.` : `${why} ${read.reason}`;
+    diagnose('UNPARSED_CLAUSE', 'error', why, clause);
+    if (notRule) parseDiagnostics.at(-1).reasonCode = 'NOT_A_RULE';
   }
 
   const ast = { version: 1, source: text, clauses, diagnostics: analyse(clauses, parseDiagnostics, site) };
@@ -1060,6 +1077,9 @@ function editSource(ast, token, replacement) {
   return withClauses(next, clauses);
 }
 
+const meaningBut = (c, unit, field) => JSON.stringify(c && [c.kind, c.verdict, c.approver, c.approvers, c.approversMode, c.requires?.map((r) => [r.type, r.count]),
+  { ...c.conditions, [unit]: c.conditions[unit] && { ...c.conditions[unit], [field]: null } }, c.exceptions.map((x) => x.conditions)]);
+
 export function patchClauseThreshold(ast, clauseId, field, value, unit = 'amount') {
   const clause = findClause(ast, clauseId);
   if (field !== 'min' && field !== 'max') throw new TypeError(`Unknown field: ${field} (use "min" or "max")`);
@@ -1079,6 +1099,10 @@ export function patchClauseThreshold(ast, clauseId, field, value, unit = 'amount
   if (weeks) written = bare ? String(value / 7) : `${value / 7} ${value === 7 ? 'week' : 'weeks'}`;
   else if (bare && token.weeks) written = formatThreshold(value, unit);
   const next = editSource(ast, token, written);
+  // A sentence read by the wider reader must read the same after the edit, apart from this one bound.
+  if (clause.reading && meaningBut(next.clauses[clause.index], unit, field) !== meaningBut(clause, unit, field)) {
+    throw new TypeError(`Changing this bound would change how clause ${clauseId} is read. Edit the sentence itself.`);
+  }
   // A bare number takes its unit from its neighbour, so a change of unit must not move the other bound.
   const other = field === 'min' ? 'max' : 'min';
   const after = next.clauses[clause.index]?.conditions[unit];
@@ -1099,6 +1123,7 @@ export function patchClauseTeam(ast, clauseId, oldTeam, newTeam) {
 export function patchClauseVerdict(ast, clauseId, verdict) {
   const clause = findClause(ast, clauseId);
   if (!VERDICTS.includes(verdict)) throw new TypeError(`Unknown verdict: ${verdict}`);
+  if (clause.reading) throw new TypeError(`The decision in clause ${clauseId} is part of its own wording. Edit the sentence itself.`);
   const token = clause.tokens.find((t) => t.type === 'verdict');
   if (!token) throw new TypeError(`Clause ${clauseId} has no verdict to change`);
   const plural = /^(?:are|need|require|go|do)\s/i.test(token.rawText);
@@ -1136,7 +1161,7 @@ export function renderPolicyText(ast) {
     out = out.slice(0, start) + out.slice(end);
   }
   // A later clause can lean on a disabled one ("above that ..."). Never publish text that reads differently.
-  const meaning = (clauses) => JSON.stringify(clauses.map((c) => [c.kind, c.verdict, c.absolute, c.conditions, c.exceptions.map((x) => x.conditions), c.approver, c.approvers, ...(c.setting ? [c.setting] : [])]));
+  const meaning = (clauses) => JSON.stringify(clauses.map((c) => [c.kind, c.verdict, c.absolute, c.conditions, c.exceptions.map((x) => x.conditions), c.approver, c.approvers, c.approversMode, c.requires?.map((r) => [r.type, r.count, r.optional]), ...(c.setting ? [c.setting] : [])]));
   const enabled = ast.clauses.filter((c) => c.enabled);
   if (enabled.length !== ast.clauses.length
     && meaning(compilePolicy(out, { knownTeams: ast.knownTeams ?? [] }).clauses) !== meaning(enabled)) {
