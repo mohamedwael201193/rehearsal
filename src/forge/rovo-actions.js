@@ -1,4 +1,4 @@
-// The three read-only Rovo agent actions. Forge calls each as (payload, context): payload holds the action
+// The four read-only Rovo agent actions. Forge calls each as (payload, context): payload holds the action
 // inputs plus, on an issue or page, payload.context; context.principal.accountId is the person asking.
 // Every read runs as that person and every number comes from the deterministic engine.
 import { createHandlers } from './handlers.js';
@@ -7,6 +7,7 @@ import { SAMPLE_POLICIES } from '../data/q4-finance-ledger.js';
 import { ISSUE_KEY, PROJECT_KEY } from './jira-adapter.js';
 import { cloudIdFromContext } from './twg-client.js';
 import { needsConsent } from './http.js';
+import { readableIssueKeys } from './drift.js';
 
 export const MAX_POLICY_CHARS = 10000;
 // Forge stops a function after 25 seconds.
@@ -265,5 +266,33 @@ export function createRovoActions(deps) {
     };
   });
 
-  return { rehearsePolicyDraft, checkIssuePolicy, ablateTeamworkGraph };
+  const weeklyDriftCheck = action(async (payload) => {
+    const projectKey = input(payload, 'projectKey', 50)?.toUpperCase() ?? null;
+    if (projectKey && !PROJECT_KEY.test(projectKey)) throw bad('projectKey is not a project key. Give one such as ABC.');
+    const week = await drift.getWeeklyDrift({ projectKey, readable: readableIssueKeys(jira) });
+    if (!week.hasActiveRule) {
+      return { source: 'JIRA_LIVE', published: false, message: 'No spending rule has been published yet, so there is nothing to compare this week with.' };
+    }
+    return {
+      source: 'JIRA_LIVE',
+      published: true,
+      ...(projectKey ? { projectKey } : {}),
+      windowDays: week.windowDays,
+      requests: week.total,
+      decidedDifferently: week.differs,
+      matching: week.matches,
+      waitingForTeamOrGoal: week.waitingForGraph,
+      differingDollarsUSD: week.dollarsAtRisk,
+      differences: week.records.filter((r) => r.comparison === 'DIFFERS').slice(0, MAX_ROWS).map((r) => ({
+        key: r.issueKey, summary: clip(r.summary, 80), amount: r.amount, currency: r.currency,
+        ruleVerdict: r.verdict, humanDecision: r.humanOutcome,
+        decidingSentence: r.decidingSentence ? clip(r.decidingSentence) : null,
+      })),
+      ...(week.total ? {} : { message: 'No purchase request events were recorded in the last 7 days that you can open.' }),
+      ...(week.hidden ? { note: `${week.hidden} recorded issue(s) you cannot open are left out.` } : {}),
+      rulePublishedAt: week.activeRule.publishedAt ?? null,
+    };
+  });
+
+  return { rehearsePolicyDraft, checkIssuePolicy, ablateTeamworkGraph, weeklyDriftCheck };
 }

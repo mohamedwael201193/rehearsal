@@ -10,7 +10,7 @@ const LINE_MS = 75;
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 function modelFor(r, publication) {
-  if (!r.result?.summary.total || !r.receipt) return null;
+  if (!r.result?.summary.total || !r.receipt || r.overlayActive) return null;
   return buildReceipt({
     result: r.result, receipt: r.receipt, title: r.title, requests: r.requests,
     source: r.run?.source, sourceLabel: r.sourceLabel, run: r.run,

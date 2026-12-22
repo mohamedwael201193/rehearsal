@@ -16,6 +16,7 @@ import RequestList from './RequestList.jsx';
 import AudienceGap from './AudienceGap.jsx';
 import JiraTools from './JiraTools.jsx';
 import { Empty, Loading } from './States.jsx';
+import { SAMPLE_OVERLAY_WARNING } from '../../../src/forge/notices.js';
 import { AmountNotice, JiraEmpty, jiraEmpty } from './JiraNotice.jsx';
 import './jira-notice.css';
 import { clauseParts, currencyNote, hasDollars, largestChange, money, partialView, plural, teamNote } from './model.js';
@@ -133,6 +134,9 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
             }}
           />
           <PackBar r={r} />
+          {r.overlayActive && (
+            <p className="ws-sample-warning" role="alert">{SAMPLE_OVERLAY_WARNING} Publishing and receipts are off until you clear them.</p>
+          )}
           <DraftBar r={r} />
           <PlaybackDeck playback={playback} requests={r.requests} result={result} />
           <Instruments

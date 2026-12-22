@@ -31,7 +31,7 @@ const handlers = createHandlers({ twg, jira: userJira, confluence, storage, drif
 const resolver = new Resolver();
 for (const [name, handler] of Object.entries(handlers)) resolver.define(name, handler);
 
-export const probeResolver = resolver.getDefinitions();
+export const uiResolver = resolver.getDefinitions();
 export const onRequestEvent = (event) => drift.onRequestEvent(event);
 
 // Optional Jira workflow gate: runs as the app and never queries Teamwork Graph.
@@ -43,3 +43,4 @@ const rovo = createRovoActions({ twg, jira: userJira, confluence, storage, drift
 export const rehearsePolicyDraft = (payload, context) => rovo.rehearsePolicyDraft(payload, context);
 export const checkIssuePolicy = (payload, context) => rovo.checkIssuePolicy(payload, context);
 export const ablateTeamworkGraph = (payload, context) => rovo.ablateTeamworkGraph(payload, context);
+export const weeklyDriftCheck = (payload, context) => rovo.weeklyDriftCheck(payload, context);

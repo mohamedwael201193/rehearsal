@@ -17,7 +17,27 @@ export const FACT_WORDS = {
   percent: 'the discount percentage', days: 'the number of days', attendees: 'the number of attendees',
   goal_link: 'whether it is linked to a goal', goal_health: "the linked goal's health",
   vendor_status: 'the vendor status', category: 'the category', policy_coverage: 'a rule that covers it',
+  hours: 'the number of hours', cadence: 'how often it is paid',
 };
+
+const FACT_HELP = {
+  amount: 'Add an amount such as $1,250 to the summary',
+  currency: 'Add the amount in the currency the rule names, such as $1,250 or £900, to the summary',
+  team_membership: "Set the requester's team by hand or add them to an Atlassian team",
+  percent: 'Add a line such as "Discount: 15%" to the description',
+  days: 'Add a line such as "Days: 3" to the description',
+  hours: 'Add a line such as "Hours: 12" to the description',
+  cadence: 'Add a line such as "Cadence: monthly" or "Cadence: one-time" to the description',
+  attendees: 'Add a line such as "Attendees: 20" to the description',
+  goal_link: 'Link the issue to a goal in Jira',
+  goal_health: 'Post a status update on the linked goal',
+  vendor_status: 'Add a line "Vendor status: approved", "new" or "unverified" to the description',
+  category: 'Add a line such as "Category: software" to the description',
+  policy_coverage: 'Add a sentence to the rule such as "Everything else goes to Finance."',
+};
+
+/* How to supply what is missing, one sentence per fact. */
+export const howToAdd = (facts = []) => facts.map((f) => FACT_HELP[f]).filter(Boolean).map((s) => (s.endsWith('."') ? s : `${s}.`)).join(' ');
 
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 

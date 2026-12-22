@@ -45,6 +45,18 @@ export function activeSpaceTeamsFor({ disabledEdges = {}, serverSpaceTeams = [],
   return [];
 }
 
+/* True when sample links are on top of live Jira issues. */
+export function sampleOverlayActive(requests, isLedger) {
+  return !isLedger && requests.some((r) => r.goalProvenance === 'DEMO_GRAPH');
+}
+
+/* The first-tier approver the draft names, when it names exactly one. */
+export function namedFirstApprover(ast) {
+  const names = new Set((ast?.clauses ?? [])
+    .filter((c) => c.enabled !== false && c.verdict === 'NEEDS_FINANCE' && c.approver).map((c) => c.approver));
+  return names.size === 1 ? [...names][0] : null;
+}
+
 export function localReplay({ ast, requests, announcementTeam, overrides = {}, simulateEmpty = false, serverGap = null, spaceTeams = null }) {
   const peopleTeams = {};
   // The server knows approver teams; keep what it said about the same announcement team.
@@ -65,7 +77,7 @@ export function localGraphImpact({ ast, baseRequests, announcementTeam, override
   return computeGraphImpact({ draft: ast, requests: baseRequests, announcementTeam, peopleTeams: overrides, spaceTeams });
 }
 
-export function publishInput({ ast, result, source, mode, announcementTeam, simulateEmpty, disabledEdges = {}, useSampleGraph = false, knownTeams, ownerDecisions, target = {} }) {
+export function publishInput({ ast, result, source, mode, announcementTeam, simulateEmpty, disabledEdges = {}, knownTeams, ownerDecisions, target = {} }) {
   const open = new Set(result.traces.filter((t) => t.rehearsedOutcome === 'UNDECIDED').map((t) => t.requestId));
   const { spaceId, pageId, parentId, title } = target;
   const disabledList = Object.entries(disabledEdges).filter(([, on]) => on).map(([k]) => k);
@@ -76,7 +88,8 @@ export function publishInput({ ast, result, source, mode, announcementTeam, simu
     announcementTeam,
     simulateEmptyGraph: Boolean(simulateEmpty || disabledEdges.teams),
     disabledEdges: disabledList,
-    useSampleGraph: Boolean(useSampleGraph),
+    // Sample links are a preview only; nothing published uses them.
+    useSampleGraph: false,
     disabledClauseIds: ast.clauses.filter((c) => !c.enabled).map((c) => c.id),
     knownTeams,
     spaceId, pageId, parentId, title,

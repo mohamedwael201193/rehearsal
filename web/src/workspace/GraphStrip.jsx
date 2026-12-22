@@ -1,3 +1,5 @@
+import { SAMPLE_OVERLAY_WARNING } from '../../../src/forge/notices.js';
+
 /* What the Teamwork Graph decided: curated edges, each with live status,
    exact answers settled, and a "Remove this edge" switch that replays immediately. */
 const GOAL_STATE_WORDS = {
@@ -93,6 +95,10 @@ export default function GraphStrip({ r }) {
           </button>
         )}
       </div>
+
+      {r.overlayActive && (
+        <p className="ws-sample-warning" role="alert" data-testid="sample-overlay-warning">{SAMPLE_OVERLAY_WARNING}</p>
+      )}
 
       {ladder && (
         <p className="ws-gs-impact" data-testid="graph-impact">

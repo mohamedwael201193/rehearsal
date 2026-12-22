@@ -1,4 +1,4 @@
-import { announcementWords, answerWords, FACT_WORDS, shapeOf, TEAM_SOURCE_WORDS } from './model.js';
+import { announcementWords, answerWords, FACT_WORDS, howToAdd, shapeOf, TEAM_SOURCE_WORDS } from './model.js';
 import Value from './Value.jsx';
 import { Shape } from './Instruments.jsx';
 
@@ -8,7 +8,7 @@ function sentence(ast, trace) {
   const clause = ast.clauses.find((c) => c.id === trace.matchedClauseId);
   if (trace.rehearsedOutcome !== 'UNDECIDED') return { lead: `Decided by sentence ${clause.index + 1}`, text: clause.rawText };
   const missing = trace.missingFacts.map((f) => FACT_WORDS[f]).join(', ');
-  return { lead: `Missing ${missing}`, text: clause ? clause.rawText : '' };
+  return { lead: `Missing ${missing}. ${howToAdd(trace.missingFacts)}`, text: clause ? clause.rawText : '' };
 }
 
 /* Region D, under the score: one request in full, in a box whose height never changes. */

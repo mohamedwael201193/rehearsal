@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { compilePolicy, createHistory } from '../../src/engine/policy-compiler.js';
 import {
   activeSpaceTeamsFor, applyGraphEdges, compileDraft, localGraphImpact, localReplay, publishInput, teamNames,
+  namedFirstApprover, sampleOverlayActive,
 } from './rehearsalModel.js';
 import { createReceipt } from '../../src/engine/receipt.js';
 import { POLICY_PACKS, getPolicyPack, DEFAULT_PACK_ID } from '../../src/data/policy-packs.js';
@@ -116,11 +117,21 @@ export function useRehearsal(bridge) {
     ...data, requests, result, ast, traces: result.traces, summary: result.summary, audienceGap: result.audienceGap, graphImpact,
   }), [data, requests, result, ast, graphImpact]);
 
+  const overlayActive = sampleOverlayActive(requests, isLedger);
+
   // Built on first read, then fixed until the inputs change or a new print is stamped.
   const receiptBox = useMemo(() => {
     let value = null;
     return () => {
-      value ??= createReceipt({ ast, requests, result, timestamp: new Date().toISOString(), mode: data.mode });
+      if (value) return value;
+      // A receipt for live issues is always computed without sample links or sample space teams.
+      const live = overlayActive
+        ? applyGraphEdges(data.requests, { overrides, disabledEdges, useSampleGraph: false, isLedger, packId: sampleId })
+        : requests;
+      const replayed = overlayActive
+        ? localReplay({ ast, requests: live, announcementTeam, overrides, simulateEmpty, serverGap: data.audienceGap, spaceTeams: [] })
+        : result;
+      value = createReceipt({ ast, requests: live, result: replayed, timestamp: new Date().toISOString(), mode: data.mode });
       return value;
     };
   }, [ast, requests, result, data.mode, stamp]);
@@ -290,11 +301,16 @@ export function useRehearsal(bridge) {
   });
 
   const publish = async ({ spaceId, pageId, parentId, title } = {}) => {
+    if (overlayActive) {
+      const problem = { code: 'PUBLISH_REFUSED', message: 'Turn off the sample goal links before publishing. They are not from your site.' };
+      fail(problem);
+      return { ok: false, error: problem };
+    }
     setStatus('working');
     setError(null);
     const local = receiptBox();
     const response = await bridge.publishToConfluence(publishInput({
-      ast, result, source: source.current, mode: data.mode, announcementTeam, simulateEmpty, disabledEdges, useSampleGraph,
+      ast, result, source: source.current, mode: data.mode, announcementTeam, simulateEmpty, disabledEdges,
       knownTeams, ownerDecisions, target: { spaceId, pageId, parentId, title },
     }));
     if (!response.ok) {
@@ -349,7 +365,8 @@ export function useRehearsal(bridge) {
   return {
     mode: bridge.mode, context, bridge,
     // Live Jira data keeps the plain word; a sample pack may call its first review something else.
-    firstReview: isLedger ? getPolicyPack(sampleId).firstReview : 'Finance',
+    firstReview: namedFirstApprover(ast) ?? (isLedger ? getPolicyPack(sampleId).firstReview : 'Finance'),
+    overlayActive,
     packId, activePack, packs: POLICY_PACKS, selectPack,
     policies, policyId, selectPolicy,
     title: policies.find((p) => p.id === policyId)?.title ?? 'Your own policy',

@@ -11,13 +11,14 @@ export default function WeeklyDriftStrip({ r, onRehearseFix }) {
       <div className="ws-drift" data-testid="weekly-drift">
         <div className="ws-drift-copy">
           <span className="ws-drift-tag">Weekly loop</span>
-          <span>No published policy yet. Publish a receipt to track live weekly request drift automatically.</span>
+          <span>No published policy yet. Publish a receipt, then each week use the drift check, issue check, workflow gate and Rovo agent.</span>
         </div>
         <div className="ws-drift-right">
           <div className="ws-drift-loop" aria-label="Active Forge loop">
-            <span>Jira trigger</span>
+            <span>Drift check</span>
             <span>Issue check</span>
             <span>Workflow gate</span>
+            <span>Rovo agent</span>
           </div>
           <button
             type="button"
@@ -67,9 +68,10 @@ export default function WeeklyDriftStrip({ r, onRehearseFix }) {
       </div>
       <div className="ws-drift-right">
         <div className="ws-drift-loop" aria-label="Weekly Forge operating loop">
-          <span>Jira trigger</span>
+          <span>Drift check</span>
           <span>Issue check</span>
           <span>Workflow gate</span>
+          <span>Rovo agent</span>
         </div>
         {drift.total > 0 && (
           <button type="button" className="ws-drift-btn" onClick={rehearseThese} data-testid="rehearse-drift-btn">

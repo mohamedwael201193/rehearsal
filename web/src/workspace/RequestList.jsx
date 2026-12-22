@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Value from './Value.jsx';
-import { answerWords, changeWords, FACT_WORDS, PROVENANCE_WORDS, shapeOf, verdictWords } from './model.js';
+import { answerWords, changeWords, FACT_WORDS, howToAdd, PROVENANCE_WORDS, shapeOf, verdictWords } from './model.js';
 import { Shape } from './Instruments.jsx';
 
 function Detail({ r, request, trace, teams }) {
@@ -12,7 +12,7 @@ function Detail({ r, request, trace, teams }) {
     <div className="ws-detail">
       <p>
         {undecided
-          ? `Missing: ${trace.missingFacts.map((f) => FACT_WORDS[f]).join(', ')}.`
+          ? `Missing: ${trace.missingFacts.map((f) => FACT_WORDS[f]).join(', ')}. ${howToAdd(trace.missingFacts)}`
           : trace.explanation.replace(/^Clause c(\d+) gives \w+:/, `Sentence $1 gives ${answerWords(trace.rehearsedOutcome, trace.approver, r.firstReview)}:`)}
       </p>
       <p className="ws-small">

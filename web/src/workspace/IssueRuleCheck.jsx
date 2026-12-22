@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { valueWords } from './model.js';
+import { FACT_WORDS, howToAdd, valueWords } from './model.js';
 
 const VERDICT_LABELS = {
   AUTO_APPROVED: 'Auto-approved',
@@ -60,7 +60,7 @@ export default function IssueRuleCheck({ bridge, issueKey }) {
         <p className="ws-ic-clause">“{d.decidingSentence}”</p>
       )}
       {d.missingFacts?.length > 0 && (
-        <p className="ws-ic-sub">Missing: {d.missingFacts.join(', ')}</p>
+        <p className="ws-ic-sub">Missing: {d.missingFacts.map((f) => FACT_WORDS[f] ?? f).join(', ')}. {howToAdd(d.missingFacts)}</p>
       )}
       {d.humanOutcome && (
         <p className="ws-ic-sub">Human decision: {VERDICT_LABELS[d.humanOutcome] ?? d.humanOutcome}</p>

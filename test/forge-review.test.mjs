@@ -115,5 +115,5 @@ test('a slow Jira search stops paging and says it was truncated', async () => {
 
 test('index.js loads and exports the resolver', async () => {
   const module = await import('../src/index.js');
-  assert.equal(typeof module.probeResolver, 'function');
+  assert.equal(typeof module.uiResolver, 'function');
 });

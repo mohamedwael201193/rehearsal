@@ -1,16 +1,16 @@
 modules:
   jira:globalPage:
-    - key: rehearsal-probe-page
+    - key: rehearsal-page
       resource: rehearsal-ui
       resolver:
-        function: probeResolver
+        function: uiResolver
       title: Rehearsal
       icon: resource:rehearsal-ui;favicon.svg
   jira:issueContext:
     - key: rehearsal-rule-check
       resource: rehearsal-ui
       resolver:
-        function: probeResolver
+        function: uiResolver
       title: Rule check
       label: Rule check
       icon: resource:rehearsal-ui;favicon.svg
@@ -18,14 +18,14 @@ modules:
     - key: rehearsal-confluence-page
       resource: rehearsal-ui
       resolver:
-        function: probeResolver
+        function: uiResolver
       title: Rehearsal
       route: rehearsal
   confluence:contentBylineItem:
     - key: rehearsal-byline
       resource: rehearsal-ui
       resolver:
-        function: probeResolver
+        function: uiResolver
       title: Rehearsal
       tooltip: Rehearse a spending policy
   jira:workflowValidator:
@@ -45,12 +45,13 @@ modules:
       description: Rehearses a spending rule against your Jira purchase requests and checks issues against the published rule.
       icon: resource:rehearsal-ui;favicon.svg
       prompt: |
-        You help people test and apply spending rules with the Rehearsal actions. All three actions only read.
+        You help people test and apply spending rules with the Rehearsal actions. All four actions only read.
 
         Choosing an action:
         - A draft rule to try out: rehearse-policy-draft. Pass the person's wording exactly as written, never reworded.
         - Whether one issue passes the published rule: check-issue-policy.
         - What Teamwork Graph (teams, goals, goal health) contributes: ablate-teamwork-graph.
+        - How this week's requests compare with the published rule: weekly-drift-check.
 
         Rules you must always follow:
         - Never invent, estimate or recalculate a number, name, amount, approver or verdict. State only what an action returned.
@@ -65,10 +66,12 @@ modules:
         - "Rehearse: Requests over $5,000 need VP approval. Everything else goes to Finance."
         - Does this issue pass the published spending rule?
         - How many answers depend on teams, goals and goal health?
+        - Did this week's decisions drift from the published rule?
       actions:
         - rehearse-policy-draft
         - check-issue-policy
         - ablate-teamwork-graph
+        - weekly-drift-check
   action:
     - key: rehearse-policy-draft
       name: Rehearse a policy draft
@@ -113,6 +116,17 @@ modules:
           type: string
           required: false
           description: Optional rule to measure. Leave empty to use the published rule, or a sample draft if none is published.
+    - key: weekly-drift-check
+      name: Check weekly drift
+      function: weeklyDriftCheck
+      actionVerb: GET
+      description: Compare the last seven days of Jira purchase requests with the published spending rule and return how many were decided differently.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Optional Jira project key, such as ABC, to include that project only.
   function:
     - key: rehearsePolicyDraft
       handler: index.rehearsePolicyDraft
@@ -120,8 +134,10 @@ modules:
       handler: index.checkIssuePolicy
     - key: ablateTeamworkGraph
       handler: index.ablateTeamworkGraph
-    - key: probeResolver
-      handler: index.probeResolver
+    - key: weeklyDriftCheck
+      handler: index.weeklyDriftCheck
+    - key: uiResolver
+      handler: index.uiResolver
     - key: onRequestEvent
       handler: index.onRequestEvent
     - key: policyGate

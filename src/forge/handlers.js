@@ -9,7 +9,9 @@ import { ledgerResult, ISSUE_KEY, PROJECT_KEY } from './jira-adapter.js';
 import { renderReceiptStorage } from './confluence-adapter.js';
 import { cloudIdFromContext } from './twg-client.js';
 import { text } from './storage.js';
+import { SAMPLE_OVERLAY_WARNING, SAMPLE_OVERLAY_LABEL } from './notices.js';
 import { needsConsent, RESERVED_KEYS } from './http.js';
+import { readableIssueKeys } from './drift.js';
 import { attachGoalStates, DISPLAY_GOAL_LIMIT, POLICY_GOAL_LIMIT } from './goal-health.js';
 
 const OWNER_VERDICTS = new Set(['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED']);
@@ -188,9 +190,12 @@ export function createHandlers(deps) {
       };
     });
 
+    let sampleOverlay = null;
     if (ledger) {
       requests = applySampleGoalLinks(requests, { enabled: !disableGoals });
     } else if (useSampleGraph && !disableGoals && !goalsEdge.anyGoalFound && requests.length > 0) {
+      // Explicit opt-in preview only. Publishing turns this off.
+      sampleOverlay = { label: SAMPLE_OVERLAY_LABEL, warning: SAMPLE_OVERLAY_WARNING };
       requests = applySampleGoalLinks(requests, { enabled: true });
       goalsEdge = { status: 'sample', complete: true, anyGoalFound: true, rows: {}, sample: true };
       if (!disableSpace && !spaceEdge.teams.length) {
@@ -291,7 +296,9 @@ export function createHandlers(deps) {
     };
 
     return {
-      mode: ledger ? 'ledger' : 'jira', source: fetched.source, label: fetched.label,
+      mode: ledger ? 'ledger' : 'jira', source: fetched.source,
+      label: sampleOverlay ? `${fetched.label} (${SAMPLE_OVERLAY_LABEL})` : fetched.label,
+      ...(sampleOverlay ? { sampleOverlay } : {}),
       fetched: fetched.fetched, skipped: fetched.skipped, truncated: fetched.truncated,
       ...(fetched.jql ? { jql: fetched.jql } : {}),
       graph, graphEdges, liveTeams, graphImpact, warnings, overrides: appliedOverrides, knownTeams, ast, requests, result
@@ -396,7 +403,7 @@ export function createHandlers(deps) {
     getWeeklyDrift: handle(async (payload) => {
       if (!drift) return { hasActiveRule: false, activeRule: null, windowDays: 7, total: 0, differs: 0, matches: 0, waitingForGraph: 0, issueKeys: [], records: [] };
       const projectKey = text(payload.projectKey, 'projectKey', 60, { optional: true }) || null;
-      return drift.getWeeklyDrift({ projectKey });
+      return drift.getWeeklyDrift({ projectKey, readable: readableIssueKeys(jira) });
     }),
 
     listProjects: handle(async () => ({ projects: await jira.listProjects() })),
@@ -430,7 +437,8 @@ export function createHandlers(deps) {
     publishToConfluence: handle(async (payload, viewerId, context) => {
       const title = text(payload.title, 'title', 200, { optional: true });
       if (!payload.pageId && !payload.spaceId) throw fail('BAD_INPUT', 'Choose a space or an existing page.');
-      const run = await rehearse(payload, viewerId, context);
+      // A published page and its receipt never use sample links on live issues, whatever the browser sends.
+      const run = await rehearse({ ...payload, useSampleGraph: false }, viewerId, context);
       const { ast, requests, result } = run;
       if (run.warnings.some((w) => w.code === 'OVERRIDES_UNREADABLE')) {
         throw fail('PUBLISH_REFUSED', 'Saved team overrides could not be read. Try again.');

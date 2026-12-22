@@ -30,7 +30,7 @@ test('all three page modules exist and every resource path does too', () => {
   for (const module of ['jira:globalPage', 'jira:issueContext', 'confluence:globalPage', 'confluence:contentBylineItem', 'trigger']) {
     assert.ok(manifest.includes(`  ${module}:\n`), module);
   }
-  assert.ok(manifest.includes('key: rehearsal-probe-page'));
+  assert.ok(manifest.includes('key: rehearsal-page'));
   for (const [, path] of manifest.matchAll(/^\s*path: (\S+)/gm)) {
     if (existsSync(resolve(root, path, 'index.html'))) continue;
     // A build output may be absent before building, but only if it is ignored and the build writes there.
@@ -39,7 +39,8 @@ test('all three page modules exist and every resource path does too', () => {
   }
 });
 
-test('index.js never imports llm-parser, directly or indirectly', () => {
+test('no probe module or model-call code ships', () => {
+  assert.doesNotMatch(manifest, /probe|llm/i);
   const seen = new Set();
   const walk = (file) => {
     if (seen.has(file)) return;
@@ -51,13 +52,17 @@ test('index.js never imports llm-parser, directly or indirectly', () => {
   };
   walk(resolve(root, 'src/index.js'));
   assert.ok(seen.size > 8);
-  assert.ok(![...seen].some((f) => f.endsWith('llm-parser.js') || f.endsWith('parser-probe.mjs')));
+  assert.ok(![...seen].some((f) => /llm|probe/i.test(f.slice(root.length))));
+  for (const file of seen) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /chat\/completions|\/v1\/messages|@forge\/llm|api\.fetch\(/, file);
+  }
+  assert.ok(!existsSync(resolve(root, 'src/llm-parser.js')));
 });
 
 const moduleBlock = (name) => manifest.split(`\n  ${name}:\n`)[1].split(/\n(?=  \S|\S)/)[0];
-const ACTIONS = ['rehearse-policy-draft', 'check-issue-policy', 'ablate-teamwork-graph'];
+const ACTIONS = ['rehearse-policy-draft', 'check-issue-policy', 'ablate-teamwork-graph', 'weekly-drift-check'];
 
-test('the Rovo agent offers exactly the three actions and forbids invented numbers', () => {
+test('the Rovo agent offers exactly the four actions and forbids invented numbers', () => {
   const agent = moduleBlock('rovo:agent');
   assert.match(agent, /key: rehearsal-policy-agent\n/);
   assert.ok(agent.match(/name: (.+)/)[1].length <= 30);
@@ -70,7 +75,7 @@ test('the Rovo agent offers exactly the three actions and forbids invented numbe
 test('every action is read-only and wired to an exported function', () => {
   const actions = moduleBlock('action');
   assert.deepEqual([...actions.matchAll(/^    - key: (\S+)/gm)].map((m) => m[1]), ACTIONS);
-  assert.equal(actions.match(/actionVerb: GET\n/g).length, 3);
+  assert.equal(actions.match(/actionVerb: GET\n/g).length, 4);
   const index = readFileSync(resolve(root, 'src/index.js'), 'utf8');
   for (const [, fn] of actions.matchAll(/^      function: (\S+)/gm)) {
     assert.ok(manifest.includes(`    - key: ${fn}\n      handler: index.${fn}\n`), fn);

@@ -82,7 +82,8 @@ function fieldValue(v) {
 const FIELD_NAMES = {
   'amount': 'amount', 'vendor': 'vendor', 'vendor status': 'vendor', 'category': 'category',
   'emergency': 'emergency', 'recurring': 'recurring', 'decision': 'decision',
-  'discount': 'percent', 'discount percent': 'percent', 'days': 'days', 'leave days': 'days', 'attendees': 'attendees'
+  'discount': 'percent', 'discount percent': 'percent', 'days': 'days', 'leave days': 'days', 'attendees': 'attendees',
+  'hours': 'hours', 'weeks': 'weeks', 'cadence': 'cadence', 'billing': 'cadence'
 };
 
 // Strict readings: anything else is malformed and leaves the fact unknown.
@@ -99,11 +100,54 @@ export function parseAttendees(value) {
   return m && Number(m[1]) >= 1 ? Number(m[1]) : null;
 }
 
+export function parseHours(value) {
+  const m = /^\s*(\d{1,5}(?:\.\d+)?)\s*(?:hours?|hrs?)?\s*$/i.exec(String(value ?? ''));
+  return m ? Number(m[1]) : null;
+}
+// Weeks are carried as days.
+export function parseWeeks(value) {
+  const m = /^\s*(\d{1,3}(?:\.\d+)?)\s*(?:weeks?)?\s*$/i.exec(String(value ?? ''));
+  return m ? Number(m[1]) * 7 : null;
+}
+
+const CADENCE_WORDS = {
+  month: 'month', monthly: 'month', 'per month': 'month', year: 'year', yearly: 'year', annual: 'year', annually: 'year',
+  'per year': 'year', 'one time': 'one-time', 'one off': 'one-time'
+};
+export const parseCadence = (value) => CADENCE_WORDS[norm(value)] ?? null;
+
+// Beside an amount ("$50/month", "$600 a year", "$50 monthly"), or the words one-time and one-off.
+// A word such as "monthly" describing something else ("Monthly report tool") states no cadence.
+const AFTER_AMOUNT = /(?:[$€£]\s?|(?:USD|EUR|GBP)\s?)\d[\d,]*(?:\.\d+)?(?:\s?(?:USD|EUR|GBP))?\s*(\/\s?(?:month|mo|year|yr)|(?:per|a|an|each)\s+(?:month|year)|monthly|yearly|annually)(?![\p{L}])/giu;
+export function cadenceFromSummary(summary) {
+  const text = String(summary ?? '');
+  const found = new Set([...text.matchAll(AFTER_AMOUNT)].map((m) => (/mo/i.test(m[1]) ? 'month' : 'year')));
+  if (/(?<![\p{L}])one[- ](?:time|off)(?![\p{L}])/iu.test(text)) found.add('one-time');
+  return found.size === 1 ? [...found][0] : null;
+}
+
+// A duration written in the summary; several different ones state nothing.
+function durationFromSummary(summary, unit) {
+  const re = new RegExp(`(?<![\\d.,$€£])(\\d{1,4}(?:\\.\\d+)?)[\\s-]?(?:${unit})(?![\\p{L}])`, 'giu');
+  const found = new Set([...String(summary ?? '').matchAll(re)].map((m) => Number(m[1])));
+  return found.size === 1 ? [...found][0] : null;
+}
+
+// An "Amount:" line may carry its cadence, as in "$50 per month".
+const CADENCE_SUFFIX = /\s*(?:\/\s?(month|mo|year|yr)|(?:per|a|each)\s+(month|year)|(monthly|yearly|annually|one[- ](?:time|off)))\s*$/i;
+function splitCadence(value) {
+  const m = typeof value === 'string' ? CADENCE_SUFFIX.exec(value) : null;
+  if (!m) return { value, cadence: null };
+  const word = m[1] ?? m[2] ?? m[3];
+  const cadence = /^mo/i.test(word) ? 'month' : /^(year|yr|annu)/i.test(word) ? 'year' : parseCadence(word);
+  return { value: value.slice(0, m.index), cadence };
+}
+
 // All values offered for one fact, from description lines and name-matched custom fields.
 function candidates(text, fields, fieldMap) {
   const out = {};
   for (const line of text.split('\n')) {
-    const m = /^\s*(amount|vendor status|vendor|category|emergency|recurring|decision|discount percent|discount|leave days|days|attendees)\s*:\s*(.+?)\s*$/i.exec(line);
+    const m = /^\s*(amount|vendor status|vendor|category|emergency|recurring|decision|discount percent|discount|leave days|days|attendees|hours|weeks|cadence|billing)\s*:\s*(.+?)\s*$/i.exec(line);
     if (m) (out[FIELD_NAMES[norm(m[1])]] ??= []).push(m[2]);
   }
   for (const [id, fact] of Object.entries(fieldMap)) {
@@ -141,12 +185,22 @@ export function mapIssue(issue, fieldMap = {}) {
   if (!requester) return null;
   const facts = candidates(description, f, fieldMap);
 
-  const money = single(facts.amount, (v) => JSON.stringify(parseAmount(v)));
+  const amounts = facts.amount?.map(splitCadence);
+  const money = single(amounts?.map((a) => a.value), (v) => JSON.stringify(parseAmount(v)));
   const parsed = (money ? JSON.parse(money) : null) ?? (facts.amount?.length ? null : amountFromSummary(f.summary));
   // Added only when known, so a request without them is recorded exactly as before.
+  // Days may be stated as days or as weeks; if both are given they must agree.
+  const dayValues = [...(facts.days ?? []).map(parseDays), ...(facts.weeks ?? []).map(parseWeeks)];
+  if (!dayValues.length) {
+    const weeks = durationFromSummary(f.summary, 'weeks?');
+    if (weeks !== null) dayValues.push(weeks * 7);
+  }
+  const cadences = [...(facts.cadence ?? []).map(parseCadence), ...(amounts ?? []).map((a) => a.cadence).filter(Boolean)];
   const extra = Object.fromEntries(Object.entries({
     percent: single(facts.percent, parsePercent),
-    days: single(facts.days, parseDays),
+    days: single(dayValues, (v) => v),
+    hours: facts.hours ? single(facts.hours, parseHours) : durationFromSummary(f.summary, 'hours?|hrs?'),
+    cadence: cadences.length ? single(cadences, (v) => v) : cadenceFromSummary(f.summary),
     attendees: single(facts.attendees, parseAttendees),
   }).filter(([, v]) => v !== null));
   const decision = (issue.changelog?.histories || [])
@@ -313,6 +367,7 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
         `Requester account: ${owners[i]}`
       ].map(paragraph) }
     } }));
+    // write:jira-work: only for creating sample issues, after the person confirms.
     const res = await send(route`/rest/api/3/issue/bulk`, 'POST', { issueUpdates });
     const body = await res.json().catch(() => null);
     const created = body?.issues || [];
@@ -323,6 +378,7 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     const sent = owners.filter((_, i) => !lost.has(i));
     const unassigned = [];
     for (const [i, issue] of created.entries()) {
+      // write:jira-work: assigns only the sample issues created just above.
       const assigned = await optional(send(route`/rest/api/3/issue/${issue.key}/assignee`, 'PUT', { accountId: sent[i] }));
       if (!assigned?.ok) unassigned.push(issue.key);
     }

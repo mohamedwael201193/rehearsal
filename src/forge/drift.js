@@ -15,6 +15,17 @@ export function compareOutcome(verdict, humanOutcome) {
   return verdict === humanOutcome ? 'MATCHES' : 'DIFFERS';
 }
 
+// Stored records were written by the app, so only issues the person asking can open are reported.
+export const readableIssueKeys = (jira) => async (keys) => {
+  try {
+    const found = await jira.fetchRequests({ issueKeys: keys });
+    return new Set(found.requests.map((r) => r.key));
+  } catch (err) {
+    if (needsConsent(err) || !/None of the requested issues/.test(err?.message)) throw err;
+    return new Set();
+  }
+};
+
 export function createDriftService({ storage, appJira, userJira, twg, now = Date.now }) {
   async function onRequestEvent(event) {
     const activeRule = await storage.getActiveRule();
@@ -131,20 +142,29 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
     };
   }
 
-  async function getWeeklyDrift({ projectKey = null } = {}) {
+  // `readable` narrows the stored records to issues the person asking can open.
+  async function getWeeklyDrift({ projectKey = null, readable = null } = {}) {
     const activeRule = await storage.getActiveRule();
     if (!activeRule?.policyText) {
       return { hasActiveRule: false, activeRule: null, windowDays: 7, total: 0, differs: 0, matches: 0, dollarsAtRisk: 0, waitingForGraph: 0, issueKeys: [], records: [] };
     }
     const cutoff = now() - WEEK_MS;
     const all = await storage.listDriftRecords(50);
-    const records = all.filter((r) => {
+    let records = all.filter((r) => {
       if (!r?.issueKey) return false;
       const t = Date.parse(r.recordedAt || '');
       if (Number.isFinite(t) && t < cutoff) return false;
       if (projectKey && r.projectKey && r.projectKey.toUpperCase() !== projectKey.toUpperCase()) return false;
       return true;
     });
+
+    let hidden = 0;
+    if (readable && records.length) {
+      const allowed = await readable(records.map((r) => r.issueKey));
+      hidden = records.length;
+      records = records.filter((r) => allowed.has(r.issueKey));
+      hidden -= records.length;
+    }
 
     const differs = records.filter((r) => r.comparison === 'DIFFERS').length;
     const dollarsAtRisk = Math.round(records.filter((r) => r.comparison === 'DIFFERS' && (r.currency ?? 'USD') === 'USD').reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
@@ -166,6 +186,7 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
       waitingForGraph,
       issueKeys: records.map((r) => r.issueKey),
       records,
+      ...(hidden ? { hidden } : {}),
     };
   }
 
