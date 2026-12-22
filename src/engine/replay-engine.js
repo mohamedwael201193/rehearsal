@@ -64,7 +64,7 @@ function testConditions(conditions = {}, request) {
   return facts.length ? { state: 'unknown', facts } : { state: true, facts: [] };
 }
 
-function testClause(clause, request) {
+export function testClause(clause, request) {
   const base = testConditions(clause.conditions, request);
   if (base.state === false) return base;
   const facts = [...base.facts];
@@ -110,6 +110,33 @@ function evaluateOrdered(order, request) {
     missingFacts,
     explanation: `Undecided. Missing: ${missingFacts.map((fact) => FACT_WORDS[fact]).join(', ')}.`,
   };
+}
+
+/* Workflow gate only. The gate never reads Teamwork Graph, and an issue often leaves vendor,
+   category or team unstated, so the rehearsal verdict is often UNDECIDED. The gate may still block
+   when the outcome is certainly a blocking one: the first clause that definitely matches is blocking,
+   and every earlier clause that could still match (unknown) is blocking too. Then whichever clause
+   finally decides, the transition needs an approval. Anything else stays allowed (fail-open). */
+export function gateOutcome(ast, request, blocking) {
+  const outcome = evaluateRequest(ast, request);
+  if (blocking.has(outcome.verdict)) return { ...outcome, certain: true };
+  if (outcome.verdict !== 'UNDECIDED') return { ...outcome, certain: false };
+  const order = evaluationOrder(ast);
+  const unknownBefore = [];
+  for (const clause of order) {
+    const result = testClause(clause, request);
+    if (result.state === true) {
+      if (blocking.has(clause.verdict) && unknownBefore.every((c) => blocking.has(c.verdict))) {
+        return {
+          verdict: clause.verdict, matchedClauseId: clause.id, missingFacts: outcome.missingFacts, certain: true,
+          explanation: `Clause ${clause.id} gives ${clause.verdict}: "${clause.rawText}"`,
+        };
+      }
+      return { ...outcome, certain: false };
+    }
+    if (result.state === 'unknown') unknownBefore.push(clause);
+  }
+  return { ...outcome, certain: false };
 }
 
 export function evaluateRequest(ast, request) {

@@ -7,6 +7,8 @@ import { createReceipt } from '../../src/engine/receipt.js';
 import { POLICY_PACKS, getPolicyPack, DEFAULT_PACK_ID } from '../../src/data/policy-packs.js';
 
 const NONE = [];
+// Team names used when a load reports none (for example a Jira search with 0 matching issues).
+const FALLBACK_TEAMS = [...new Set(getPolicyPack(DEFAULT_PACK_ID).requests.flatMap((q) => q.teams ?? []))].sort();
 
 function sampleRun(packId = DEFAULT_PACK_ID) {
   const pack = getPolicyPack(packId);
@@ -56,7 +58,7 @@ export function useRehearsal(bridge) {
 
   const policies = packId === DEFAULT_PACK_ID && context?.samplePolicies?.length ? context.samplePolicies : activePack.policies;
   const knownTeams = useMemo(
-    () => teamNames(data.knownTeams?.length ? data.knownTeams : LEDGER_TEAMS, overrides),
+    () => teamNames(data.knownTeams?.length ? data.knownTeams : FALLBACK_TEAMS, overrides),
     [data.knownTeams, overrides],
   );
   const compile = useCallback((text) => compilePolicy(text, { knownTeams }), [knownTeams]);
@@ -124,7 +126,7 @@ export function useRehearsal(bridge) {
     setStatus('loading');
     setError(null);
     const response = await bridge.runRehearsal({
-      text: ast.source.trim() ? ast.source : SAMPLE_POLICIES[0].text, announcementTeam, useSampleGraph, ...input,
+      text: ast.source.trim() ? ast.source : getPolicyPack(DEFAULT_PACK_ID).policies[0].text, announcementTeam, useSampleGraph, ...input,
     });
     if (ticket !== sequence.current) return response;
     if (!response.ok) {

@@ -36,10 +36,14 @@ import PrinterDialog from './printer/PrinterDialog.jsx';
 */
 
 export class ErrorBoundary extends Component {
-  state = { failed: false };
+  state = { failed: false, detail: '' };
 
-  static getDerivedStateFromError() {
-    return { failed: true };
+  static getDerivedStateFromError(error) {
+    return { failed: true, detail: `${error?.name ?? 'Error'}: ${error?.message ?? String(error)}` };
+  }
+
+  componentDidCatch(error, info) {
+    console.error('Rehearsal page crashed:', error, info?.componentStack ?? '');
   }
 
   render() {
@@ -49,6 +53,12 @@ export class ErrorBoundary extends Component {
         <h1 className="type-result">Something went wrong on this page.</h1>
         <p>Reload to start again. Nothing was published.</p>
         <button type="button" className="button button-primary" onClick={() => window.location.reload()}>Reload</button>
+        {this.state.detail && (
+          <details className="crash-detail">
+            <summary>Error details</summary>
+            <code>{this.state.detail}</code>
+          </details>
+        )}
       </div>
     );
   }

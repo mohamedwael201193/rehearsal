@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compilePolicy } from '../src/engine/policy-compiler.js';
-import { replay, evaluateRequest } from '../src/engine/replay-engine.js';
+import { replay, evaluateRequest, gateOutcome } from '../src/engine/replay-engine.js';
 import { suggestFixes, FIX_GOALS } from '../src/engine/smallest-fix.js';
 import { createReceipt, verifyReceipt } from '../src/engine/receipt.js';
 import { createPolicyValidator, BLOCKING_VERDICTS, BYPASS_LABELS } from '../src/forge/validator.js';
@@ -181,6 +181,8 @@ test('fuzz 3/4 (500 cases): soundness of Smallest Fix suggestions', () => {
 
 test('fuzz 4/4 (2,500 cases): workflow validator 100% consistency with replay engine', async () => {
   const rng = mulberry32(FUZZ_SEED + 3);
+  let undecidedSeen = 0;
+  let certainUndecidedBlocks = 0;
   for (let i = 0; i < 2500; i++) {
     const text = randomPolicy(rng);
     const req = randomRequest(rng, i);
@@ -224,8 +226,15 @@ test('fuzz 4/4 (2,500 cases): workflow validator 100% consistency with replay en
         goalProvenance: 'UNKNOWN',
       };
       const outcome = evaluateRequest(ast, evalReq);
-      const shouldBlock = BLOCKING_VERDICTS.has(outcome.verdict);
+      if (outcome.verdict === 'UNDECIDED') undecidedSeen++;
+      // The gate blocks a decided blocking verdict, and an UNDECIDED one only when every sentence that
+      // could still decide it is blocking (gateOutcome.certain). Otherwise it stays fail-open.
+      const gateView = gateOutcome(ast, evalReq, BLOCKING_VERDICTS);
+      const shouldBlock = BLOCKING_VERDICTS.has(outcome.verdict) || (outcome.verdict === 'UNDECIDED' && gateView.certain && BLOCKING_VERDICTS.has(gateView.verdict));
+      if (outcome.verdict === 'UNDECIDED' && shouldBlock) certainUndecidedBlocks++;
       assert.equal(gate.result, !shouldBlock, `validator mismatch for verdict ${outcome.verdict}`);
     }
   }
+  assert.ok(undecidedSeen > 0, 'fuzz must reach UNDECIDED verdicts');
+  assert.ok(certainUndecidedBlocks > 0, 'fuzz must reach UNDECIDED cases the gate can still block');
 });

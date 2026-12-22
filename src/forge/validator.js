@@ -5,7 +5,7 @@
 // leaks any person's graph data. Facts that only the graph can settle (team, goal) stay unknown.
 // Safe default: it blocks only clear violations and lets everything else through (fail-open).
 import { compilePolicy } from '../engine/policy-compiler.js';
-import { evaluateRequest } from '../engine/replay-engine.js';
+import { gateOutcome } from '../engine/replay-engine.js';
 import { sha256, canonicalJson } from '../engine/receipt.js';
 import { mapIssue, ISSUE_KEY } from './jira-adapter.js';
 
@@ -64,8 +64,8 @@ export function createPolicyValidator({ storage, appJira, log = console }) {
 
       // No graph facts: team and goal stay unknown on purpose (see privacy boundary above).
       const ast = compilePolicy(rule.policyText);
-      const outcome = evaluateRequest(ast, { ...request, teams: null, goalLinked: null, goals: [] });
-      if (!BLOCKING_VERDICTS.has(outcome.verdict)) return ALLOW;
+      const outcome = gateOutcome(ast, { ...request, teams: null, goalLinked: null, goals: [] }, BLOCKING_VERDICTS);
+      if (!outcome.certain || !BLOCKING_VERDICTS.has(outcome.verdict)) return ALLOW;
 
       const clause = ast.clauses.find((c) => c.id === outcome.matchedClauseId) ?? null;
       const clauseText = String(clause?.rawText ?? 'no single sentence recorded').replace(/\s+/g, ' ').trim();

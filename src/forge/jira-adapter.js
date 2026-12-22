@@ -54,6 +54,23 @@ export function parseAmount(value) {
   };
 }
 
+// An amount written in the summary itself, e.g. "Quarterly vendor renewal — $25,000".
+// Used only when neither the description nor a custom field states an amount, and only when
+// the summary names exactly one distinct amount with a currency sign or code.
+const SUMMARY_AMOUNT = /(?:[$€£]|(?<![A-Za-z])(?:USD|EUR|GBP)(?![A-Za-z]))\s?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?(?![\d,])|(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?\s?(?:USD|EUR|GBP)(?![A-Za-z])/gi;
+export function amountFromSummary(summary) {
+  const found = new Map();
+  for (const m of String(summary ?? '').matchAll(SUMMARY_AMOUNT)) {
+    const whole = (m[1] ?? m[3] ?? '').replace(/,/g, '');
+    const frac = m[2] ?? m[4] ?? '';
+    if (!whole) continue;
+    const value = Number(whole + frac);
+    if (Number.isFinite(value)) found.set(value, m[0].trim());
+  }
+  if (found.size !== 1) return null;
+  return parseAmount([...found.values()][0].replace(/^(USD|EUR|GBP)\s?/i, (x) => x).replace(/[$€£]\s/, (x) => x.trim()));
+}
+
 function fieldValue(v) {
   if (v == null) return null;
   if (Array.isArray(v)) return v.length === 1 ? fieldValue(v[0]) : null;
@@ -109,7 +126,7 @@ export function mapIssue(issue, fieldMap = {}) {
   const facts = candidates(description, f, fieldMap);
 
   const money = single(facts.amount, (v) => JSON.stringify(parseAmount(v)));
-  const parsed = money ? JSON.parse(money) : null;
+  const parsed = (money ? JSON.parse(money) : null) ?? (facts.amount?.length ? null : amountFromSummary(f.summary));
   const decision = (issue.changelog?.histories || [])
     .filter((h) => h.items?.some((i) => i.field === 'status' && DECIDED_STATUSES.has(norm(i.toString))))
     .sort((a, b) => Date.parse(a.created) - Date.parse(b.created))

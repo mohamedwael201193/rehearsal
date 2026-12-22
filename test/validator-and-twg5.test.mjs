@@ -95,12 +95,24 @@ test('workflow gate: AUTO_APPROVED allows the transition', async () => {
   void validate;
 });
 
-test('workflow gate: a verdict that depends on goal data stays undecided and is allowed', async () => {
+test('workflow gate: a goal-dependent verdict blocks when every possible goal outcome is blocking', async () => {
+  // $1,500: if not linked to a goal it needs VP approval; if linked, "everything else" sends it to Finance.
+  // Either way the transition needs an approval, so the gate blocks without reading the graph.
   const { validate } = await gate({
     rule: { policyText: 'Purchases over $1,000 not linked to a goal need VP approval.\nEverything else needs Finance approval.', digest: 'd' },
     issues: { 'PUR-5': issue('PUR-5', ['Amount: $1,500', 'Vendor status: approved']) },
   });
-  assert.deepEqual(await validate({ issue: { key: 'PUR-5' } }), { result: true });
+  const out = await validate({ issue: { key: 'PUR-5' } });
+  assert.equal(out.result, false);
+  assert.match(out.errorMessage, /Needs Finance review/);
+});
+
+test('workflow gate: a goal-dependent verdict stays allowed when a goal link could auto-approve it', async () => {
+  const { validate } = await gate({
+    rule: { policyText: 'Requests linked to a goal are auto-approved.\nEverything else needs Finance approval.', digest: 'd' },
+    issues: { 'PUR-6': issue('PUR-6', ['Amount: $1,500', 'Vendor status: approved']) },
+  });
+  assert.deepEqual(await validate({ issue: { key: 'PUR-6' } }), { result: true });
 });
 
 test('workflow gate: unreadable issue or storage failure fails open', async () => {
