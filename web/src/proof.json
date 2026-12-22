@@ -1,0 +1,13 @@
+{
+  "tests": {
+    "passed": 308,
+    "total": 308
+  },
+  "verify": {
+    "passed": 14,
+    "total": 14
+  },
+  "externalHosts": 0,
+  "runsOnAtlassian": null,
+  "generatedAt": "2026-12-22T06:44:29.597Z"
+}

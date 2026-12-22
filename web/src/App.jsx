@@ -1,11 +1,37 @@
-import { Component, useState } from 'react';
+import { Component, useImperativeHandle, useRef, useState } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { useRehearsal } from './useRehearsal.js';
+import { AmbientProvider } from './motion/index.js';
+import { usePlayback } from './play/usePlayback.js';
+import Header from './shell/Header.jsx';
+import Footer from './shell/Footer.jsx';
+import Hero from './hero/Hero.jsx';
+import CounterStage from './stage/CounterStage.jsx';
+import Features from './features/Features.jsx';
+import Story from './story/Story.jsx';
+import ProofWall from './proof/ProofWall.jsx';
 import Workspace from './workspace/Workspace.jsx';
 import ReceiptPrinter from './printer/ReceiptPrinter.jsx';
 import PrinterDialog from './printer/PrinterDialog.jsx';
-import Hero from './story/Hero.jsx';
-import ScrollRehearsal from './story/ScrollRehearsal.jsx';
-import HowItWorks, { Footer } from './story/HowItWorks.jsx';
+
+/*
+  Section props. Each component is a default export and renders its own <section>(s).
+  The ids are set here, so the components must not repeat them.
+
+  Component               Props                                         Wrapper here
+  hero/Hero               r, onLaunch(), onPrint()                      none
+  stage/CounterStage      r                                             none
+  features/Features       r, openInDashboard({ policyId, requestId })   none
+  workspace/Workspace     r, playback, onPublish(data), onPrint()       section#try > div#workspace
+  story/Story             r                                             div#story
+  printer/ReceiptPrinter  r                                             owns section#receipt
+  proof/ProofWall         r                                             div#proof
+
+  r: the object from useRehearsal. playback: the object from play/usePlayback.
+  Build figures are imported where needed: import proof from '../proof.json'.
+  usePlayback lives in Dashboard, so a playing pass renders the dashboard only, and
+  Dashboard already puts playback.attach on #workspace.
+*/
 
 export class ErrorBoundary extends Component {
   state = { failed: false };
@@ -26,37 +52,40 @@ export class ErrorBoundary extends Component {
   }
 }
 
-const toWorkspace = () => document.getElementById('try')?.scrollIntoView();
+const toWorkspace = () => document.getElementById('workspace')?.scrollIntoView();
 
-function Wordmark() {
+function Dashboard({ r, controls, onPublish, onPrint }) {
+  const playback = usePlayback(r);
+  useImperativeHandle(controls, () => ({ showEnd: () => playback.seek(playback.total) }));
   return (
-    <a className="wordmark" href="#top">
-      <svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true">
-        {[1.5, 6.5, 11.5, 16.5, 21.5].map((y) => <line key={y} x1="0" x2="24" y1={y} y2={y} />)}
-        <path d="M15 16.5V6.5" stroke="#059669" strokeWidth="1.5" />
-        <circle cx="15" cy="16.5" r="2" fill="#fff" stroke="#059669" />
-        <circle cx="15" cy="6.5" r="4" fill="#059669" />
-      </svg>
-      Rehearsal
-    </a>
+    <div id="workspace" ref={playback.attach}>
+      <Workspace r={r} playback={playback} onPublish={onPublish} onPrint={onPrint} />
+    </div>
   );
 }
 
-export function App({ bridge }) {
+function Page({ bridge }) {
   const r = useRehearsal(bridge);
   const [printer, setPrinter] = useState({ open: false, publication: null });
+  const controls = useRef(null);
   const print = () => setPrinter({ open: true, publication: null });
   const published = (publication) => setPrinter({ open: true, publication });
+  const openInDashboard = ({ policyId, requestId = null }) => {
+    if (policyId) r.selectPolicy(policyId);
+    r.select(requestId);
+    controls.current?.showEnd();
+    toWorkspace();
+  };
   const dialog = (
     <PrinterDialog r={r} open={printer.open} publication={printer.publication} onClose={() => setPrinter({ open: false, publication: null })} />
   );
-  const workspace = <Workspace r={r} onPublish={published} onPrint={print} />;
+  const dashboard = <Dashboard r={r} controls={controls} onPublish={published} onPrint={print} />;
 
   if (r.mode === 'forge') {
     return (
       <main id="top">
         <h1 className="visually-hidden">Rehearsal</h1>
-        <div className="wrap section">{workspace}</div>
+        <div className="wrap">{dashboard}</div>
         <ReceiptPrinter r={r} />
         {dialog}
       </main>
@@ -65,27 +94,34 @@ export function App({ bridge }) {
 
   return (
     <>
-      <header className="wrap site-header" id="top">
-        <Wordmark />
-        <nav className="site-nav" aria-label="Page">
-          <a className="site-link" href="#how">How it works</a>
-          <a className="site-link" href="#receipt">Receipt</a>
-          <a className="button button-secondary" href="#try">Try the rule</a>
-        </nav>
-      </header>
+      <Header onLaunch={toWorkspace} />
       <main>
-        <Hero r={r} onTry={toWorkspace} onPrint={print} />
-        <ScrollRehearsal r={r} />
-        <section className="wrap section" id="try" aria-labelledby="try-title">
-          <h2 className="type-section" id="try-title">Try the rule</h2>
-          {workspace}
+        <Hero r={r} onLaunch={toWorkspace} onPrint={print} />
+        <CounterStage r={r} />
+        <Features r={r} openInDashboard={openInDashboard} />
+        <section className="section on-mist" id="try" aria-labelledby="try-title">
+          <div className="wrap">
+            <h2 className="type-section" id="try-title">Try the rule</h2>
+            {dashboard}
+          </div>
         </section>
+        <div id="story"><Story r={r} /></div>
         <ReceiptPrinter r={r} />
-        <div id="how"><HowItWorks /></div>
+        <div id="proof"><ProofWall r={r} /></div>
       </main>
       <Footer />
       {dialog}
     </>
+  );
+}
+
+export function App({ bridge }) {
+  return (
+    <MotionConfig reducedMotion="user">
+      <AmbientProvider>
+        <Page bridge={bridge} />
+      </AmbientProvider>
+    </MotionConfig>
   );
 }
 

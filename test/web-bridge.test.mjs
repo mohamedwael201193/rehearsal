@@ -26,9 +26,13 @@ test('demo publishing is marked simulated and returns no page or URL', async () 
   assert.doesNotMatch(JSON.stringify(out.data), /https?:|pageId|"url"/);
 });
 
-test('a failed call comes back as ok: false', async () => {
+test('a failed call comes back as ok: false, in plain words, with the detail in the console', async (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
   const bridge = wrap('forge', async () => { throw new Error('offline'); });
   const out = await bridge.listSpaces();
   assert.equal(out.ok, false);
-  assert.match(out.error.message, /offline/);
+  assert.equal(out.error.message, 'The request did not get through. Check your connection and try again.');
+  assert.equal(warn.mock.callCount(), 1);
+  assert.equal(warn.mock.calls[0].arguments[1], 'listSpaces');
+  assert.match(warn.mock.calls[0].arguments[2].message, /offline/);
 });

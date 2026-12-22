@@ -20,7 +20,8 @@ export function wrap(mode, call) {
         const response = await call(name, input);
         return typeof response?.ok === 'boolean' ? response : no('INTERNAL', 'No answer was received. Try again.');
       } catch (error) {
-        return no('INTERNAL', `The request did not get through. ${error?.message ?? ''}`.trim());
+        console.warn('Rehearsal request failed:', name, error);
+        return no('INTERNAL', 'The request did not get through. Check your connection and try again.');
       }
     };
   }
