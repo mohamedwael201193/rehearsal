@@ -52,6 +52,8 @@ export function useRehearsal(bridge) {
   const bump = () => setVersion((v) => v + 1);
 
   const requests = useMemo(() => applyTeams(data.requests, overrides, simulateEmpty), [data.requests, overrides, simulateEmpty]);
+  // The same requests with the empty-graph switch off.
+  const baseRequests = useMemo(() => applyTeams(data.requests, overrides, false), [data.requests, overrides]);
 
   const result = useMemo(
     () => localReplay({ ast, requests, announcementTeam, overrides, simulateEmpty, serverGap: data.audienceGap }),
@@ -220,7 +222,7 @@ export function useRehearsal(bridge) {
     redo: () => { history.redo(); bump(); },
     reset,
     canUndo: history.canUndo, canRedo: history.canRedo,
-    requests, result, run, knownTeams, sourceLabel: data.label,
+    requests, baseRequests, result, run, knownTeams, sourceLabel: data.label,
     simulateEmpty, setSimulateEmpty,
     announcementTeam, setAnnouncementTeam,
     assignTeam, ownerDecisions, setOwnerDecision,
