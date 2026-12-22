@@ -2,33 +2,53 @@
   <a href="https://rehearsal-policy.vercel.app"><img src="assets/rehearsal-banner.svg" alt="Rehearsal: rehearse the rule before you publish it." width="100%"></a>
 </p>
 
-**Rehearsal checks a spending rule against your existing Jira requests before you publish it, then checks every new request against it each week.** A Forge app for Jira and Confluence.
+**Each week, Rehearsal checks your purchase requests against your published spending rule and shows what slipped.** A Forge app for Jira and Confluence, for finance, procurement and operations leads.
 
-Rules change a few times a year; requests and spend change every day. The evidence here is 13 live issues on `burnrate.atlassian.net`, created for demonstration, and a benchmark of 192 invented requests: 48 in each of four department packs.
+Every new or updated purchase request is checked against the rule. The weekly view lists:
+
+- **Decided differently from the rule:** for example, a request approved by hand that the rule sends to VP approval.
+- **Budgets nearing or over their rolling cap:** for example, one vendor's spend at 80% or more of "Vendor spend over $25,000 per quarter".
+- **New unverified vendors** that no earlier request read names.
+- **Requests missing data:** for example, no amount on the issue.
+- **Unlinked goals:** a request that lost its goal link. This one is worked out when a person opens the app, because reading goals needs that person's access.
+
+Setup is one step: write the rule and rehearse it on your existing requests before you publish.
 
 ## Install and demo
 
 - **Install (production):** [judge installation link](https://developer.atlassian.com/console/install/61cb3d9c-49e4-4072-8f75-c5c442b275e7?signature=AYABeAhdgAMM8h9Ggiulv%2F2851cAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB2YKVmKwjG%2BFGpQxjcz6mVgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDAzeP9pzST5r7mm%2FRgIBEIA7l1WgmN%2FoOgtV%2BLOYt7aAVippcrcRPO23rYMQddyI3fOLi%2Fv4dQZAaVi0wSVHiytxOzhfcAUDwUMahXYAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH1iZg5t7qtk7ILwF3nZCz2AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMa9RduWvOxY%2BKJEifAgEQgDviaZhYicx2TXfI6%2FY%2FObM9a6QqW4NGK6RzOcU704nXwiIIlWRSwIgcA%2F444iMbDBi4L5%2FXfM3wDfuSbAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbZ8zGERrBG8fAELUwd1s0EAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAy0OsxFSI4IL2qEzjUCARCAOwsqHNO81HLAJU9kCCXoTiIWyLj56PybTj5%2FhP9v77nVg2jHtmpAcUsCHDYlCh%2FygKOVUiwdYtMOu4tiAgAAAAAMAAAQAAAAAAAAAAAAAAAAAG%2FtrwL2i4GLl%2BBcxHoQkML%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIqH%2Bq9uPMqwaqbb7rtHX8pJEu8ygUK16aLdgNZCH1FzYPS3Y7BcUqOa%2FX20qgVMabtw5atf2jZLeD6KUfoPYt6qwI%3D&product=jira&product=confluence)
 - **No install:** [live web demo](https://rehearsal-policy.vercel.app), the same engine on 48 invented requests (sample data).
 - **Video:** not recorded yet.
-- Development 4.6.0, production 3.3.0, both deployed from commit `bfa3ef0`, both eligible for Runs on Atlassian. Later commits change documentation only.
+- Development 4.7.0, production 3.4.0, from commit `af40e30`.
 
-## What it does each week
+## A week with Rehearsal
 
-- **Jira trigger:** checks each new or updated purchase request against the published rule.
-- **Issue panel** (`Rule check`): the verdict and the deciding sentence on the issue.
-- **Workflow gate** (optional): a Jira admin attaches it to a transition such as Approve.
-- **Weekly digest:** a scheduled job that runs inside the app and posts nowhere; you read it in the app. It lists:
-  - **exceptions:** this week's requests decided differently from the rule;
-  - **budget creep:** period totals at 80% of a cap or more (not team or goal totals, which need the graph);
-  - **new unverified vendors:** a new or unverified vendor that no earlier request read names;
-  - **missing data:** requests the rule cannot decide, and the fact that is missing.
-- **Newly unlinked goals:** computed only when a person opens the app, because reading goals needs that person's access.
-- **Period spend caps, Rovo agent and MCP server:** described below.
+| When | What happens | Who acts | Where |
+|---|---|---|---|
+| Before the rule goes out | The draft is replayed on existing requests; undecided ones are answered; the rule is published | Finance or operations lead | Rehearsal page in Jira or Confluence |
+| A request is created or edited | It is checked against the published rule | Nobody; a Jira trigger runs it | Jira |
+| An approver opens it | The verdict and the deciding sentence appear | Approver | `Rule check` panel on the Jira issue |
+| Someone tries to approve it | Optional gate blocks a clear violation | Approver; a Jira admin sets it up | Jira workflow transition |
+| Once a week | A digest is built and, if an administrator turned it on, written to a Confluence page | Finance or operations lead reads it | Rehearsal page, Confluence page |
+| Any time | Unlinked goals are checked when the app is opened | Team lead or policy owner | Rehearsal page |
+
+<a id="what-it-does-each-week"></a>
+
+**Delivery to Confluence** is optional and off by default. An administrator picks a space and confirms; the app creates one page there and updates only that page each week, using existing scopes. Everyone who can open the page sees issue keys, amounts and vendor names. It is covered by tests with mocked Confluence responses; a live delivery has not been observed.
+
+The digest's budget totals leave out team and goal caps, which need Teamwork Graph. See [Known limits](#known-limits).
+
+## Who uses it
+
+| Who | What they get |
+|---|---|
+| Finance or operations lead | The weekly list of what slipped, and a rehearsal of any rule change before publishing it |
+| Approvers | The verdict, approver and deciding sentence on the issue |
+| Team leads | Which of their team's requests a draft rule would change, and which lack data |
 
 ## Live in Jira with Teamwork Graph
 
-**These figures were observed on 22 December 2026 on development 4.1.0, an earlier build.** The current build has not been rechecked in a browser inside Jira; its live check is the [MCP run](#mcp-server) below. Site `burnrate.atlassian.net`, **13 live Jira issues, BURN-1 to BURN-14**. They are demonstration issues created for this test. Goal `GLECYPQP-1` (On track) is linked to BURN-5, 6 and 7; `GLECYPQP-2` (At risk) to BURN-8, 9 and 10.
+**These figures were observed on 22 December 2026 on development 4.1.0, an earlier build.** They have not been rechecked in a browser since. The later live check is the [MCP run](#mcp-server). Site `burnrate.atlassian.net`, **13 live Jira issues, BURN-1 to BURN-14**. They are demonstration issues created for this test. Goal `GLECYPQP-1` (On track) is linked to BURN-5, 6 and 7; `GLECYPQP-2` (At risk) to BURN-8, 9 and 10.
 
 The Goal-backed draft changes **7 of 13 answers, $27,350**:
 
@@ -55,6 +75,10 @@ Turning Goal links off made BURN-9 to 13 undecided ($19,080), with 5 of 13 chang
 
 The weekly check in that build reported 14 requests, 6 drifted, $33,210 exposure. It is 14 and not 13 because the rehearsal reads the 13 issues labelled `purchase-request` (BURN-1 to BURN-14 without BURN-4), while the weekly check also counts BURN-4, a $25,000 vendor renewal that has an amount but no label.
 
+<img src="docs/screenshots/06-forge-jira-shell.png" alt="Rehearsal inside Jira: the weekly strip, 7 of 13 answers changed and the Teamwork Graph panel" width="100%">
+
+<sub>Live Jira on `burnrate.atlassian.net`, development 4.1.0, demonstration issues.</sub>
+
 ## Rule types
 
 Rules are written in **controlled English**, one rule per sentence. A sentence the compiler does not understand is reported as **not understood** and is not applied.
@@ -70,9 +94,21 @@ Rules are written in **controlled English**, one rule per sentence. A sentence t
 
 - **Period totals** use rolling windows of 7, 30, 90 or 365 days ending at each request, including it. Refused requests are not counted. If an earlier amount is unknown, the total is "at least" that figure: it decides only if it is already over the limit.
 - **Approver lanes:** each named approver has its own lane. A move from Finance to Legal is reported as **rerouted** and is not counted as a changed answer.
-- **Currency:** fixed planning rates, EUR 1.08 and GBP 1.27 to USD, built into the app; they are not market rates. Other currencies stay undecided.
+- **Currency:** set your own rate in the rule text, "Exchange rate: 1 EUR = 1.10 USD.", and the receipt digest covers it. Without one, built-in planning rates apply (EUR 1.08 and GBP 1.27 to USD); they are not market rates. Other currencies stay undecided.
+- **Team names** come from Teamwork Graph on a live site, plus a short list of common names. If a rule names a team that was not found on the site, the app warns you.
 - A missing fact leaves the request undecided.
 - Budget-caps draft on the 48 sample requests: 28 of 48 answers change, $52,076, 1 undecided and 6 rerouted; reviews move from Finance (28 to 18) and VP (7 to 1) to CFO (0 to 23), Legal (0 to 8) and Security (0 to 2).
+
+## Why native Jira, Confluence and Jira Service Management don't solve this
+
+| Native option | What it does | What it cannot do |
+|---|---|---|
+| Jira workflow conditions, validators and approvals | Enforce a rule on requests **from now on** | Show what a **draft** rule would have done to requests already decided |
+| Jira Automation rules | Route or flag new issues by field values | Replay a written policy against history, or explain which sentence decided each request |
+| Confluence policy pages | Store and announce the rule | Test the wording, flag sentences it cannot read, or list requests the announcement misses |
+| JQL filters and dashboards | Count requests by field | Compare two rule versions request by request, or separate "would change" from "cannot decide" |
+
+Rehearsal fills that gap: it compiles the draft rule, replays it on past purchase requests, and shows every answer that would change, every request it cannot decide, and the dollars affected, before the rule is published.
 
 ## Rovo agent
 
@@ -85,14 +121,14 @@ Rules are written in **controlled English**, one rule per sentence. A sentence t
 | `ablate-teamwork-graph` | Undecided counts with and without graph edges | "How many answers depend on teams, goals and goal health?" |
 | `weekly-drift-check` | This week's requests that drifted from the published rule | "What drifted from the spending rule this week?" |
 
-- **Test locally:** `node --test test/rovo-e2e.test.mjs` runs the actions in a harness with mocked platform responses (6 tests; 20 more test each action).
+- **Test locally:** `node --test test/rovo-e2e.test.mjs` runs the actions in a harness with mocked platform responses (26 tests cover the actions).
 - **Try in Jira:** open Rovo chat, pick **Rehearsal Policy Advisor**, and use a prompt above. A live Rovo chat run has not been observed yet.
 
 ## MCP server
 
 `npm run mcp` starts a stdio server with no dependencies (protocol `2025-06-18`). Five tools: `rehearsal_compile_policy`, `rehearsal_replay_policy`, `rehearsal_find_smallest_fix`, `rehearsal_measure_graph_impact` and `rehearsal_rehearse_live_jira`. The first four run on sample or supplied requests and make no network call. The fifth reads live Jira, read-only, using `JIRA_BASE_URL`, `FORGE_EMAIL` and `FORGE_API_TOKEN` from the environment. Teams and goals are not available over an API token, so rules that need them stay undecided.
 
-**Verified live with the deployed commit** on 22 December 2026 on `burnrate.atlassian.net`: 13 issues read, and the policy below changed 5 of 13, $30,480, with 3 undecided.
+**Verified live** on 22 December 2026, with the commit then deployed (`af40e30`), on `burnrate.atlassian.net`: 13 issues read, and the policy below changed 5 of 13, $30,480, with 3 undecided.
 
 > Gift cards are always refused. Requests up to $750 from approved vendors are auto-approved. Requests over $10,000 need VP approval. Everything else goes to Finance.
 
@@ -117,7 +153,7 @@ printf '%s\n' \
 
 `npm ci && npm test && npm run verify`
 
-- **492** tests, including **15** for the MCP server and **26** for the Rovo actions
+- **503** tests, including **15** for the MCP server and **26** for the Rovo actions
 - **20,000** seeded fuzz cases
 - **27** verifier checks
 
@@ -138,25 +174,12 @@ All 13 scopes in `manifest.yml`. The manifest declares no external hosts, and th
 | `read:graph:goal-update:atlassian` | `twg-client.js`: `atlassianGoalUpdates` |
 | `read:graph:space:confluence` | `twg-client.js`: `atlassianTeamsBySpace` |
 | `read:page:confluence` | `confluence-adapter.js`: read the rule page |
-| `write:page:confluence` | `confluence-adapter.js`: publish the rule and receipt |
+| `write:page:confluence` | `confluence-adapter.js`: publish the rule and receipt; update the weekly digest page if turned on |
 | `read:space:confluence` | `confluence-adapter.js`: list spaces |
 
 ## The problem
 
-Finance, operations, procurement, marketing and HR teams change spending rules a few times a year: a new approval limit, a tighter travel cap, a vendor rule. The rule is written in Confluence, announced, and only then does anyone find out what it does to real requests. Approvers discover surprises one ticket at a time, and the people who wrote the rule cannot see in advance which past decisions it would reverse.
-
-### Why native Jira, Confluence and Jira Service Management don't solve this
-
-| Native option | What it does | What it cannot do |
-|---|---|---|
-| Jira workflow conditions, validators and approvals | Enforce a rule on requests **from now on** | Show what a **draft** rule would have done to requests already decided |
-| Jira Automation rules | Route or flag new issues by field values | Replay a written policy against history, or explain which sentence decided each request |
-| Confluence policy pages | Store and announce the rule | Test the wording, flag sentences it cannot read, or list requests the announcement misses |
-| JQL filters and dashboards | Count requests by field | Compare two rule versions request by request, or separate "would change" from "cannot decide" |
-
-Rehearsal fills that gap: it compiles the draft rule, replays it on past purchase requests, and shows every answer that would change, every request it cannot decide, and the dollars affected, before the rule is published.
-
-**Who uses it:** the finance or operations lead who owns the spending policy, the approvers who apply it, and the team leads whose requests it changes.
+A spending rule is written in Confluence and announced. After that, requests keep arriving: some are approved against the rule, spend with one vendor builds up across many small requests, and some lack an amount. Approvers see one ticket at a time, so the person who owns the rule has no single view of it.
 
 ## How it works
 
@@ -166,9 +189,7 @@ Rehearsal fills that gap: it compiles the draft rule, replays it on past purchas
 
 ## Tour of the product
 
-<img src="docs/screenshots/06-forge-jira-shell.png" alt="Rehearsal running inside Jira on burnrate.atlassian.net" width="100%">
-
-The next four screenshots are from the interface build (desktop at 1440 px, phone at 390 px), running on sample data.
+The four screenshots below are from the interface build (desktop at 1440 px, phone at 390 px), running on sample data.
 
 ### 1 · Open mid-replay
 
@@ -256,11 +277,11 @@ These observations were made on an earlier build and were not repeated for the c
 
 - The benchmark's 192 requests are invented. They do not describe any customer.
 - Rules are English only, in the wording above. "X or Y" approval is not supported.
-- Exchange rates are fixed.
+- Exchange rates are the ones in the rule text or the built-in planning rates; there is no market feed.
 - Period totals read at most 300 issues of history; if the history is longer or unreadable, the gate and issue checks leave a cap undecided.
 - The weekly digest, issue trigger and workflow gate never read the graph, so team and goal totals stay undecided there. The gate is fail-open: it blocks only clear violations.
 - Graph lookups have a time budget (18 seconds per screen load) and depend on the viewer's permissions; what is not read stays unknown.
-- Not observed live: the current build in a browser, a space with linked teams, a goal-health rule changing an answer, and a Rovo chat session.
+- Not observed live: the weekly digest, the current build in a browser, a space with linked teams, a goal-health rule changing an answer, and a Rovo chat session.
 - There is no demo video yet.
 
 ## Policy packs
@@ -300,7 +321,7 @@ The built-in procurement quarter holds **48 invented requests** (FIN-101 to FIN-
 <details>
 <summary><b>Test suite and verifier</b></summary>
 
-- `npm test`: **492** tests (Node test runner), including **20,000** seeded fuzz cases (`test/fuzz.test.mjs`, seed `20261222`).
+- `npm test`: **503** tests (Node test runner), including **20,000** seeded fuzz cases (`test/fuzz.test.mjs`, seed `20261222`).
 - `forge lint`: **0 errors, 0 warnings** ("No issues found").
 - `npm run verify`: **27** checks passed, including the drafts of all four packs, receipt verification, pinned content hash, tamper detection on one amount and one policy character, and the Teamwork Graph off-switch leaving team-dependent requests undecided.
 - `web/src/proof.json`, which the interface reads for its proof wall, is generated from a real run by `node scripts/proof.mjs --runs-on-atlassian`.
@@ -314,7 +335,7 @@ The built-in procurement quarter holds **48 invented requests** (FIN-101 to FIN-
 | Missing team data never decides a request | `npm run verify` | `test/twg.test.mjs` |
 | 0 external hosts | Inspect `permissions` in the manifest | `manifest.yml` |
 | Runs on Atlassian eligible | `forge deploy` eligibility output | `manifest.yml` |
-| Deployed Forge versions | `forge eligibility` per environment | development 4.6.0, production 3.3.0, commit `bfa3ef0` |
+| Deployed Forge versions | `forge eligibility` per environment | development 4.7.0, production 3.4.0, commit `af40e30` |
 | Sample draft results in [Policy packs](#policy-packs) | `npm run verify` | `src/data/q4-finance-ledger.js`, `src/data/policy-packs.js` |
 
 ## Run it yourself
