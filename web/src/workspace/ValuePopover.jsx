@@ -13,8 +13,8 @@ export default function ValuePopover({ anchorKey, rootRef, kind, value, teams, c
   const numeric = kind !== 'team';
   const [spec] = useState(() => (numeric ? sliderSpec(value, kind) : null));
   const show = (n) => formatThreshold(n, kind, { currency: currency ?? 'USD' });
-  const name = kind === 'percent' ? 'Percentage' : kind === 'days' ? 'Days' : `Amount${per === 'person' ? ' per person' : ''}`;
-  const unitWords = kind === 'percent' ? 'percent' : kind === 'days' ? 'days' : currency === 'EUR' ? 'euros' : 'dollars';
+  const name = kind === 'percent' ? 'Percentage' : kind === 'days' ? 'Days' : kind === 'hours' ? 'Hours' : `Amount${per ? ` per ${per}` : ''}`;
+  const unitWords = kind === 'percent' ? 'percent' : kind === 'days' || kind === 'hours' ? kind : { EUR: 'euros', GBP: 'pounds' }[currency] ?? 'dollars';
   const limit = (n) => Math.max(0, kind === 'percent' ? Math.min(100, n) : n);
   const [typed, setTyped] = useState(null);
   const anchor = useCallback(() => rootRef.current?.querySelector(`[data-token="${anchorKey}"]`), [rootRef, anchorKey]);
@@ -98,7 +98,7 @@ export default function ValuePopover({ anchorKey, rootRef, kind, value, teams, c
             onChange={(e) => { setTyped(null); onPreview(Number(e.target.value)); }}
             onPointerUp={onCommit} onPointerCancel={onCommit} onKeyUp={onCommit} onBlur={onCommit}
           />
-          {per === 'person' && <p className="ws-small">Per person</p>}
+          {per && <p className="ws-small">Per {per}</p>}
         </>
       ) : (
         <ul className="ws-teams">

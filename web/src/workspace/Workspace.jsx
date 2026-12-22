@@ -52,7 +52,7 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
   const [clauseId, tokenIndex] = openKey?.split(':') ?? [];
   const clause = ast.clauses.find((c) => c.id === clauseId);
   const token = clause?.tokens[Number(tokenIndex)];
-  const editing = token && ['amount', 'percent', 'days', 'team'].includes(token.type) && clause.enabled;
+  const editing = token && ['amount', 'percent', 'days', 'hours', 'team'].includes(token.type) && clause.enabled;
   useEffect(() => { if (openKey && !editing) setOpenKey(null); }, [openKey, editing]);
 
   const onPreview = (value) => {

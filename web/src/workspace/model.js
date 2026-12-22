@@ -52,6 +52,7 @@ export function valueWords(q) {
   if (Number.isFinite(q.amount)) parts.push(cash(q.amount));
   if (Number.isFinite(q.percent)) parts.push(formatThreshold(q.percent, 'percent'));
   if (Number.isFinite(q.days)) parts.push(formatThreshold(q.days, 'days'));
+  if (Number.isFinite(q.hours)) parts.push(formatThreshold(q.hours, 'hours'));
   if (Number.isInteger(q.attendees)) {
     parts.push(plural(q.attendees, 'attendee'));
     if (q.attendees > 0 && Number.isFinite(q.amount)) parts.push(`${cash(Math.round((q.amount / q.attendees) * 100) / 100)} per person`);
@@ -111,14 +112,14 @@ export function clauseParts(clause) {
 // Step and range for the slider, fixed for as long as the popover is open.
 export function sliderSpec(value, unit = 'amount') {
   if (unit === 'percent') return { min: 0, max: 100, step: 1 };
-  if (unit === 'days') return { min: 0, max: Math.max(30, Math.ceil((value * 3) / 10) * 10), step: 1 };
+  if (unit === 'days' || unit === 'hours') return { min: 0, max: Math.max(30, Math.ceil((value * 3) / 10) * 10), step: 1 };
   const step = value < 200 ? 5 : value < 1000 ? 25 : value < 5000 ? 50 : value < 20000 ? 250 : 1000;
   const max = Math.ceil(Math.max(value * 3, 1000) / (step * 20)) * step * 20;
   return { min: 0, max, step };
 }
 
 export function parseAmount(raw, unit = 'amount') {
-  const noise = { amount: /[$€,\s]/g, percent: /[%\s]/g, days: /days?|[,\s]/g }[unit];
+  const noise = { amount: /[$€£,\s]/g, percent: /[%\s]/g, days: /days?|[,\s]/g, hours: /hours?|[,\s]/g }[unit];
   const s = String(raw).replace(noise, '');
   if (unit === 'percent' && Number(s) > 100) return null;
   return /^\d+(\.\d{1,2})?$/.test(s) ? Number(s) : null;
