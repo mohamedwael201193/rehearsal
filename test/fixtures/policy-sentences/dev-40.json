@@ -1,0 +1,1070 @@
+{
+  "description": "Development half of a benchmark of verbatim sentences from public purchasing, p-card and travel policies, labelled by hand from their plain meaning.",
+  "splitRule": "SHA-256 of each exact sentence (UTF-8); sort all 80 by hex digest; first 40 are locked, last 40 are dev.",
+  "selectionRule": "In each policy, take sentences from the sections on thresholds, approvals, quotes/bids, prohibited purchases and travel or expense limits, in document order, up to at most 10 per policy; skip only headings, table rows, fragments that depend entirely on the preceding text, and duplicates.",
+  "sentences": [
+    {
+      "id": "S070",
+      "sentence": "This requirement includes multiple goods and services transactions performed by the same vendor that are individually under $10,000 but that collectively exceed $10,000.",
+      "source": {
+        "org": "City of San Mateo, California",
+        "document": "Policy 402 Purchasing Policy",
+        "url": "https://www.cityofsanmateo.org/DocumentCenter/View/80994",
+        "section": "2. Award Authorization Levels; 3. Financial Documentation Requirements",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "multiple transactions with the same vendor",
+        "amount": {
+          "min": 10000,
+          "minInclusive": false,
+          "max": null,
+          "maxInclusive": false,
+          "currency": "USD",
+          "per": null
+        },
+        "actions": [
+          {
+            "type": "purchase_order",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "individually under $10,000 but collectively over"
+      }
+    },
+    {
+      "id": "S059",
+      "sentence": "The State Procurement Office has established that the pCard cannot be used for certain categories of merchants.",
+      "source": {
+        "org": "State of Hawaii",
+        "document": "Purchasing Card Program and Procedures manual (Rev. 10/2021)",
+        "url": "https://spo.hawaii.gov/wp-content/uploads/2021/10/pCardManual-10.21.pdf",
+        "section": "Overall Process; Restricted Purchases and Blocked MCCs",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "certain categories of merchants",
+        "amount": null,
+        "actions": [
+          {
+            "type": "prohibited",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S041",
+      "sentence": "A minimum of three quotes should be secured, whether verbal or written, and listed in Section A.",
+      "source": {
+        "org": "Loyola University New Orleans",
+        "document": "Purchasing: Procurement Thresholds",
+        "url": "https://finance.loyno.edu/purchasing/bids-quotes-sole-source-procurement",
+        "section": "Procurement Thresholds",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": null,
+        "actions": [
+          {
+            "type": "quotes",
+            "who": null,
+            "count": 3
+          },
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "appears under the $2,500 to $9,999 heading"
+      }
+    },
+    {
+      "id": "S068",
+      "sentence": "Award authority level may not be delegated permanently.",
+      "source": {
+        "org": "City of San Mateo, California",
+        "document": "Policy 402 Purchasing Policy",
+        "url": "https://www.cityofsanmateo.org/DocumentCenter/View/80994",
+        "section": "2. Award Authorization Levels; 3. Financial Documentation Requirements",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "permanent delegation of award authority",
+        "amount": null,
+        "actions": [
+          {
+            "type": "prohibited",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S077",
+      "sentence": "Each employee is responsible for his or her own request for reimbursement.",
+      "source": {
+        "org": "University of North Carolina Asheville",
+        "document": "Policy 401 Travel, Transportation, Per Diem",
+        "url": "https://www.unca.edu/policies/policy-401/",
+        "section": "III.B Lodging: Conditions for Lodging Reimbursement; Excess Lodging",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "S006",
+      "sentence": "The threshold values are to be applied on the anticipated total contract expenditure, including any servicing or add on costs and should be inclusive of VAT.",
+      "source": {
+        "org": "RCSI University of Medicine and Health Sciences",
+        "document": "RCSI Procurement Policy 2024",
+        "url": "https://staff.rcsi.ie/wp-content/uploads/2024/09/Procurement-Policy-2024.pdf",
+        "section": "Thresholds",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "S005",
+      "sentence": "All single or cumulative purchases for €50,000 and above (ex VAT) will be subject to a written formal tender process.",
+      "source": {
+        "org": "Trinity College Dublin",
+        "document": "TCD Procurement Policies and Procedures (version 21, August 2026)",
+        "url": "https://www.tcd.ie/media/tcd/infocompliance/pdfs/TCD-Procurement-Policies-and-Procedures-version21-Aug-2026.pdf",
+        "section": "2.1.3 University Procurement Policy, items 10-12",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": {
+          "min": 50000,
+          "minInclusive": true,
+          "max": null,
+          "maxInclusive": false,
+          "currency": "EUR",
+          "per": null
+        },
+        "actions": [
+          {
+            "type": "competitive_bid",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "applies to single or cumulative value, excluding VAT"
+      }
+    },
+    {
+      "id": "S072",
+      "sentence": "Documentation from the traveler is required to substantiate that the overnight lodging was necessary and accomplished.",
+      "source": {
+        "org": "University of North Carolina Asheville",
+        "document": "Policy 401 Travel, Transportation, Per Diem",
+        "url": "https://www.unca.edu/policies/policy-401/",
+        "section": "III.B Lodging: Conditions for Lodging Reimbursement; Excess Lodging",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "overnight lodging",
+        "amount": null,
+        "actions": [
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S018",
+      "sentence": "If multiple quotes are not possible, the reasons shall be documented.",
+      "source": {
+        "org": "Wash Wader Research Group",
+        "document": "Procurement Policy",
+        "url": "https://wwrg.org.uk/wp-content/uploads/2023/10/Procurement-Policy-2023.docx.pdf",
+        "section": "Once-off purchases of goods and services",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": null,
+        "actions": [
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "multiple quotes not possible"
+      }
+    },
+    {
+      "id": "S035",
+      "sentence": "Competition is not required when using an existing contract (including consortium, state, local, or University negotiated contracts) because the vendor was selected based on appropriate competition at the time the contract was awarded.",
+      "source": {
+        "org": "University of Denver",
+        "document": "FINA 2.10.033 Procurement",
+        "url": "https://www.du.edu/sites/default/files/2026-10/FINA%202.10.033%20Procurement%20CLEAN.pdf",
+        "section": "II.E Competition Requirements and II.F Competition Exceptions",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "purchases using an existing contract",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "competition not required"
+      }
+    },
+    {
+      "id": "S051",
+      "sentence": "For computer hardware, software, and internet services not covered by the categories mentioned earlier, approval from the Information Security Advisory Committee (ISAC) member supporting your Department/Division or Elected/Appointed Official is required.",
+      "source": {
+        "org": "Jefferson County, Colorado",
+        "document": "Procurement Card Policy and Procedures",
+        "url": "https://www.jeffco.us/DocumentCenter/View/290/Procurement-Card-Procedure-PDF",
+        "section": "H. P-Card Uses",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "computer hardware, software and internet services not covered by the earlier categories",
+        "amount": null,
+        "actions": [
+          {
+            "type": "approval",
+            "who": "ISAC member supporting your Department/Division or Elected/Appointed Official",
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S074",
+      "sentence": "Overnight lodging may only be authorized and paid to support business needs and final travel destinations that equal or exceed 35 miles, calculated from the employee’s home or duty station, whichever is less, to the final travel destination.",
+      "source": {
+        "org": "University of North Carolina Asheville",
+        "document": "Policy 401 Travel, Transportation, Per Diem",
+        "url": "https://www.unca.edu/policies/policy-401/",
+        "section": "III.B Lodging: Conditions for Lodging Reimbursement; Excess Lodging",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "overnight lodging",
+        "amount": null,
+        "actions": [
+          {
+            "type": "prohibited",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "not allowed unless destination is 35 miles or more from home or duty station (whichever is less) and supports business needs"
+      }
+    },
+    {
+      "id": "S048",
+      "sentence": "If you have any inquiries regarding allowable P-Card purchases, please contact the procurement card specialist at purchasing@jeffco.us for further assistance.",
+      "source": {
+        "org": "Jefferson County, Colorado",
+        "document": "Procurement Card Policy and Procedures",
+        "url": "https://www.jeffco.us/DocumentCenter/View/290/Procurement-Card-Procedure-PDF",
+        "section": "H. P-Card Uses",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "S042",
+      "sentence": "If the purchase is a sole-source procurement, fill in Sections A, B & C and provide additional justification within Section B.",
+      "source": {
+        "org": "Loyola University New Orleans",
+        "document": "Purchasing: Procurement Thresholds",
+        "url": "https://finance.loyno.edu/purchasing/bids-quotes-sole-source-procurement",
+        "section": "Procurement Thresholds",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "sole-source procurement",
+        "amount": null,
+        "actions": [
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S061",
+      "sentence": "If the cardholder attempts to charge at any of the merchants included in the blocked categories, the purchase will be declined.",
+      "source": {
+        "org": "State of Hawaii",
+        "document": "Purchasing Card Program and Procedures manual (Rev. 10/2021)",
+        "url": "https://spo.hawaii.gov/wp-content/uploads/2021/10/pCardManual-10.21.pdf",
+        "section": "Overall Process; Restricted Purchases and Blocked MCCs",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "S063",
+      "sentence": "Exceptions to the above may be granted by the jurisdiction’s chief procurement officer on a limited basis upon demonstration of sufficient justification or extenuating circumstances.",
+      "source": {
+        "org": "State of Hawaii",
+        "document": "Purchasing Card Program and Procedures manual (Rev. 10/2021)",
+        "url": "https://spo.hawaii.gov/wp-content/uploads/2021/10/pCardManual-10.21.pdf",
+        "section": "Overall Process; Restricted Purchases and Blocked MCCs",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "exceptions to restricted purchases and blocked merchant categories",
+        "amount": null,
+        "actions": [
+          {
+            "type": "approval",
+            "who": "jurisdiction’s chief procurement officer",
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "limited basis, sufficient justification or extenuating circumstances"
+      }
+    },
+    {
+      "id": "S044",
+      "sentence": "The bid process requires formal, written bids to be submitted by potential vendors and for this documentation to be forwarded to Procurement Services upon completion of the bid process.",
+      "source": {
+        "org": "Loyola University New Orleans",
+        "document": "Purchasing: Procurement Thresholds",
+        "url": "https://finance.loyno.edu/purchasing/bids-quotes-sole-source-procurement",
+        "section": "Procurement Thresholds",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "formal bid process",
+        "amount": null,
+        "actions": [
+          {
+            "type": "competitive_bid",
+            "who": null,
+            "count": null
+          },
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": "upon completion of the bid process",
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S014",
+      "sentence": "If the lowest quote is not chosen the reasons shall be documented.",
+      "source": {
+        "org": "Wash Wader Research Group",
+        "document": "Procurement Policy",
+        "url": "https://wwrg.org.uk/wp-content/uploads/2023/10/Procurement-Policy-2023.docx.pdf",
+        "section": "Once-off purchases of goods and services",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": null,
+        "actions": [
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "lowest quote not chosen"
+      }
+    },
+    {
+      "id": "S026",
+      "sentence": "If it is not possible to get the requisite number of quotes as the item or product is very specialised, the lead trustee should produce a statement at the next trustee meeting detailing why and this will be logged along with the decision in the meeting notes and decision log.",
+      "source": {
+        "org": "Society of Research Software Engineering",
+        "document": "Procurement Policy",
+        "url": "https://society-rse.org/about/policies/procurement-policy/",
+        "section": "Procurement process by amount",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": null,
+        "actions": [
+          {
+            "type": "documentation",
+            "who": "lead trustee",
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": "at the next trustee meeting",
+        "otherConditions": "requisite number of quotes not possible because the item is very specialised"
+      }
+    },
+    {
+      "id": "S032",
+      "sentence": "Individuals may not split orders or transactions into multiple purchases in order to avoid the competition thresholds.",
+      "source": {
+        "org": "University of Denver",
+        "document": "FINA 2.10.033 Procurement",
+        "url": "https://www.du.edu/sites/default/files/2026-10/FINA%202.10.033%20Procurement%20CLEAN.pdf",
+        "section": "II.E Competition Requirements and II.F Competition Exceptions",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "splitting orders or transactions to avoid competition thresholds",
+        "amount": null,
+        "actions": [
+          {
+            "type": "prohibited",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S037",
+      "sentence": "ALL requisitions (for contracts or purchase orders), regardless of amount, require Purchasing’s approval.",
+      "source": {
+        "org": "Loyola University New Orleans",
+        "document": "Purchasing: Procurement Thresholds",
+        "url": "https://finance.loyno.edu/purchasing/bids-quotes-sole-source-procurement",
+        "section": "Procurement Thresholds",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "requisitions (for contracts or purchase orders)",
+        "amount": null,
+        "actions": [
+          {
+            "type": "approval",
+            "who": "Purchasing",
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S071",
+      "sentence": "Prior approval must be obtained to qualify for reimbursement for overnight stays.",
+      "source": {
+        "org": "University of North Carolina Asheville",
+        "document": "Policy 401 Travel, Transportation, Per Diem",
+        "url": "https://www.unca.edu/policies/policy-401/",
+        "section": "III.B Lodging: Conditions for Lodging Reimbursement; Excess Lodging",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "overnight stays",
+        "amount": null,
+        "actions": [
+          {
+            "type": "approval",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": "prior to the stay",
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S024",
+      "sentence": "£1001 – £10,000 – Lead trustee may want to get 2 quotes, present the summary to the board for vote.",
+      "source": {
+        "org": "Society of Research Software Engineering",
+        "document": "Procurement Policy",
+        "url": "https://society-rse.org/about/policies/procurement-policy/",
+        "section": "Procurement process by amount",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": {
+          "min": 1001,
+          "minInclusive": true,
+          "max": 10000,
+          "maxInclusive": true,
+          "currency": "GBP",
+          "per": "year"
+        },
+        "actions": [
+          {
+            "type": "quotes",
+            "who": null,
+            "count": 2
+          },
+          {
+            "type": "approval",
+            "who": "the board",
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "getting 2 quotes is optional"
+      }
+    },
+    {
+      "id": "S019",
+      "sentence": "If the lowest quote is not chosen, or only one quote is supplied, the reasons shall be documented.",
+      "source": {
+        "org": "Wash Wader Research Group",
+        "document": "Procurement Policy",
+        "url": "https://wwrg.org.uk/wp-content/uploads/2023/10/Procurement-Policy-2023.docx.pdf",
+        "section": "Once-off purchases of goods and services",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": null,
+        "actions": [
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "lowest quote not chosen or only one quote supplied"
+      }
+    },
+    {
+      "id": "S029",
+      "sentence": "In so far as practicable, purchases shall be made on the basis of competitive prices, considering quality, suitability, delivery, and service.",
+      "source": {
+        "org": "University of Denver",
+        "document": "FINA 2.10.033 Procurement",
+        "url": "https://www.du.edu/sites/default/files/2026-10/FINA%202.10.033%20Procurement%20CLEAN.pdf",
+        "section": "II.E Competition Requirements and II.F Competition Exceptions",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": null,
+        "actions": [
+          {
+            "type": "competitive_bid",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "in so far as practicable"
+      }
+    },
+    {
+      "id": "S003",
+      "sentence": "All single or cumulative purchases over €5,000 (ex VAT) and less than €50,000 (ex VAT) will require three written quotations.",
+      "source": {
+        "org": "Trinity College Dublin",
+        "document": "TCD Procurement Policies and Procedures (version 21, August 2026)",
+        "url": "https://www.tcd.ie/media/tcd/infocompliance/pdfs/TCD-Procurement-Policies-and-Procedures-version21-Aug-2026.pdf",
+        "section": "2.1.3 University Procurement Policy, items 10-12",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": {
+          "min": 5000,
+          "minInclusive": false,
+          "max": 50000,
+          "maxInclusive": false,
+          "currency": "EUR",
+          "per": null
+        },
+        "actions": [
+          {
+            "type": "quotes",
+            "who": null,
+            "count": 3
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "applies to single or cumulative value, excluding VAT"
+      }
+    },
+    {
+      "id": "S007",
+      "sentence": "The Office of Research and Innovation must be consulted on all contracts/ purchases over €25,000 (excluding VAT) as these must be advertised on the government e‐tenders website.",
+      "source": {
+        "org": "RCSI University of Medicine and Health Sciences",
+        "document": "RCSI Procurement Policy 2024",
+        "url": "https://staff.rcsi.ie/wp-content/uploads/2024/09/Procurement-Policy-2024.pdf",
+        "section": "Thresholds",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": {
+          "min": 25000,
+          "minInclusive": false,
+          "max": null,
+          "maxInclusive": false,
+          "currency": "EUR",
+          "per": null
+        },
+        "actions": [
+          {
+            "type": "other",
+            "who": "The Office of Research and Innovation",
+            "count": null
+          },
+          {
+            "type": "competitive_bid",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "excluding VAT; NB note heading refers to publicly funded projects and research grants"
+      }
+    },
+    {
+      "id": "S034",
+      "sentence": "Consequently, certain unique goods or services are not required to be competitively bid.",
+      "source": {
+        "org": "University of Denver",
+        "document": "FINA 2.10.033 Procurement",
+        "url": "https://www.du.edu/sites/default/files/2026-10/FINA%202.10.033%20Procurement%20CLEAN.pdf",
+        "section": "II.E Competition Requirements and II.F Competition Exceptions",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "certain unique goods or services",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "competitive bidding not required"
+      }
+    },
+    {
+      "id": "S015",
+      "sentence": "Where specialised services are required from a known reliable provider to meet a short deadline created by a grant provider, the Trustees will proceed with one quotation subject to the agreement of a quorum of Trustees.",
+      "source": {
+        "org": "Wash Wader Research Group",
+        "document": "Procurement Policy",
+        "url": "https://wwrg.org.uk/wp-content/uploads/2023/10/Procurement-Policy-2023.docx.pdf",
+        "section": "Once-off purchases of goods and services",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "specialised services from a known reliable provider",
+        "amount": null,
+        "actions": [
+          {
+            "type": "quotes",
+            "who": null,
+            "count": 1
+          },
+          {
+            "type": "approval",
+            "who": "a quorum of Trustees",
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "to meet a short deadline created by a grant provider"
+      }
+    },
+    {
+      "id": "S079",
+      "sentence": "Excess lodging authorization for in-state, out-of-state, and out-of-country travel must be obtained in advance by completing a pre-approval.",
+      "source": {
+        "org": "University of North Carolina Asheville",
+        "document": "Policy 401 Travel, Transportation, Per Diem",
+        "url": "https://www.unca.edu/policies/policy-401/",
+        "section": "III.B Lodging: Conditions for Lodging Reimbursement; Excess Lodging",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "excess lodging (in-state, out-of-state and out-of-country travel)",
+        "amount": null,
+        "actions": [
+          {
+            "type": "approval",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": "in advance",
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S046",
+      "sentence": "An itemized invoice is required from the contractor for all services.",
+      "source": {
+        "org": "Jefferson County, Colorado",
+        "document": "Procurement Card Policy and Procedures",
+        "url": "https://www.jeffco.us/DocumentCenter/View/290/Procurement-Card-Procedure-PDF",
+        "section": "H. P-Card Uses",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "services",
+        "amount": null,
+        "actions": [
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S016",
+      "sentence": "Quote will be accepted by quorum of all trustees or all trustees email.",
+      "source": {
+        "org": "Wash Wader Research Group",
+        "document": "Procurement Policy",
+        "url": "https://wwrg.org.uk/wp-content/uploads/2023/10/Procurement-Policy-2023.docx.pdf",
+        "section": "Once-off purchases of goods and services",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "quotes",
+        "amount": null,
+        "actions": [
+          {
+            "type": "approval",
+            "who": "quorum of all trustees",
+            "count": null
+          }
+        ],
+        "alternatives": "quorum of all trustees or all trustees email",
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S065",
+      "sentence": "The City Manager has delegated award authority up to $50,000 to each Department Head.",
+      "source": {
+        "org": "City of San Mateo, California",
+        "document": "Policy 402 Purchasing Policy",
+        "url": "https://www.cityofsanmateo.org/DocumentCenter/View/80994",
+        "section": "2. Award Authorization Levels; 3. Financial Documentation Requirements",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "contract awards",
+        "amount": {
+          "min": null,
+          "minInclusive": false,
+          "max": 50000,
+          "maxInclusive": true,
+          "currency": "USD",
+          "per": null
+        },
+        "actions": [
+          {
+            "type": "approval",
+            "who": "Department Head",
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S049",
+      "sentence": "The P-Card may be used for emergency purchases as described in the County’s Purchasing Procedures.",
+      "source": {
+        "org": "Jefferson County, Colorado",
+        "document": "Procurement Card Policy and Procedures",
+        "url": "https://www.jeffco.us/DocumentCenter/View/290/Procurement-Card-Procedure-PDF",
+        "section": "H. P-Card Uses",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "emergency purchases by P-Card",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "permitted as described in the Purchasing Procedures"
+      }
+    },
+    {
+      "id": "S052",
+      "sentence": "Additional guidance can be found in the Information Technology Resources Policy.",
+      "source": {
+        "org": "Jefferson County, Colorado",
+        "document": "Procurement Card Policy and Procedures",
+        "url": "https://www.jeffco.us/DocumentCenter/View/290/Procurement-Card-Procedure-PDF",
+        "section": "H. P-Card Uses",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "S033",
+      "sentence": "When procuring goods or services on the University’s behalf, purchase recommendations should be evaluated on several factors, including price, quality, delivery, service, past performance, and reliability.",
+      "source": {
+        "org": "University of Denver",
+        "document": "FINA 2.10.033 Procurement",
+        "url": "https://www.du.edu/sites/default/files/2026-10/FINA%202.10.033%20Procurement%20CLEAN.pdf",
+        "section": "II.E Competition Requirements and II.F Competition Exceptions",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "S001",
+      "sentence": "For single or cumulative purchases up to €5,000 (ex VAT), a single quotation should be sought from a competent party.",
+      "source": {
+        "org": "Trinity College Dublin",
+        "document": "TCD Procurement Policies and Procedures (version 21, August 2026)",
+        "url": "https://www.tcd.ie/media/tcd/infocompliance/pdfs/TCD-Procurement-Policies-and-Procedures-version21-Aug-2026.pdf",
+        "section": "2.1.3 University Procurement Policy, items 10-12",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": {
+          "min": null,
+          "minInclusive": false,
+          "max": 5000,
+          "maxInclusive": true,
+          "currency": "EUR",
+          "per": null
+        },
+        "actions": [
+          {
+            "type": "quotes",
+            "who": null,
+            "count": 1
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "applies to single or cumulative value, excluding VAT"
+      }
+    },
+    {
+      "id": "S043",
+      "sentence": "The formal bid process should be undertaken for any purchase of goods or services over $10,000 by the requesting department.",
+      "source": {
+        "org": "Loyola University New Orleans",
+        "document": "Purchasing: Procurement Thresholds",
+        "url": "https://finance.loyno.edu/purchasing/bids-quotes-sole-source-procurement",
+        "section": "Procurement Thresholds",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "goods or services",
+        "amount": {
+          "min": 10000,
+          "minInclusive": false,
+          "max": null,
+          "maxInclusive": false,
+          "currency": "USD",
+          "per": null
+        },
+        "actions": [
+          {
+            "type": "competitive_bid",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S017",
+      "sentence": "Three written quotes shall be sought.",
+      "source": {
+        "org": "Wash Wader Research Group",
+        "document": "Procurement Policy",
+        "url": "https://wwrg.org.uk/wp-content/uploads/2023/10/Procurement-Policy-2023.docx.pdf",
+        "section": "Once-off purchases of goods and services",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": null,
+        "actions": [
+          {
+            "type": "quotes",
+            "who": null,
+            "count": 3
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "S009",
+      "sentence": "These advertisements and related communications will be managed through The Office of Research and Innovation which must be involved from the outset of the project.",
+      "source": {
+        "org": "RCSI University of Medicine and Health Sciences",
+        "document": "RCSI Procurement Policy 2024",
+        "url": "https://staff.rcsi.ie/wp-content/uploads/2024/09/Procurement-Policy-2024.pdf",
+        "section": "Policy",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    }
+  ]
+}
