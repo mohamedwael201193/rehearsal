@@ -74,11 +74,11 @@ test('nothing is created without a project and confirmation', async () => {
   assert.equal(s.calls.length, 0);
 });
 
-test('six labelled issues are created, run by key, and not repeated', async () => {
+test('twelve labelled issues are created, run by key, and not repeated', async () => {
   const s = setup();
   const out = (await s.seed()).data;
   assert.equal(out.status, 'CREATED');
-  assert.equal(out.keys.length, 6);
+  assert.equal(out.keys.length, 12);
   assert.match(out.jql, /project = "OPS" AND labels = "rehearsal-sample"/);
   const sent = s.creates()[0].body.issueUpdates.map((u) => u.fields);
   assert.ok(sent.every((f) => f.summary.startsWith('[rehearsal-sample]') && f.issuetype.id === '3' && f.labels[0] === 'rehearsal-sample'));
@@ -87,7 +87,7 @@ test('six labelled issues are created, run by key, and not repeated', async () =
   assert.doesNotMatch(JSON.stringify(sent), /bot|gone/);
 
   const run = (await s.call('runRehearsal', { text: SAMPLE_POLICIES[0].text, issueKeys: out.keys })).data;
-  assert.equal(run.requests.length, 6);
+  assert.equal(run.requests.length, 12);
   assert.equal(run.requests[0].requester.displayName, 'Vee');
   assert.equal(run.requests[0].requesterSource, 'SAMPLE_ASSIGNED');
   assert.ok(run.requests.every((r) => r.amount && r.category && r.vendorStatus && r.previousOutcome));
@@ -103,16 +103,16 @@ test('six labelled issues are created, run by key, and not repeated', async () =
 test('one person and refused assignment still create everything', async () => {
   const s = setup({ users: [], assign: 403 });
   const out = (await s.seed({ projectId: '1', confirm: true })).data;
-  assert.equal(out.keys.length, 6);
-  assert.equal(out.unassigned.length, 6);
+  assert.equal(out.keys.length, 12);
+  assert.equal(out.unassigned.length, 12);
 });
 
 test('partial and total failure are reported', async () => {
   const out = (await setup({ failAt: [1, 4] }).seed()).data;
   assert.equal(out.status, 'PARTIAL');
   assert.equal(out.failed, 2);
-  assert.deepEqual(out.keys, ['OPS-1', 'OPS-3', 'OPS-4', 'OPS-6']);
-  assert.equal((await setup({ failAt: [0, 1, 2, 3, 4, 5] }).seed()).error.code, 'SAMPLE_FAILED');
+  assert.deepEqual(out.keys, ['OPS-1', 'OPS-3', 'OPS-4', 'OPS-6', 'OPS-7', 'OPS-8', 'OPS-9', 'OPS-10', 'OPS-11', 'OPS-12']);
+  assert.equal((await setup({ failAt: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }).seed()).error.code, 'SAMPLE_FAILED');
 });
 
 test('a required custom field is explained', async () => {
