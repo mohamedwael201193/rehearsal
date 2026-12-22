@@ -108,22 +108,37 @@ export function buildReceipt({
     (trace) => trace.rehearsedOutcome === 'UNDECIDED' && ownerDecisions[trace.requestId],
   ).length;
   const sample = (source ?? run?.source) === 'DEMO_LEDGER';
+  // Without any US dollar amount the receipt counts answers and prints no money.
+  const dollars = !requests.length || requests.some((q) => q.currency === 'USD' && Number.isFinite(q.amount));
+  const approvers = {};
+  for (const trace of differs ? [] : result.traces ?? []) {
+    if (trace.approver) approvers[trace.approver] = (approvers[trace.approver] ?? 0) + 1;
+  }
   const dataLabel = sample ? LEDGER_LABEL : sourceLabel || run?.label || 'Jira requests';
 
   const rows = [
     { type: 'title', text: title || 'Untitled policy' },
     { type: 'time', text: formatTime(used.timestamp, { timeZone }) },
     { type: 'rule' },
-    { type: 'big', label: 'Answers changed', value: `${summary.flipped} of ${summary.total}`, note: `${money(summary.flippedAmount)} affected` },
-    { type: 'big', label: 'Net change', value: net.amount, note: net.words },
+    { type: 'big', label: 'Answers changed', value: `${summary.flipped} of ${summary.total}`, note: dollars ? `${money(summary.flippedAmount)} affected` : 'requests replayed' },
+    ...(dollars ? [{ type: 'big', label: 'Net change', value: net.amount, note: net.words }] : []),
     { type: 'rule', dashed: true },
     ...[['Loosened', 'LOOSENED'], ['Tightened', 'TIGHTENED'], ['Refused', 'NEWLY_BLOCKED']].map(([label, name]) => ({
-      type: 'pair', label: `${label} ${direction(name).count}`, value: money(direction(name).amount),
+      type: 'pair', label: dollars ? `${label} ${direction(name).count}` : label, value: dollars ? money(direction(name).amount) : String(direction(name).count),
     })),
-    { type: 'pair', label: `Undecided ${summary.undecided}`, value: money(summary.undecidedAmount) },
+    { type: 'pair', label: dollars ? `Undecided ${summary.undecided}` : 'Undecided', value: dollars ? money(summary.undecidedAmount) : String(summary.undecided) },
   ];
+  const others = Object.entries(summary.otherCurrencies ?? {});
+  if (others.length) {
+    rows.push({ type: 'text', text: 'Dollar figures count US dollars only' });
+    for (const [code, o] of others) rows.push({ type: 'pair', label: `${code} requests changed`, value: `${o.flipped} of ${o.requests}` });
+  }
   if (summary.undecided && !differs) {
     rows.push({ type: 'text', text: `Owner decided ${decided} of ${summary.undecided} undecided` });
+  }
+  if (Object.keys(approvers).length) {
+    rows.push({ type: 'rule', dashed: true }, { type: 'heading', text: 'Named approvers' });
+    for (const [who, count] of Object.entries(approvers).sort()) rows.push({ type: 'pair', label: who, value: plural(count, 'request', 'requests') });
   }
   rows.push({ type: 'rule', dashed: true }, { type: 'heading', text: 'People' });
   rows.push(...peopleRows(differs ? null : result.audienceGap));

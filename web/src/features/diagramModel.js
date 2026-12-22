@@ -24,6 +24,9 @@ function amountWords(token, clause) {
 
 function partOf(token, clause) {
   if (token.type === 'team') return { field: 'Team', value: token.value };
+  if (token.type === 'percent') return { field: 'Discount', value: `${token.value}%` };
+  if (token.type === 'days') return { field: 'Days', value: String(token.value) };
+  if (token.type === 'goalHealth') return { field: 'Goal health', value: token.value.toLowerCase().replace('_', ' ') };
   if (token.type === 'amount') return { field: 'Amount', value: amountWords(token, clause) };
   if (token.type === 'vendor') return { field: 'Vendor', value: VENDOR_WORDS[token.value] ?? token.value };
   if (token.type === 'category') {

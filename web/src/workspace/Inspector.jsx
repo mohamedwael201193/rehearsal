@@ -1,4 +1,4 @@
-import { announcementWords, FACT_WORDS, money, shapeOf, TEAM_SOURCE_WORDS, VERDICT_WORDS } from './model.js';
+import { announcementWords, answerWords, FACT_WORDS, shapeOf, valueWords, TEAM_SOURCE_WORDS, VERDICT_WORDS } from './model.js';
 import { Shape } from './Instruments.jsx';
 
 const answer = (verdict) => VERDICT_WORDS[verdict] ?? 'No record';
@@ -22,7 +22,7 @@ export default function Inspector({ heading, ast, request, trace, gap, pending, 
   }
   const why = sentence(ast, trace);
   const teams = request.teams?.length ? request.teams.join(', ') : null;
-  const amount = request.currency === 'USD' || request.amount === null ? money(request.amount) : `${request.amount} ${request.currency}`;
+  const amount = valueWords(request);
   const person = (role, who) => (
     <div>
       <dt>{role}</dt>
@@ -43,7 +43,7 @@ export default function Inspector({ heading, ast, request, trace, gap, pending, 
         ) : (
           <>
             <Shape kind={shapeOf(trace)} />
-            {answer(trace.previousOutcome)} to <strong>{answer(trace.rehearsedOutcome)}</strong>
+            {answer(trace.previousOutcome)} to <strong>{answerWords(trace.rehearsedOutcome, trace.approver)}</strong>
             {trace.rehearsedOutcome === 'UNDECIDED' && ownerDecision && `, you chose ${VERDICT_WORDS[ownerDecision]}`}
           </>
         )}

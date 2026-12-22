@@ -41,7 +41,7 @@ export default function SmallestFixPanel({ r, onPreviewAst, open: controlledOpen
         }}
       >
         <span>{open ? 'Hide suggested fixes' : 'Suggest a fix'}</span>
-        <span className="ws-fix-hint">Deterministic · $0 AI</span>
+        <span className="ws-fix-hint">Deterministic</span>
       </button>
 
       {open && (

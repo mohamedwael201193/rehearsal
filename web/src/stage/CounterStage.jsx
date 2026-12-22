@@ -42,7 +42,9 @@ export default function CounterStage({ r }) {
             <p className="stg-source">{replayed}</p>
           </div>
           <div className="stg-figures">
-            <Figure
+            {!f.hasDollars ? (
+              <Figure value={<Counter value={f.undecided} countOnEnter />} label="requests cannot be decided yet" source={replayed} />
+            ) : <Figure
               value={<Counter value={f.dollars} format={money} countOnEnter />}
               label="dollars affected"
               source={replayed}
@@ -52,7 +54,7 @@ export default function CounterStage({ r }) {
                 valueText={`${money(f.dollars)} of ${money(f.allDollars)}`}
               />
               <p className="stg-extra">{`of ${money(f.allDollars)} requested`}</p>
-            </Figure>
+            </Figure>}
             <Figure
               value={audience.missed === null ? <><span aria-hidden="true">?</span><span className="visually-hidden">Unknown number of</span></> : <Counter value={audience.missed} countOnEnter />}
               label={audience.team ? `people the announcement to ${audience.team} would miss` : 'people missed: no announcement team chosen'}

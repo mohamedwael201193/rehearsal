@@ -1,6 +1,6 @@
 /* global __FORGE__ */
 import { compilePolicy, toggleClause } from '../../src/engine/policy-compiler.js';
-import { replay, computeGraphImpact } from '../../src/engine/replay-engine.js';
+import { replay, computeGraphImpact, usesGoalHealth } from '../../src/engine/replay-engine.js';
 import { suggestFixes } from '../../src/engine/smallest-fix.js';
 import { applyPackGoalLinks, getPolicyPack, DEFAULT_PACK_ID } from '../../src/data/policy-packs.js';
 import { createReceipt, canonicalJson, sha256 } from '../../src/engine/receipt.js';
@@ -61,8 +61,10 @@ export function createDemoBridge() {
       requests, result, traces: result.traces, summary: result.summary, audienceGap: result.audienceGap,
       graphImpact,
       graphEdges: {
+        goalUpdates: {
+          status: disableGoals ? 'empty' : 'sample', usedByPolicy: usesGoalHealth(ast), answersDecided: graphImpact.health?.answersDecided ?? 0,
+        },
         teams: { status: emptyTeams ? 'empty' : 'sample', disabled: emptyTeams, answersDecided: graphImpact.teams.answersDecided },
-        goalUpdates: { status: disableGoals ? 'empty' : 'sample' },
         goals: { status: disableGoals ? 'empty' : 'sample', sample: true, disabled: disableGoals, answersDecided: graphImpact.goals.answersDecided },
         space: { status: disableSpace ? 'empty' : 'sample', sample: true, disabled: disableSpace, linkedTeams: spaceTeams, missedTeams: graphImpact.space.missedTeams },
       },
@@ -102,13 +104,14 @@ export function createDemoBridge() {
           issueKey: req.key || req.id,
           summary: req.summary,
           amount: req.amount,
+          currency: req.currency,
           verdict: tr?.rehearsedOutcome ?? 'UNDECIDED',
           humanOutcome: req.previousOutcome,
           comparison: differs ? 'DIFFERS' : 'MATCHES',
         };
       });
       const drifted = records.filter((r) => r.comparison === 'DIFFERS');
-      const dollarsAtRisk = Math.round(drifted.reduce((s, r) => s + (Number(r.amount) || 0), 0) * 100) / 100;
+      const dollarsAtRisk = Math.round(drifted.reduce((s, r) => s + (r.currency === 'USD' ? Number(r.amount) || 0 : 0), 0) * 100) / 100;
       return ok({
         hasActiveRule: true,
         demoLabel: 'Weekly drift monitor',

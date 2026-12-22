@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { SPRING_UI } from '../motion/tokens.js';
-import { money, parseAmount, sliderSpec } from './model.js';
+import { formatThreshold } from '../../../src/engine/units.js';
+import { parseAmount, sliderSpec } from './model.js';
 
 const PHONE = '(max-width: 720px)';
 
 // Anchored under its token on wide screens, a bottom sheet on phones. The token is looked up by key
 // each time, so re-rendering the sentence never loses the anchor or the focus target.
-export default function ValuePopover({ anchorKey, rootRef, kind, value, teams, sentence, onPreview, onCommit, onClose }) {
+export default function ValuePopover({ anchorKey, rootRef, kind, value, teams, currency, per, sentence, onPreview, onCommit, onClose }) {
   const ref = useRef(null);
-  const [spec] = useState(() => (kind === 'amount' ? sliderSpec(value) : null));
+  const numeric = kind !== 'team';
+  const [spec] = useState(() => (numeric ? sliderSpec(value, kind) : null));
+  const show = (n) => formatThreshold(n, kind, { currency: currency ?? 'USD' });
+  const name = kind === 'percent' ? 'Percentage' : kind === 'days' ? 'Days' : `Amount${per === 'person' ? ' per person' : ''}`;
+  const unitWords = kind === 'percent' ? 'percent' : kind === 'days' ? 'days' : currency === 'EUR' ? 'euros' : 'dollars';
+  const limit = (n) => Math.max(0, kind === 'percent' ? Math.min(100, n) : n);
   const [typed, setTyped] = useState(null);
   const anchor = useCallback(() => rootRef.current?.querySelector(`[data-token="${anchorKey}"]`), [rootRef, anchorKey]);
   const close = useCallback((refocus) => {
@@ -62,36 +68,37 @@ export default function ValuePopover({ anchorKey, rootRef, kind, value, teams, s
     };
   }, [close, anchor]);
 
-  const step = (next) => { setTyped(null); onPreview(Math.max(0, next)); onCommit(); };
+  const step = (next) => { setTyped(null); onPreview(limit(next)); onCommit(); };
   const submit = () => {
-    const next = typed === null ? null : parseAmount(typed);
+    const next = typed === null ? null : parseAmount(typed, kind);
     setTyped(null);
     if (next !== null && next !== value) { onPreview(next); onCommit(); }
   };
 
   return (
-    <div ref={ref} className="ws-pop" role="dialog" aria-label={kind === 'amount' ? 'Change amount' : 'Change team'}>
+    <div ref={ref} className="ws-pop" role="dialog" aria-label={numeric ? `Change ${name.toLowerCase()}` : 'Change team'}>
       <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING_UI}>
       <p className="ws-pop-sentence">{sentence}</p>
-      {kind === 'amount' ? (
+      {numeric ? (
         <>
           <div className="ws-pop-row">
-            <button type="button" className="ws-step" aria-label={`Lower by ${money(spec.step)}`} onClick={() => step(value - spec.step)}>−</button>
+            <button type="button" className="ws-step" aria-label={`Lower by ${show(spec.step)}`} onClick={() => step(value - spec.step)}>−</button>
             <input
-              className="ws-pop-value" inputMode="decimal" aria-label="Amount in dollars"
-              value={typed ?? money(value)}
+              className="ws-pop-value" inputMode="decimal" aria-label={`${name} in ${unitWords}`}
+              value={typed ?? show(value)}
               onChange={(e) => setTyped(e.target.value)}
               onBlur={submit}
               onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
             />
-            <button type="button" className="ws-step" aria-label={`Raise by ${money(spec.step)}`} onClick={() => step(value + spec.step)}>+</button>
+            <button type="button" className="ws-step" aria-label={`Raise by ${show(spec.step)}`} onClick={() => step(value + spec.step)}>+</button>
           </div>
           <input
-            data-first type="range" className="ws-slider" aria-label="Amount" aria-valuetext={money(value)}
+            data-first type="range" className="ws-slider" aria-label={name} aria-valuetext={show(value)}
             min={spec.min} max={Math.max(spec.max, value)} step={spec.step} value={value}
             onChange={(e) => { setTyped(null); onPreview(Number(e.target.value)); }}
             onPointerUp={onCommit} onPointerCancel={onCommit} onKeyUp={onCommit} onBlur={onCommit}
           />
+          {per === 'person' && <p className="ws-small">Per person</p>}
         </>
       ) : (
         <ul className="ws-teams">

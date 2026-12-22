@@ -4,7 +4,8 @@ import { Reveal } from '../motion/Reveal.jsx';
 import { useDraw } from '../features/useDraw.js';
 import { Stroke } from '../features/Stroke.jsx';
 import { Mark } from '../features/Mark.jsx';
-import { formatDate, money, plural } from '../format.js';
+import { formatDate, plural } from '../format.js';
+import { valueWords } from '../workspace/model.js';
 import { changedRows, checks, MARQUEE_MIN, twoRows } from './proofModel.js';
 import proof from '../proof.json';
 import './proof.css';
@@ -30,7 +31,7 @@ function Items({ rows, hidden }) {
       {rows.map((row) => (
         <li key={row.id}>
           <span className="prf-key">{row.key}</span>
-          <span className="prf-amount">{money(row.amount, row.currency)}</span>
+          <span className="prf-amount">{valueWords(row)}</span>
           <span className="prf-change">
             <span className="prf-before">{row.before}</span>
             <span aria-hidden="true">→</span><span className="visually-hidden"> to </span>

@@ -1,11 +1,11 @@
 {
   "tests": {
-    "passed": 377,
-    "total": 377
+    "passed": 422,
+    "total": 422
   },
   "fuzz": {
-    "cases": 10500,
-    "passed": 10500,
+    "cases": 15500,
+    "passed": 15500,
     "seed": 20261222
   },
   "policyPacks": [
@@ -30,13 +30,14 @@
       "department": "RevOps",
       "requests": 48,
       "drafts": 3,
-      "defaultFlipped": 16,
-      "defaultFlippedAmount": 48990,
+      "defaultFlipped": 10,
+      "defaultFlippedAmount": 37930,
       "goalAblation": {
-        "full": 3,
-        "withoutTeams": 16,
-        "withoutGoals": 29,
-        "withoutGraph": 33
+        "full": 2,
+        "withoutTeams": 9,
+        "withoutGoals": 31,
+        "withoutGraph": 39,
+        "withoutHealth": 11
       }
     },
     {
@@ -45,13 +46,14 @@
       "department": "Operations",
       "requests": 48,
       "drafts": 3,
-      "defaultFlipped": 17,
-      "defaultFlippedAmount": 50160,
+      "defaultFlipped": 24,
+      "defaultFlippedAmount": 53960,
       "goalAblation": {
-        "full": 3,
-        "withoutTeams": 9,
-        "withoutGoals": 20,
-        "withoutGraph": 23
+        "full": 2,
+        "withoutTeams": 4,
+        "withoutGoals": 39,
+        "withoutGraph": 42,
+        "withoutHealth": 18
       }
     },
     {
@@ -60,21 +62,22 @@
       "department": "People Ops",
       "requests": 48,
       "drafts": 3,
-      "defaultFlipped": 15,
-      "defaultFlippedAmount": 47670,
+      "defaultFlipped": 12,
+      "defaultFlippedAmount": 41830,
       "goalAblation": {
         "full": 3,
-        "withoutTeams": 10,
-        "withoutGoals": 16,
-        "withoutGraph": 20
+        "withoutTeams": 4,
+        "withoutGoals": 30,
+        "withoutGraph": 30,
+        "withoutHealth": 15
       }
     }
   ],
   "verify": {
-    "passed": 16,
-    "total": 16
+    "passed": 26,
+    "total": 26
   },
   "externalHosts": 0,
   "runsOnAtlassian": true,
-  "generatedAt": "2026-12-22T12:38:43.541Z"
+  "generatedAt": "2026-12-22T16:47:59.958Z"
 }

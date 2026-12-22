@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { valueWords } from './model.js';
 
 const VERDICT_LABELS = {
   AUTO_APPROVED: 'Auto-approved',
@@ -48,12 +49,13 @@ export default function IssueRuleCheck({ bridge, issueKey }) {
     <div className="ws-issue-check" data-testid="issue-rule-check">
       <div className="ws-ic-row">
         <span className={`ws-ic-verdict is-${(d.verdict || 'UNDECIDED').toLowerCase()}`}>
-          {VERDICT_LABELS[d.verdict] ?? d.verdict}
+          {d.approver ? `Needs ${d.approver} approval` : VERDICT_LABELS[d.verdict] ?? d.verdict}
         </span>
         <span className={`ws-ic-status is-${(d.comparison || 'UNDECIDED').toLowerCase()}`}>
           {COMPARISON_LABELS[d.comparison] ?? d.comparison}
         </span>
       </div>
+      {valueWords(d) !== 'No amount' && <p className="ws-ic-sub">Request: {valueWords(d)}</p>}
       {d.decidingSentence && (
         <p className="ws-ic-clause">“{d.decidingSentence}”</p>
       )}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { changeWords, FACT_WORDS, money, PROVENANCE_WORDS, shapeOf, VERDICT_WORDS } from './model.js';
+import { changeWords, FACT_WORDS, PROVENANCE_WORDS, shapeOf, valueWords, VERDICT_WORDS } from './model.js';
 import { Shape } from './Instruments.jsx';
 
 function Detail({ r, request, trace, teams }) {
@@ -96,9 +96,7 @@ export default function RequestList({ r, result, view, teams }) {
                 <button type="button" className="ws-row" aria-expanded={open} onClick={() => r.select(open ? null : request.id)}>
                   <span className="ws-key">{request.key}</span>
                   <span className="ws-summary">{request.summary}</span>
-                  <span className="ws-amount">
-                    {request.currency === 'USD' || request.amount === null ? money(request.amount) : `${request.amount} ${request.currency}`}
-                  </span>
+                  <span className="ws-amount">{valueWords(request)}</span>
                   <span className="ws-team">{request.teams?.join(', ') || 'Team unknown'}</span>
                   <span className="ws-change">
                     <Shape kind={waiting ? 'same' : shapeOf(trace)} />

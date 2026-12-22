@@ -24,6 +24,8 @@ export function stageFigures(result, requests) {
     counts: KINDS.map(([kind, word]) => ({ kind, word, count: list.filter((t) => t.kind === kind).length })),
     dollars: result.summary.flippedAmount,
     allDollars: cents / 100,
+    hasDollars: requests.some((r) => r.currency === 'USD' && Number.isFinite(r.amount)),
+    undecided: result.summary.undecided,
     audience: {
       team: gap.announcementTeam,
       // With nobody checked there is no honest number of people missed.

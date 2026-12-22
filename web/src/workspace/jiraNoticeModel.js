@@ -6,7 +6,8 @@ export function jiraEmpty(r) {
 export function amountDiagnostic(r) {
   if (r.run?.mode !== 'jira' || !r.requests.length) return null;
   const loaded = r.requests.length;
-  const missing = r.requests.filter((q) => !Number.isFinite(q.amount) || q.amount === 0 || !q.previousOutcome).length;
+  const unmeasured = (q) => (!Number.isFinite(q.amount) || q.amount === 0) && !Number.isFinite(q.percent) && !Number.isFinite(q.days);
+  const missing = r.requests.filter((q) => unmeasured(q) || !q.previousOutcome).length;
   if (!missing) return null;
   const issues = loaded === 1 ? '1 Jira issue loaded' : loaded + ' Jira issues loaded';
   const them = missing === 1 ? '1 has' : missing + ' have';

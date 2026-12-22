@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { hasDollars } from '../workspace/model.js';
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { formatMoney } from '../format.js';
 import Stage from './Stage.jsx';
@@ -21,7 +22,7 @@ function stepsFor(data, total) {
     { name: 'Draft', text: `The rule is ${sentence.count} plain sentences.${sentence.amount ? ` ${sentence.amount} is one of the amounts you can change.` : ''}` },
     { name: 'Replay', text: `${total} past requests are answered again, in request order. ${summary.flipped} answers change and ${summary.undecided} stay undecided.` },
     { name: 'Untold audience', text: `${team ? `Their answer changes, but they are not in ${team}, the team being told.` : 'People whose answer changes but who are not being told.'} ${words.head} ${words.note}` },
-    { name: 'Receipt', text: `${summary.flipped} changed answers and ${formatMoney(summary.flippedAmount)} of requests, on one record with a SHA-256 digest.` },
+    { name: 'Receipt', text: `${summary.flipped} changed answers${hasDollars(data.requests) ? ` and ${formatMoney(summary.flippedAmount)} of requests` : ''}, on one record with a SHA-256 digest.` },
   ];
 }
 

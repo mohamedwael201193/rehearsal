@@ -203,6 +203,7 @@ body:has(.fs) { background: #f4f6f9; }
 #root:has(.fs) > main { min-height: 100vh; display: flex; flex-direction: column; }
 .fs { flex: 1 0 auto; min-height: 100vh; align-items: stretch; }
 .fs-rail { align-self: stretch; height: auto; min-height: 100vh; }
+@media (max-width: 899px) { .fs-rail { min-height: 0; } }
 .fs-team { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .fs-team .fs-tag { margin-left: 0; }
 .fs-btn.is-resolve { background: #fff; border-color: #94a3b8; color: #1e293b; }

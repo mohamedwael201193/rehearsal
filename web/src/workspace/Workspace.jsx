@@ -18,7 +18,7 @@ import JiraTools from './JiraTools.jsx';
 import { Empty, Loading } from './States.jsx';
 import { AmountNotice, JiraEmpty, jiraEmpty } from './JiraNotice.jsx';
 import './jira-notice.css';
-import { clauseParts, largestChange, money, partialView, plural, teamNote } from './model.js';
+import { clauseParts, currencyNote, hasDollars, largestChange, money, partialView, plural, teamNote } from './model.js';
 import './workspace.css';
 
 const TEAMS = ['Engineering', 'Finance', 'HR', 'Marketing', 'Operations', 'Sales', 'Support'];
@@ -51,7 +51,7 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
   const [clauseId, tokenIndex] = openKey?.split(':') ?? [];
   const clause = ast.clauses.find((c) => c.id === clauseId);
   const token = clause?.tokens[Number(tokenIndex)];
-  const editing = token && (token.type === 'amount' || token.type === 'team') && clause.enabled;
+  const editing = token && ['amount', 'percent', 'days', 'team'].includes(token.type) && clause.enabled;
   useEffect(() => { if (openKey && !editing) setOpenKey(null); }, [openKey, editing]);
 
   const onPreview = (value) => {
@@ -59,9 +59,9 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
     const from = base.clauses.find((c) => c.id === clauseId)?.tokens[Number(tokenIndex)];
     if (!from) return;
     try {
-      const next = from.type === 'amount'
-        ? patchClauseThreshold(base, clauseId, from.field, value)
-        : patchClauseTeam(base, clauseId, from.value, value);
+      const next = from.type === 'team'
+        ? patchClauseTeam(base, clauseId, from.value, value)
+        : patchClauseThreshold(base, clauseId, from.field, value, from.type);
       pending.current = next;
       setPreview(next);
     } catch {
@@ -162,11 +162,12 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
             <div className="ws-cell ws-head">
               <h3 className="ws-title">The score</h3>
               <p className="ws-result" data-testid="headline">
-                {summary.flipped} of {plural(view.answered, 'answer')} {summary.flipped === 1 ? 'changes' : 'change'}, {money(summary.flippedAmount)} affected
+                {summary.flipped} of {plural(view.answered, 'answer')} {summary.flipped === 1 ? 'changes' : 'change'}{hasDollars(r.requests) && `, ${money(summary.flippedAmount)} affected`}
               </p>
+              {currencyNote(summary) && <p className="ws-small">{currencyNote(summary)}</p>}
               {/* Announces settled results only, so dragging a slider or replaying stays quiet. */}
               <p className="ws-sr" aria-live="polite">
-                {summary.flipped} of {view.answered} answers change. {money(summary.flippedAmount)} affected.
+                {summary.flipped} of {view.answered} answers change.{hasDollars(r.requests) && ` ${money(summary.flippedAmount)} affected.`}
               </p>
               <Score
                 result={result} requests={r.requests} playhead={view.done ? undefined : answered}
@@ -193,9 +194,13 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
         </>
       )}
 
+      {r.mode === 'demo' && (
+        <p className="ws-small ws-rovo-line">Ask Rovo can rehearse a draft, check an issue against the published rule and show what Teamwork Graph contributes. These run inside Jira and Confluence, not on this page.</p>
+      )}
+
       {editing && !empty && (
         <ValuePopover
-          key={openKey} anchorKey={openKey} rootRef={rootRef} kind={token.type} value={token.value} teams={teams}
+          key={openKey} anchorKey={openKey} rootRef={rootRef} kind={token.type} value={token.value} teams={teams} currency={token.currency} per={token.per}
           sentence={clauseParts(clause).map((part) => (part.index === Number(tokenIndex)
             ? <strong key={part.at}>{part.text}</strong> : <span key={part.at}>{part.text}</span>))}
           onPreview={onPreview} onCommit={onCommit} onClose={() => setOpenKey(null)}

@@ -35,7 +35,7 @@ export function changedRows(result, requests) {
       return {
         id: t.requestId,
         key: request.key,
-        amount: request.amount,
+        amount: request.amount, percent: request.percent, days: request.days, attendees: request.attendees,
         currency: request.currency,
         before: VERDICT_WORDS[t.previousOutcome] ?? 'No record',
         after: VERDICT_WORDS[t.rehearsedOutcome],

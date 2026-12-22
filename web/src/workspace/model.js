@@ -1,5 +1,6 @@
 // Pure helpers for the workspace. No React, no DOM.
 import { replay } from '../../../src/engine/replay-engine.js';
+import { formatMoney, formatThreshold, THRESHOLD_UNITS } from '../../../src/engine/units.js';
 export const money = (n) => (Number.isFinite(n)
   ? `$${n.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}` : 'No amount');
 
@@ -13,14 +14,44 @@ export const PROVENANCE_WORDS = {
 
 export const FACT_WORDS = {
   amount: 'the amount', currency: 'an amount in US dollars', team_membership: "the requester's team",
+  percent: 'the discount percentage', days: 'the number of days', attendees: 'the number of attendees',
+  goal_link: 'whether it is linked to a goal', goal_health: "the linked goal's health",
   vendor_status: 'the vendor status', category: 'the category', policy_coverage: 'a rule that covers it',
 };
 
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+const isUsd = (q) => q.currency === 'USD' && Number.isFinite(q.amount);
+/* Dollar figures count US dollars only; some request sets have none. */
+export const hasDollars = (requests) => requests.some(isUsd);
+
+/* Everything measured on one request. A request without an amount never reads as $0. */
+export function valueWords(q) {
+  const parts = [];
+  const cash = (n) => (q.currency === 'USD' ? money(n) : q.currency ? formatMoney(n, q.currency) : String(n));
+  if (Number.isFinite(q.amount)) parts.push(cash(q.amount));
+  if (Number.isFinite(q.percent)) parts.push(formatThreshold(q.percent, 'percent'));
+  if (Number.isFinite(q.days)) parts.push(formatThreshold(q.days, 'days'));
+  if (Number.isInteger(q.attendees)) {
+    parts.push(plural(q.attendees, 'attendee'));
+    if (q.attendees > 0 && Number.isFinite(q.amount)) parts.push(`${cash(Math.round((q.amount / q.attendees) * 100) / 100)} per person`);
+  }
+  return parts.join(' · ') || 'No amount';
+}
+
+/* Said wherever dollar totals are shown and some requests are in another currency. */
+export function currencyNote(summary) {
+  const others = Object.entries(summary?.otherCurrencies ?? {});
+  if (!others.length) return null;
+  return `Dollar figures count US dollars only. Not added: ${others.map(([code, o]) => `${plural(o.requests, `${code} request`)}`).join(', ')}.`;
+}
+
+/* The named approver where the rule names one, else the plain answer. */
+export const answerWords = (verdict, approver) => approver ?? VERDICT_WORDS[verdict] ?? 'No record';
+
 export function changeWords(trace) {
   const before = VERDICT_WORDS[trace.previousOutcome] ?? 'No record';
-  const after = VERDICT_WORDS[trace.rehearsedOutcome];
+  const after = answerWords(trace.rehearsedOutcome, trace.approver);
   return trace.previousOutcome === trace.rehearsedOutcome ? `Still ${after}` : `${before} to ${after}`;
 }
 
@@ -40,14 +71,16 @@ export function clauseParts(clause) {
   let at = base;
   clause.tokens.forEach((token, index) => {
     let editable = false;
-    if (token.type === 'amount') editable = !token.scope;
+    if (THRESHOLD_UNITS.includes(token.type)) editable = !token.scope;
     if (token.type === 'team') {
       editable = !seenTeams.has(token.value);
       seenTeams.add(token.value);
     }
-    if (!editable || token.start < at) return;
+    // Read by the engine but not editable here: goal health and a named approver are highlighted.
+    const fact = token.type === 'goalHealth' || (token.type === 'verdict' && Boolean(token.approver));
+    if ((!editable && !fact) || token.start < at) return;
     if (token.start > at) parts.push({ at, text: clause.rawText.slice(at - base, token.start - base) });
-    parts.push({ at: token.start, text: token.rawText, token, index });
+    parts.push(editable ? { at: token.start, text: token.rawText, token, index } : { at: token.start, text: token.rawText, fact: token.type });
     at = token.end;
   });
   if (at < clause.span.end) parts.push({ at, text: clause.rawText.slice(at - base) });
@@ -55,14 +88,18 @@ export function clauseParts(clause) {
 }
 
 // Step and range for the slider, fixed for as long as the popover is open.
-export function sliderSpec(value) {
+export function sliderSpec(value, unit = 'amount') {
+  if (unit === 'percent') return { min: 0, max: 100, step: 1 };
+  if (unit === 'days') return { min: 0, max: Math.max(30, Math.ceil((value * 3) / 10) * 10), step: 1 };
   const step = value < 200 ? 5 : value < 1000 ? 25 : value < 5000 ? 50 : value < 20000 ? 250 : 1000;
   const max = Math.ceil(Math.max(value * 3, 1000) / (step * 20)) * step * 20;
   return { min: 0, max, step };
 }
 
-export function parseAmount(raw) {
-  const s = String(raw).replace(/[$,\s]/g, '');
+export function parseAmount(raw, unit = 'amount') {
+  const noise = { amount: /[$€,\s]/g, percent: /[%\s]/g, days: /days?|[,\s]/g }[unit];
+  const s = String(raw).replace(noise, '');
+  if (unit === 'percent' && Number(s) > 100) return null;
   return /^\d+(\.\d{1,2})?$/.test(s) ? Number(s) : null;
 }
 
@@ -178,9 +215,15 @@ export function announcementWords(person, gap, trace) {
 /* The changed request with the largest US dollar amount among these traces; the first in key order on a tie. */
 export function largestChange(requests, traces) {
   const changed = new Set(traces.filter((t) => t.flipped).map((t) => t.requestId));
-  const size = (q) => (q.currency === 'USD' && Number.isFinite(q.amount) ? q.amount : 0);
+  // US dollars first, then days, then percent, so a set without dollars still has a largest one.
+  const size = (q) => [isUsd(q) ? q.amount : 0, q.days || 0, q.percent || 0];
+  const larger = (a, b) => {
+    const [x, y] = [size(a), size(b)];
+    const i = x.findIndex((n, at) => n !== y[at]);
+    return i >= 0 && x[i] > y[i];
+  };
   return inKeyOrder(requests).filter((q) => changed.has(q.id))
-    .reduce((best, q) => (!best || size(q) > size(best) ? q : best), null);
+    .reduce((best, q) => (!best || larger(q, best) ? q : best), null);
 }
 
 /*

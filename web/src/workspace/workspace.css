@@ -684,3 +684,7 @@
   .ws-packs { padding: 8px 10px; }
   .ws-drift-loop { display: none; }
 }
+
+.ws-fact { background: var(--fog); color: inherit; border-bottom: 1px solid var(--slate); border-radius: 3px; padding: 0 2px; }
+.ws-gs-role { margin: 0; font-size: 13px; line-height: 18px; color: var(--slate); }
+.ws-rovo-line { margin-top: 16px; }

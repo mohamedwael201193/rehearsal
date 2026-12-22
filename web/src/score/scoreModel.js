@@ -45,7 +45,7 @@ export function scoreModel({ requests = [], traces = [], width = 960, playhead, 
     else if (changed) direction = trace.flipDirection;
     totals[line] += 1;
     return {
-      id: request.id, key: request.key, summary: request.summary ?? '', amount: request.amount, currency: request.currency,
+      id: request.id, key: request.key, summary: request.summary ?? '', amount: request.amount, currency: request.currency, percent: request.percent, days: request.days, attendees: request.attendees,
       index, x: pad + slot * (index + 0.5), y: yOf[line], line, outcome, previous, answered, changed, direction,
       shape: SHAPES[direction] ?? 'dot',
       fromY: changed && known ? yOf[previous] : null, pending: !answered && !known,

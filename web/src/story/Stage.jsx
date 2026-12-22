@@ -1,5 +1,6 @@
 /* One drawing that morphs with scroll progress: sentence, score, audience, receipt strip. */
 import { useLayoutEffect, useRef, useState } from 'react';
+import { hasDollars } from '../workspace/model.js';
 import { formatMoney } from '../format.js';
 import { LINE_NAMES, storyScene } from './storyScene.js';
 
@@ -99,7 +100,7 @@ function Drawing({ data, size, progress, digest, title, total }) {
         >
           <p className="st-paper-title">{title}</p>
           <p className="st-paper-big"><strong>{result.summary.flipped} of {total}</strong> answers changed</p>
-          <p className="st-paper-sub">{formatMoney(result.summary.flippedAmount)} affected, {result.summary.undecided} undecided</p>
+          <p className="st-paper-sub">{hasDollars(data.requests) ? `${formatMoney(result.summary.flippedAmount)} affected, ` : ''}{result.summary.undecided} undecided</p>
           <div className="st-paper-foot">
             <p className="st-paper-people">{words.head} {words.note}</p>
             <p className="st-paper-label">Tamper-evident SHA-256 digest</p>
@@ -180,7 +181,7 @@ function Drawing({ data, size, progress, digest, title, total }) {
         <dl className="st-figures" style={{ left: pad, right: pad, opacity: (2 * phase.toScore - 1) * gone }}>
           <div><dt>answered</dt><dd>{state.answered} of {total}</dd></div>
           <div><dt>changed</dt><dd>{state.changed}</dd></div>
-          <div><dt>affected</dt><dd>{formatMoney(state.dollars)}</dd></div>
+          {hasDollars(data.requests) && <div><dt>affected</dt><dd>{formatMoney(state.dollars)}</dd></div>}
         </dl>
       )}
       {heading > 0 && (

@@ -76,6 +76,7 @@ export default function PolicyEditor({ r, ast, decidingId, openKey, onOpen }) {
           >
             <p>
               {clauseParts(clause).map((part) => {
+                if (part.fact) return <mark key={`f${part.at - clause.span.start}`} className="ws-fact">{part.text}</mark>;
                 if (!part.token) return <span key={`t${part.at - clause.span.start}`}>{part.text}</span>;
                 const key = `${clause.id}:${part.index}`;
                 return (

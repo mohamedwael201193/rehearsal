@@ -33,7 +33,9 @@ export function applyGraphEdges(requests, { overrides = {}, disabledEdges = {}, 
   if (isLedger || (useSampleGraph && !hasLiveGoals)) {
     return applyPackGoalLinks(withTeams, packId, { enabled: true });
   }
-  return withTeams;
+  // Sample links a server run added for the sample switch are dropped once the switch is off.
+  return withTeams.map((r) => (r.goalProvenance === 'DEMO_GRAPH'
+    ? { ...r, goalLinked: null, goals: [], goalProvenance: 'UNKNOWN' } : r));
 }
 
 export function activeSpaceTeamsFor({ disabledEdges = {}, serverSpaceTeams = [], useSampleGraph = false, isLedger = false, packId = DEFAULT_PACK_ID } = {}) {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import AudienceGap from '../workspace/AudienceGap.jsx';
 import JiraTools from '../workspace/JiraTools.jsx';
 import ReceiptPrinter from '../printer/ReceiptPrinter.jsx';
-import { affectedCounts, money, plural } from '../workspace/model.js';
+import { affectedCounts, hasDollars, money, plural } from '../workspace/model.js';
 import { AmountNotice, JiraEmpty, jiraEmpty, publishAction } from '../workspace/JiraNotice.jsx';
 import WorkflowGate from './WorkflowGate.jsx';
 import './forge-shell.css';
@@ -78,7 +78,7 @@ function TeamsView({ r }) {
       for (const name of names) {
         const row = map.get(name) ?? { name, total: 0, changed: 0, amount: 0 };
         row.total += 1;
-        if (flipped.has(q.id)) { row.changed += 1; row.amount += Number(q.amount) || 0; }
+        if (flipped.has(q.id)) { row.changed += 1; row.amount += q.currency === 'USD' ? Number(q.amount) || 0 : 0; }
         map.set(name, row);
       }
     }
@@ -125,7 +125,7 @@ function TeamsView({ r }) {
           <span className="fs-chip">{result.summary.flipped} of {result.summary.total} changed</span>
         </header>
         <table className="fs-table">
-          <thead><tr><th scope="col">Team</th><th scope="col">Changed</th><th scope="col">Requests</th><th scope="col">Amount changed</th></tr></thead>
+          <thead><tr><th scope="col">Team</th><th scope="col">Changed</th><th scope="col">Requests</th>{hasDollars(requests) && <th scope="col">Amount changed</th>}</tr></thead>
           <tbody>
             {teams.map((t) => (
               <tr key={t.name} className={t.name === 'Team unknown' ? 'is-unknown' : undefined}>
@@ -135,7 +135,7 @@ function TeamsView({ r }) {
                   <b>{t.changed}</b>
                 </td>
                 <td>{t.total}</td>
-                <td>{money(t.amount)}</td>
+                {hasDollars(requests) && <td>{money(t.amount)}</td>}
               </tr>
             ))}
           </tbody>
@@ -202,6 +202,19 @@ function SetupView({ r }) {
         <JiraTools r={r} />
         {jiraEmpty(r) && !r.error && r.status !== 'loading' && <JiraEmpty r={r} />}
         <AmountNotice r={r} onSeed={() => window.dispatchEvent(new CustomEvent('rehearsal:seed'))} />
+      </section>
+      <section className="fs-card" aria-labelledby="fs-rovo-title" data-testid="ask-rovo">
+        <header className="fs-card-head">
+          <h2 id="fs-rovo-title">Ask Rovo</h2>
+          <span className="fs-chip">Read only</span>
+        </header>
+        <p className="fs-note">The Rehearsal agent in Rovo has three actions:</p>
+        <ul className="fs-note">
+          <li>Rehearse a policy draft</li>
+          <li>Check an issue against the published rule</li>
+          <li>Show what Teamwork Graph teams, goals and goal health contribute</li>
+        </ul>
+        <p className="fs-note">Example prompt: <q>Rehearse: Requests over $5,000 need VP approval. Everything else goes to Finance.</q></p>
       </section>
       <WorkflowGate r={r} />
       <div className="fs-health">
@@ -322,7 +335,7 @@ export default function ForgeShell({ r, dashboard, onPrint }) {
             <span className="fs-policy" title={r.title}>{r.title.replace(/\s*\(draft\)$/i, '')}</span>
           </div>
           {total > 0 && (
-            <p className="fs-impact"><b>{changed}/{total}</b> changed <span aria-hidden="true">·</span> <b>{money(summary?.flippedAmount ?? 0)}</b></p>
+            <p className="fs-impact"><b>{changed}/{total}</b> changed{hasDollars(r.requests) && <> <span aria-hidden="true">·</span> <b>{money(summary?.flippedAmount ?? 0)}</b></>}</p>
           )}
           <div className="fs-top-actions">
             <button type="button" className="fs-btn" onClick={onPrint} disabled={!total}>Print receipt</button>

@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { SPRING_VALUE } from '../motion/tokens.js';
+import { valueWords } from '../workspace/model.js';
 import { scoreModel, nearestNote, describeScore, followScroll } from './scoreModel.js';
-import { formatMoney, verdictLabel } from '../format.js';
+import { verdictLabel } from '../format.js';
 import './score.css';
 
 const LEGEND = [['Loosened', 'loosened', 'circle'], ['Tightened', 'tightened', 'diamond'],
@@ -40,7 +41,7 @@ function Note({ note, model, selected, tabbable, interactive, transition, onKeyD
       tabIndex={tabbable ? 0 : -1}
       data-id={note.id}
       aria-pressed={interactive ? selected : undefined}
-      aria-label={`${note.key}, ${note.summary}, ${formatMoney(note.amount, note.currency)}, ${verdictLabel(note.line)}${moved}`}
+      aria-label={`${note.key}, ${note.summary}, ${valueWords(note)}, ${verdictLabel(note.line)}${moved}`}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
       onBlur={onBlur}
@@ -216,7 +217,7 @@ export function Score({ result, requests, playhead, selectedId = null, onSelect,
         <p className="score-caption">
           {shown && !onInspect ? (
             <>
-              <span className="score-key">{shown.key}</span> {shown.summary}, {formatMoney(shown.amount, shown.currency)}.{' '}
+              <span className="score-key">{shown.key}</span> {shown.summary}, {valueWords(shown)}.{' '}
               <strong>{shown.fromY === null ? verdictLabel(shown.line) : `${verdictLabel(shown.previous)} to ${verdictLabel(shown.line)}`}</strong>
             </>
           ) : (

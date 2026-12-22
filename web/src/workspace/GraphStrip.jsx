@@ -23,9 +23,28 @@ export default function GraphStrip({ r }) {
     ? 'Removed'
     : goalsSample ? 'Sample' : hasLiveGoals ? 'Live' : 'Empty';
 
-  const spaceStatus = disabled.space
-    ? 'Removed'
-    : (serverEdges?.space?.status === 'live' ? 'Live' : r.spaceTeams?.length ? 'Sample' : 'Empty');
+  const live = serverEdges?.space?.sample ? null : serverEdges?.space?.status;
+  // Only live Jira data offers a choice; sample data has its own invented space.
+  const choosing = r.forge && !isLedger;
+  let spaceState = 'empty';
+  if (disabled.space) spaceState = 'removed';
+  else if (isLedger) spaceState = r.spaceTeams?.length ? 'sample' : 'empty';
+  else if (live === 'live' || live === 'partial') spaceState = live;
+  else if (r.useSampleGraph && r.spaceTeams?.length) spaceState = 'sample';
+  else if (!r.spaceId || live === 'not_chosen') spaceState = 'not-chosen';
+  else if (live === 'unavailable') spaceState = 'unavailable';
+  const spaceStatus = {
+    removed: 'Removed', sample: 'Sample', live: 'Live', partial: 'Partial', empty: 'Empty', 'not-chosen': 'Not chosen', unavailable: 'Unavailable',
+  }[spaceState];
+  const spaceMetric = () => {
+    if (disabled.space) return 'Space team check removed';
+    if (spaceState === 'not-chosen') return 'No announcement space chosen';
+    if (spaceState === 'unavailable') return 'Lookup failed, so space teams are unknown';
+    if (!r.spaceTeams?.length) return 'No teams linked to this space';
+    if (missedTeams.length) return `${missedTeams.length} affected ${missedTeams.length === 1 ? 'team' : 'teams'} missed`;
+    return 'All affected teams linked';
+  };
+  const health = impact?.health;
 
   const teamsDecided = impact?.teams?.answersDecided ?? 0;
   const goalsDecided = impact?.goals?.answersDecided ?? 0;
@@ -80,6 +99,7 @@ export default function GraphStrip({ r }) {
           <span className="ws-gs-impact-label">Measured graph impact</span>
           <span>
             Undecided: <b>{ladder.full}</b> with the graph → <b>{ladder.withoutTeams}</b> without team edges → <b>{ladder.withoutGoals}</b> without goal links → <b>{ladder.withoutGraph}</b> without the graph
+            {ladder.withoutHealth !== undefined && <>. <b>{ladder.withoutHealth}</b> without goal health only</>}
           </span>
         </p>
       )}
@@ -96,6 +116,7 @@ export default function GraphStrip({ r }) {
               ? `${teamsDecided} ${teamsDecided === 1 ? 'answer becomes' : 'answers become'} undecided`
               : `${teamsDecided} ${teamsDecided === 1 ? 'answer' : 'answers'} decided`}
           </p>
+          <p className="ws-gs-role">User teams settle answers. The team roster confirms membership.</p>
           <p className="ws-gs-edge-id">atlassianUserInTeams · atlassianTeamMembers</p>
           <label className="ws-gs-toggle">
             <span className="ws-switch">
@@ -127,6 +148,13 @@ export default function GraphStrip({ r }) {
                 ? `${goalsDecided} ${goalsDecided === 1 ? 'answer becomes' : 'answers become'} undecided`
                 : `${goalsDecided} ${goalsDecided === 1 ? 'answer' : 'answers'} decided`}
           </p>
+          {health && (
+            <p className="ws-gs-role" data-testid="health-metric">
+              {disabled.goals ? 'Goal health is removed with the goal links.'
+                : `Goal health settles ${health.answersDecided} ${health.answersDecided === 1 ? 'answer' : 'answers'}.`}
+            </p>
+          )}
+          <p className="ws-gs-role">Goals on work items and goal updates settle answers.</p>
           <p className="ws-gs-edge-id">jiraWorkItemGoals · atlassianGoalUpdates</p>
           {draftUsesGoals && goalHealth.length > 0 && (
             <ul className="ws-gs-health" data-testid="goal-health" aria-label="Goal health from the latest goal updates">
@@ -169,15 +197,20 @@ export default function GraphStrip({ r }) {
             <span className="ws-gs-name">Space audience</span>
             <span className={`ws-gs-badge is-${spaceStatus.toLowerCase()}`}>{spaceStatus}</span>
           </div>
-          <p className="ws-gs-metric">
-            {disabled.space
-              ? 'Space team check removed'
-              : missedTeams.length
-                ? `${missedTeams.length} affected ${missedTeams.length === 1 ? 'team' : 'teams'} missed`
-                : r.spaceTeams?.length
-                  ? 'All affected teams linked'
-                  : 'No space teams linked'}
-          </p>
+          <p className="ws-gs-metric" data-testid="space-metric">{spaceMetric()}</p>
+          {choosing && r.spaces?.length > 0 && (
+            <label className="ws-field">
+              Announcement space
+              <select value={r.spaceId} onChange={(e) => r.chooseSpace(e.target.value)} data-testid="space-select">
+                <option value="">Not chosen</option>
+                {r.spaceId && !r.spaces.some((s) => s.id === r.spaceId) && <option value={r.spaceId}>Current space</option>}
+                {r.spaces.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.key})</option>)}
+              </select>
+            </label>
+          )}
+          {choosing && r.spacesError && <p className="ws-small">Spaces could not be listed. {r.spacesError}</p>}
+          {choosing && r.spaces && !r.spaces.length && <p className="ws-small">No Confluence space is visible to you.</p>}
+          <p className="ws-gs-role">Decides who the announcement would miss. It changes no answer.</p>
           <p className="ws-gs-edge-id">atlassianTeamsBySpace</p>
           <label className="ws-gs-toggle">
             <span className="ws-switch">

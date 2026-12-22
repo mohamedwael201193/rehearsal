@@ -46,6 +46,12 @@ export function useRehearsal(bridge) {
   const [stamp, setStamp] = useState(0);
   const histories = useRef(new Map());
   const sequence = useRef(0);
+  // The announcement space, kept for the session. A ref too, so a load started now already sends it.
+  const [spaceId, setSpaceId] = useState('');
+  const spaceRef = useRef('');
+  const [spaces, setSpaces] = useState(null);
+  const [spacesError, setSpacesError] = useState('');
+  const spacesRef = useRef(null);
   const source = useRef({ mode: 'jira' });
 
   const simulateEmpty = Boolean(disabledEdges.teams);
@@ -74,23 +80,26 @@ export function useRehearsal(bridge) {
   const bump = () => setVersion((v) => v + 1);
 
   const isLedger = data.mode === 'ledger' || data.source === 'DEMO_LEDGER';
+  const sampleId = data.packId ?? DEFAULT_PACK_ID;
   const requests = useMemo(
-    () => applyGraphEdges(data.requests, { overrides, disabledEdges, useSampleGraph, isLedger }),
-    [data.requests, overrides, disabledEdges, useSampleGraph, isLedger],
+    () => applyGraphEdges(data.requests, { overrides, disabledEdges, useSampleGraph, isLedger, packId: sampleId }),
+    [data.requests, overrides, disabledEdges, useSampleGraph, isLedger, sampleId],
   );
   // The same requests with all edge-removal switches off (for ablation counts).
   const baseRequests = useMemo(
-    () => applyGraphEdges(data.requests, { overrides, disabledEdges: { teams: false, goals: false, space: false }, useSampleGraph, isLedger }),
-    [data.requests, overrides, useSampleGraph, isLedger],
+    () => applyGraphEdges(data.requests, { overrides, disabledEdges: { teams: false, goals: false, space: false }, useSampleGraph, isLedger, packId: sampleId }),
+    [data.requests, overrides, useSampleGraph, isLedger, sampleId],
   );
-  const serverSpaceTeams = data.graphEdges?.space?.linkedTeams ?? [];
+  // Sample space teams never carry over to live Jira data once the sample switch is off.
+  const serverSample = data.graphEdges?.space?.sample && !isLedger && !useSampleGraph;
+  const serverSpaceTeams = (!serverSample && data.graphEdges?.space?.linkedTeams) || NONE;
   const spaceTeams = useMemo(
-    () => activeSpaceTeamsFor({ disabledEdges, serverSpaceTeams, useSampleGraph, isLedger }),
-    [disabledEdges, serverSpaceTeams, useSampleGraph, isLedger],
+    () => activeSpaceTeamsFor({ disabledEdges, serverSpaceTeams, useSampleGraph, isLedger, packId: sampleId }),
+    [disabledEdges, serverSpaceTeams, useSampleGraph, isLedger, sampleId],
   );
   const baseSpaceTeams = useMemo(
-    () => activeSpaceTeamsFor({ disabledEdges: { space: false }, serverSpaceTeams, useSampleGraph, isLedger }),
-    [serverSpaceTeams, useSampleGraph, isLedger],
+    () => activeSpaceTeamsFor({ disabledEdges: { space: false }, serverSpaceTeams, useSampleGraph, isLedger, packId: sampleId }),
+    [serverSpaceTeams, useSampleGraph, isLedger, sampleId],
   );
 
   const result = useMemo(
@@ -121,27 +130,61 @@ export function useRehearsal(bridge) {
     setStatus('error');
   };
 
-  const load = async (input) => {
+  const load = async (input, { keep = false } = {}) => {
     const ticket = ++sequence.current;
     setStatus('loading');
     setError(null);
     const response = await bridge.runRehearsal({
-      text: ast.source.trim() ? ast.source : getPolicyPack(DEFAULT_PACK_ID).policies[0].text, announcementTeam, useSampleGraph, ...input,
+      text: ast.source.trim() ? ast.source : getPolicyPack(DEFAULT_PACK_ID).policies[0].text, announcementTeam, useSampleGraph,
+      ...(forge && spaceRef.current ? { spaceId: spaceRef.current } : {}), ...input,
     });
     if (ticket !== sequence.current) return response;
     if (!response.ok) {
       fail(response.error);
+      // The teams on screen belong to the previous space, so they are dropped.
+      if (keep) setData((d) => ({ ...d, graphEdges: { ...d.graphEdges, space: { status: 'unavailable', linkedTeams: [] } } }));
       return response;
     }
     source.current = input;
     if (response.data?.liveTeams?.teams?.length) setLiveTeams(response.data.liveTeams);
     if (input.mode !== 'ledger' || !input.fallback) setJiraFallback(null);
     setData(response.data);
-    setOverrides({});
-    setDecisions({});
-    select(null);
+    // A change of space changes no answer, so the choices already made stay.
+    if (!keep) {
+      setOverrides({});
+      setDecisions({});
+      select(null);
+    }
     setStatus('ready');
     return response;
+  };
+
+  const pickSpace = (id) => {
+    spaceRef.current = id;
+    setSpaceId(id);
+  };
+
+  // Listed once. A failure is noted beside the choice and never stops the rehearsal.
+  const ensureSpaces = async () => {
+    if (spacesRef.current) return { ok: true, data: { spaces: spacesRef.current } };
+    const response = await bridge.listSpaces({});
+    if (!response.ok) {
+      setSpacesError(response.error.message);
+      return response;
+    }
+    const found = response.data.spaces ?? [];
+    spacesRef.current = found;
+    setSpaces(found);
+    setSpacesError('');
+    // Personal space keys start with "~"; a team space is the likelier place to announce a rule.
+    if (!spaceRef.current) pickSpace((found.find((s) => !String(s.key).startsWith('~')) ?? found[0])?.id ?? '');
+    return response;
+  };
+
+  const chooseSpace = async (id) => {
+    if (id === spaceRef.current) return;
+    pickSpace(id);
+    if (source.current.mode === 'jira') await load(source.current, { keep: true });
   };
 
   useEffect(() => {
@@ -157,6 +200,8 @@ export function useRehearsal(bridge) {
       // Skip full workspace load when mounted inside the compact Jira issueContext view.
       if (response.data?.extensionType === 'jira:issueContext') return;
       if (forge) {
+        if (response.data?.spaceId) pickSpace(response.data.spaceId);
+        await ensureSpaces();
         await loadInitial();
         const driftRes = await bridge.getWeeklyDrift?.({});
         if (live && driftRes?.ok) setWeeklyDrift(driftRes.data);
@@ -186,7 +231,7 @@ export function useRehearsal(bridge) {
     setPolicyId(nextPack.policies[0].id);
     setAnnouncementTeam(nextPack.policies[0].announcementTeam);
     setDecisions({});
-    setSelectedId(null);
+    select(null);
     if (!histories.current.has(nextPack.policies[0].id)) {
       histories.current.set(nextPack.policies[0].id, createHistory(compile(nextPack.policies[0].text)));
     }
@@ -327,6 +372,6 @@ export function useRehearsal(bridge) {
     loadFromJira, loadFromJql, useSample, seed,
     hasCustom: histories.current.has('custom'),
     listProjects: () => list('listProjects'),
-    listSpaces: () => list('listSpaces'),
+    spaceId, spaces, spacesError, chooseSpace, ensureSpaces,
   };
 }

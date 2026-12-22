@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Counter, Meter, Press, SPRING_UI, SPRING_VALUE, EASE_DRAW } from '../motion/index.js';
-import { dollarSegments, financeFlows, financeWords, flowWords, money, readiness, VERDICT_WORDS } from './model.js';
+import { currencyNote, dollarSegments, financeFlows, financeWords, flowWords, hasDollars, money, readiness, VERDICT_WORDS } from './model.js';
 
 const ANSWERS = [['AUTO_APPROVED', 'Approve'], ['NEEDS_FINANCE', 'Finance'], ['NEEDS_VP', 'VP'], ['REFUSED', 'Refuse']];
 const INSTANT = { duration: 0 };
@@ -46,17 +46,24 @@ function FinanceQueue({ finance, traces, instant }) {
   );
 }
 
-function DollarImpact({ summary, finished, instant }) {
-  const segments = dollarSegments(summary, finished);
-  const changed = summary.flippedAmount;
+/* The same bar counted in answers, for request sets that carry no dollar amounts. */
+const inAnswers = (s) => ({
+  undecidedAmount: s.undecided,
+  byDirection: Object.fromEntries(Object.entries(s.byDirection).map(([k, v]) => [k, { amount: v.count }])),
+});
+
+function DollarImpact({ summary, finished, instant, dollars }) {
+  const segments = dollars ? dollarSegments(summary, finished) : dollarSegments(inAnswers(summary), inAnswers(finished));
+  const changed = dollars ? summary.flippedAmount : summary.flipped;
+  const format = dollars ? money : String;
   return (
     <section className="ws-dial ws-dollars" aria-labelledby="ws-dollars-title">
-      <h3 id="ws-dollars-title">Dollar impact</h3>
+      <h3 id="ws-dollars-title">{dollars ? 'Dollar impact' : 'Answers changed'}</h3>
       <p className="ws-figure">
-        <Counter value={changed} format={money} instant={instant} />
-        <span className="ws-unit">changes answer</span>
+        <Counter value={changed} format={dollars ? money : undefined} instant={instant} />
+        <span className="ws-unit">{dollars ? 'changes answer' : changed === 1 ? 'answer changes' : 'answers change'}</span>
       </p>
-      <div className="ws-segbar" role="img" aria-label={segments.map((s) => `${s.label} ${money(s.amount)}`).join(', ')}>
+      <div className="ws-segbar" role="img" aria-label={segments.map((s) => `${s.label} ${format(s.amount)}`).join(', ')}>
         {segments.map((s) => (
           <motion.span
             key={s.kind} className={`ws-seg is-${s.kind}`} data-kind={s.kind}
@@ -80,10 +87,11 @@ function DollarImpact({ summary, finished, instant }) {
         {segments.map((s) => (
           <div key={s.kind} data-kind={s.kind}>
             <dt><Shape kind={s.kind} />{s.label}</dt>
-            <dd>{money(s.amount)}</dd>
+            <dd>{format(s.amount)}</dd>
           </div>
         ))}
       </dl>
+      {currencyNote(summary) && <p className="ws-small">{currencyNote(summary)}</p>}
     </section>
   );
 }
@@ -112,8 +120,9 @@ function Ring({ fraction, ready, children }) {
 }
 
 function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, onPublish, onPrint }) {
-  const [spaces, setSpaces] = useState(null);
-  const [spaceId, setSpaceId] = useState('');
+  const [asked, setAsked] = useState(false);
+  const spaces = asked ? r.spaces : null;
+  const spaceId = r.spaceId;
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const forge = r.mode === 'forge';
@@ -137,11 +146,10 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
     if (!forge) return publish(event);
     setNote('');
     setBusy(true);
-    const response = await r.listSpaces();
+    const response = await r.ensureSpaces();
     setBusy(false);
     if (!response.ok) return setNote(response.error.message);
-    setSpaces(response.data.spaces);
-    setSpaceId(response.data.spaces[0]?.id ?? '');
+    setAsked(true);
   };
   const sendAll = () => shown.open
     .filter((t) => !r.ownerDecisions[t.requestId])
@@ -217,8 +225,8 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
 
       {spaces && spaces.length > 0 && (
         <label className="ws-field">
-          Confluence space
-          <select value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>
+          Announcement space
+          <select value={spaceId} onChange={(e) => r.chooseSpace(e.target.value)}>
             {spaces.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.key})</option>)}
           </select>
         </label>
@@ -262,7 +270,7 @@ export default function Instruments({ view, result, instant, ...rest }) {
   return (
     <div className="ws-dials">
       <FinanceQueue finance={view.finance} traces={view.traces} instant={instant} />
-      <DollarImpact summary={view.summary} finished={result.summary} instant={instant} />
+      <DollarImpact summary={view.summary} finished={result.summary} instant={instant} dollars={hasDollars(rest.requests)} />
       <Readiness view={view} result={result} {...rest} />
     </div>
   );

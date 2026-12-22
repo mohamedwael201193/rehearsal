@@ -30,11 +30,12 @@ export function phases(p) {
 export function pickSentence(ast, result) {
   const flips = new Map(result.clauses.map((c) => [c.clauseId, c.flipped]));
   const rules = ast.clauses.filter((c) => c.enabled);
-  const withAmount = rules.filter((c) => c.tokens.some((t) => t.type === 'amount'));
+  const measured = (t) => ['amount', 'percent', 'days'].includes(t.type);
+  const withAmount = rules.filter((c) => c.tokens.some(measured));
   const clause = [...(withAmount.length ? withAmount : rules)]
     .sort((a, b) => (flips.get(b.id) ?? 0) - (flips.get(a.id) ?? 0))[0];
   if (!clause) return { id: null, before: ast.source, amount: '', after: '', count: ast.clauses.length };
-  const token = clause.tokens.find((t) => t.type === 'amount' && t.start >= clause.span.start);
+  const token = clause.tokens.find((t) => measured(t) && t.start >= clause.span.start);
   const text = clause.rawText;
   if (!token) return { id: clause.id, before: text, amount: '', after: '', count: rules.length };
   const from = token.start - clause.span.start;
@@ -88,7 +89,7 @@ export function storyData({ requests, result, ast }) {
   // Every sentence in force, with the amounts that can be changed marked.
   const sentences = ast.clauses.filter((c) => c.enabled).map((clause) => ({
     id: clause.id,
-    parts: clauseParts(clause).map((part) => ({ at: part.at, text: part.text, amount: part.token?.type === 'amount' })),
+    parts: clauseParts(clause).map((part) => ({ at: part.at, text: part.text, amount: ['amount', 'percent', 'days'].includes(part.token?.type) })),
   }));
   return { notes, people, gap, requests, result, ast, sentences, sentence: pickSentence(ast, result), words: audienceWords(gap) };
 }
