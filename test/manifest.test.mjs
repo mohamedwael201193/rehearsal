@@ -17,7 +17,7 @@ test('scopes are exactly the agreed set', () => {
   assert.deepEqual(block.split('\n').map((l) => l.trim().replace(/^- /, '')).filter(Boolean), [
     'storage:app', 'read:jira-work', 'write:jira-work', 'read:jira-user',
     'read:graph:user:atlassian', 'read:graph:team:atlassian', 'read:graph:issue:jira',
-    'read:graph:goal:atlassian', 'read:graph:space:confluence', 'read:graph:project:jira',
+    'read:graph:goal:atlassian', 'read:graph:goal-update:atlassian', 'read:graph:space:confluence',
     'read:page:confluence', 'write:page:confluence', 'read:space:confluence'
   ]);
 });
@@ -52,4 +52,35 @@ test('index.js never imports llm-parser, directly or indirectly', () => {
   walk(resolve(root, 'src/index.js'));
   assert.ok(seen.size > 8);
   assert.ok(![...seen].some((f) => f.endsWith('llm-parser.js') || f.endsWith('parser-probe.mjs')));
+});
+
+const moduleBlock = (name) => manifest.split(`\n  ${name}:\n`)[1].split(/\n(?=  \S|\S)/)[0];
+const ACTIONS = ['rehearse-policy-draft', 'check-issue-policy', 'ablate-teamwork-graph'];
+
+test('the Rovo agent offers exactly the three actions and forbids invented numbers', () => {
+  const agent = moduleBlock('rovo:agent');
+  assert.match(agent, /key: rehearsal-policy-agent\n/);
+  assert.ok(agent.match(/name: (.+)/)[1].length <= 30);
+  assert.deepEqual(agent.split('      actions:\n')[1].trim().split('\n').map((l) => l.trim().slice(2)), ACTIONS);
+  for (const rule of [/Never invent/, /Quote action results/, /say "undecided"/]) assert.match(agent, rule);
+  const starters = agent.split('      conversationStarters:\n')[1].split('      actions:')[0].trim().split('\n');
+  for (const line of starters) assert.ok(line.trim().replace(/^- "?|"$/g, '').length <= 85, line);
+});
+
+test('every action is read-only and wired to an exported function', () => {
+  const actions = moduleBlock('action');
+  assert.deepEqual([...actions.matchAll(/^    - key: (\S+)/gm)].map((m) => m[1]), ACTIONS);
+  assert.equal(actions.match(/actionVerb: GET\n/g).length, 3);
+  const index = readFileSync(resolve(root, 'src/index.js'), 'utf8');
+  for (const [, fn] of actions.matchAll(/^      function: (\S+)/gm)) {
+    assert.ok(manifest.includes(`    - key: ${fn}\n      handler: index.${fn}\n`), fn);
+    assert.ok(index.includes(`export const ${fn} =`), fn);
+  }
+});
+
+test('graph scopes cover goal updates and nothing asks for Jira projects', () => {
+  assert.ok(manifest.includes('- read:graph:goal-update:atlassian\n'));
+  assert.ok(!manifest.includes('read:graph:project:jira'));
+  const handlers = readFileSync(resolve(root, 'src/forge/handlers.js'), 'utf8');
+  assert.deepEqual([...handlers.matchAll(/const spaceAri = `ari:cloud:(\w+):/g)].map((m) => m[1]), ['confluence']);
 });

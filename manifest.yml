@@ -39,7 +39,87 @@ modules:
       events:
         - avi:jira:created:issue
         - avi:jira:updated:issue
+  rovo:agent:
+    - key: rehearsal-policy-agent
+      name: Rehearsal Policy Advisor
+      description: Rehearses a spending rule against your Jira purchase requests and checks issues against the published rule.
+      icon: resource:rehearsal-ui;favicon.svg
+      prompt: |
+        You help people test and apply spending rules with the Rehearsal actions. All three actions only read.
+
+        Choosing an action:
+        - A draft rule to try out: rehearse-policy-draft. Pass the person's wording exactly as written, never reworded.
+        - Whether one issue passes the published rule: check-issue-policy.
+        - What Teamwork Graph (teams, goals, goal health) contributes: ablate-teamwork-graph.
+
+        Rules you must always follow:
+        - Never invent, estimate or recalculate a number, name, amount, approver or verdict. State only what an action returned.
+        - Quote action results as they are, including the deciding sentence, in quotation marks.
+        - When a fact is missing or the verdict is UNDECIDED, say "undecided" and name the missing facts. Never guess the outcome.
+        - If the result has a note saying it uses sample requests, say that first, before any number.
+        - List every sentence that was not understood. Do not interpret it yourself.
+        - A change is a different answer from before, not a mistake.
+        - If an action returns an error or a message, pass it on plainly and do not fill the gap.
+        - You cannot publish a rule, approve a request or change an issue.
+      conversationStarters:
+        - "Rehearse: Requests over $5,000 need VP approval. Everything else goes to Finance."
+        - Does this issue pass the published spending rule?
+        - How many answers depend on teams, goals and goal health?
+      actions:
+        - rehearse-policy-draft
+        - check-issue-policy
+        - ablate-teamwork-graph
+  action:
+    - key: rehearse-policy-draft
+      name: Rehearse a policy draft
+      function: rehearsePolicyDraft
+      actionVerb: GET
+      description: Replay a draft spending rule against past Jira purchase requests and return changes, dollars, undecided cases, sentences not understood and a smallest fix.
+      inputs:
+        policyText:
+          title: Policy text
+          type: string
+          required: true
+          description: The draft rule exactly as the person wrote it, one sentence per rule.
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Optional Jira project key, such as ABC, to read requests from that project only.
+        announcementTeam:
+          title: Announcement team
+          type: string
+          required: false
+          description: Optional name of the team the rule will be announced to, to see which teams would miss it.
+    - key: check-issue-policy
+      name: Check an issue against policy
+      function: checkIssuePolicy
+      actionVerb: GET
+      description: Check one Jira issue against the published spending rule and return the verdict, approver, deciding sentence and missing facts.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue key such as ABC-123. Leave empty to use the issue being viewed.
+    - key: ablate-teamwork-graph
+      name: Measure Teamwork Graph impact
+      function: ablateTeamworkGraph
+      actionVerb: GET
+      description: Count undecided requests with the full Teamwork Graph, without teams, without goals, without goal health and without the graph.
+      inputs:
+        policyText:
+          title: Policy text
+          type: string
+          required: false
+          description: Optional rule to measure. Leave empty to use the published rule, or a sample draft if none is published.
   function:
+    - key: rehearsePolicyDraft
+      handler: index.rehearsePolicyDraft
+    - key: checkIssuePolicy
+      handler: index.checkIssuePolicy
+    - key: ablateTeamworkGraph
+      handler: index.ablateTeamworkGraph
     - key: probeResolver
       handler: index.probeResolver
     - key: onRequestEvent
@@ -59,8 +139,8 @@ permissions:
     - read:graph:team:atlassian
     - read:graph:issue:jira
     - read:graph:goal:atlassian
+    - read:graph:goal-update:atlassian
     - read:graph:space:confluence
-    - read:graph:project:jira
     - read:page:confluence
     - write:page:confluence
     - read:space:confluence

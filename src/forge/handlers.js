@@ -1,6 +1,6 @@
 // Resolver logic. The viewer comes from the resolver context only; results are computed here, never taken from the browser.
 import { compilePolicy as defaultCompile, toggleClause, renderPolicyText } from '../engine/policy-compiler.js';
-import { replay as defaultReplay, computeGraphImpact } from '../engine/replay-engine.js';
+import { replay as defaultReplay, computeGraphImpact, usesGoalHealth } from '../engine/replay-engine.js';
 import { createReceipt as defaultReceipt, canonicalJson, sha256 } from '../engine/receipt.js';
 import { suggestFixes as defaultSuggestFixes } from '../engine/smallest-fix.js';
 import { SAMPLE_POLICIES, LEDGER_LABEL, Q4_FINANCE_LEDGER } from '../data/q4-finance-ledger.js';
@@ -10,6 +10,7 @@ import { renderReceiptStorage } from './confluence-adapter.js';
 import { cloudIdFromContext } from './twg-client.js';
 import { text } from './storage.js';
 import { needsConsent, RESERVED_KEYS } from './http.js';
+import { attachGoalStates, DISPLAY_GOAL_LIMIT, POLICY_GOAL_LIMIT } from './goal-health.js';
 
 const OWNER_VERDICTS = new Set(['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED']);
 const SAFE_CODES = new Set([
@@ -69,6 +70,8 @@ export function createHandlers(deps) {
     const disableGoals = disabledEdges.has('goals');
     const disableSpace = disabledEdges.has('space');
     const useSampleGraph = payload.useSampleGraph === true;
+    const scopeProjectKey = text(payload.scopeProjectKey, 'scopeProjectKey', 50, { optional: true }) || null;
+    if (scopeProjectKey && !PROJECT_KEY.test(scopeProjectKey)) throw fail('BAD_INPUT', 'That is not a project key.');
     const cloudId = cloudIdFromContext(context);
 
     let issueKeys;
@@ -82,7 +85,9 @@ export function createHandlers(deps) {
     }
 
     // A failed search throws here; it is never replaced with sample data.
-    const fetched = mode === 'ledger' ? ledgerResult() : await jira.fetchRequests({ jql: jql || undefined, issueKeys });
+    const fetched = mode === 'ledger' ? ledgerResult() : await jira.fetchRequests({
+      jql: jql || undefined, issueKeys, ...(scopeProjectKey ? { projectKey: scopeProjectKey } : {})
+    });
     const ledger = fetched.source === 'DEMO_LEDGER';
     const warnings = [];
     const ids = [...new Set(fetched.requests.flatMap((r) => [r.requester?.accountId, r.approver?.accountId]).filter(Boolean))];
@@ -93,7 +98,8 @@ export function createHandlers(deps) {
     let discoveredTeamAris = [];
     let rosterEdge = { status: 'empty', complete: false, count: 0 };
     let goalsEdge = { status: 'empty', complete: false, anyGoalFound: false, rows: {}, sample: false };
-    let spaceEdge = { status: 'empty', complete: false, teams: [], sample: false };
+    // Live data only: no space asked about is "not chosen", which is different from a space with no teams.
+    let spaceEdge = { status: spaceId || disableSpace ? 'empty' : 'not_chosen', complete: false, teams: [], sample: false };
 
     if (ledger) {
       // Invented people: the graph is never asked about them.
@@ -141,10 +147,17 @@ export function createHandlers(deps) {
       }
 
       // Edge 4: atlassianTeamsBySpace — check which teams are linked to the Confluence announcement space.
-      if (!disableSpace && spaceId && cloudId && typeof twg.spaceTeams === 'function') {
-        const spaceAri = `ari:cloud:confluence:${cloudId}:space/${spaceId}`;
-        const spaceRes = await twg.spaceTeams([spaceAri], { timeLimitMs: Math.min(3000, remaining()) });
-        spaceEdge = { ...spaceRes, sample: false };
+      if (!disableSpace && spaceId) {
+        spaceEdge = { status: 'unavailable', complete: false, teams: [], sample: false };
+        if (cloudId && typeof twg.spaceTeams === 'function') {
+          const spaceAri = `ari:cloud:confluence:${cloudId}:space/${spaceId}`;
+          try {
+            const spaceRes = await twg.spaceTeams([spaceAri], { timeLimitMs: Math.min(3000, remaining()) });
+            spaceEdge = { ...spaceRes, sample: false };
+          } catch (err) {
+            if (needsConsent(err)) throw err;
+          }
+        }
       }
     }
 
@@ -198,6 +211,21 @@ export function createHandlers(deps) {
     for (const id of strings(payload.disabledClauseIds)) {
       if (ast.clauses.some((c) => c.id === id)) ast = toggleClause(ast, id, false);
     }
+    // Curated query 5: atlassianGoalUpdates, the latest health of each linked goal. A sentence about goal
+    // health is decided by it, so it is read before the replay; otherwise it is only shown on screen.
+    const healthUsed = usesGoalHealth(ast);
+    let goalUpdates = { status: ledger && !disableGoals ? 'sample' : 'empty', rows: {} };
+    if (!ledger && !disableGoals) {
+      const attached = await attachGoalStates(requests, {
+        twg, needsConsent,
+        limit: healthUsed ? POLICY_GOAL_LIMIT : DISPLAY_GOAL_LIMIT,
+        timeLimitMs: Math.min(healthUsed ? 5000 : 3000, Math.max(0, LOOKUP_DEADLINE_MS - (now() - started))),
+      });
+      requests = attached.requests;
+      if (attached.goalUpdates) goalUpdates = attached.goalUpdates;
+      else if (requests.some((r) => r.goalProvenance === 'DEMO_GRAPH' && r.goals.length)) goalUpdates = { status: 'sample', rows: {} };
+    }
+
     const result = replay({ draft: ast, requests, announcementTeam, peopleTeams, spaceTeams: activeSpaceTeams });
     const graphImpact = computeGraphImpact({ draft: ast, requests, announcementTeam, peopleTeams, spaceTeams: activeSpaceTeams });
 
@@ -235,28 +263,12 @@ export function createHandlers(deps) {
     }
     const liveTeams = { status: liveTeamNames.size ? (liveTeamsStatus === 'not_used' ? 'ok' : liveTeamsStatus) : liveTeamsStatus, teams: [...liveTeamNames].sort() };
 
-    // Curated query 5: atlassianGoalUpdates — latest health of each linked goal (display context only).
-    let goalUpdates = { status: 'empty', rows: {} };
-    if (ledger) {
-      goalUpdates = { status: disableGoals ? 'empty' : 'sample', rows: {} };
-    } else if (!disableGoals && typeof twg.fetchGoalUpdates === 'function') {
-      const goalIds = [...new Set(requests.flatMap((r) => (r.goals ?? []).map((g) => g.id)).filter(Boolean))];
-      if (goalIds.length) {
-        const remaining = () => Math.max(0, LOOKUP_DEADLINE_MS - (now() - started));
-        try {
-          goalUpdates = await twg.fetchGoalUpdates(goalIds.slice(0, 12), { timeLimitMs: Math.min(3000, remaining()) });
-        } catch { goalUpdates = { status: 'unavailable', rows: {} }; }
-        requests = requests.map((r) => ({
-          ...r,
-          goals: (r.goals ?? []).map((g) => ({ ...g, state: goalUpdates.rows?.[g.id]?.state ?? g.state ?? null })),
-        }));
-      } else if (useSampleGraph) {
-        goalUpdates = { status: 'sample', rows: {} };
-      }
-    }
-
     const graphEdges = {
-      goalUpdates: { status: goalUpdates.status },
+      goalUpdates: {
+        status: goalUpdates.status,
+        usedByPolicy: healthUsed,
+        answersDecided: graphImpact.health?.answersDecided ?? 0,
+      },
       teams: {
         status: ledger ? (simulateEmpty ? 'empty' : 'sample') : graph.status,
         rosterStatus: rosterEdge.status,
@@ -318,6 +330,8 @@ export function createHandlers(deps) {
         product: ['jira', 'confluence'].find((p) => type.startsWith(`${p}:`)) ?? null,
         extensionType: type || null,
         issueKey,
+        // The space a Confluence page or macro sits in, preselected as the announcement space.
+        spaceId: type.startsWith('confluence:') && context?.extension?.space?.id ? String(context.extension.space.id) : null,
         canEditTeams: await jira.canEditTeams(payload.projectKey),
         samplePolicies: SAMPLE_POLICIES, ledgerLabel: LEDGER_LABEL, storageAvailable, rehearsals
       };
@@ -457,6 +471,8 @@ export function createHandlers(deps) {
         if (typeof storage.saveActiveRule === 'function') {
           await storage.saveActiveRule({
             policyText: wording,
+            // Team names the wording relies on, so a later check reads the same sentences the same way.
+            knownTeams: run.knownTeams.filter((t) => wording.toLowerCase().includes(t.toLowerCase())),
             digest: publication.publicationDigest,
             pageId: page.pageId,
             projectKey: typeof payload.projectKey === 'string' ? payload.projectKey : null,

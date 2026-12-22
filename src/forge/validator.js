@@ -63,7 +63,9 @@ export function createPolicyValidator({ storage, appJira, log = console }) {
       if (hasBypass(labels)) return ALLOW;
 
       // No graph facts: team and goal stay unknown on purpose (see privacy boundary above).
-      const ast = compilePolicy(rule.policyText);
+      const ast = compilePolicy(rule.policyText, { knownTeams: rule.knownTeams ?? [] });
+      // A sentence that cannot be read could be the one that allows this, so nothing is blocked.
+      if (ast.clauses.some((c) => c.enabled !== false && c.kind === 'unparsed')) return ALLOW;
       const outcome = gateOutcome(ast, { ...request, teams: null, goalLinked: null, goals: [] }, BLOCKING_VERDICTS);
       if (!outcome.certain || !BLOCKING_VERDICTS.has(outcome.verdict)) return ALLOW;
 
@@ -72,7 +74,7 @@ export function createPolicyValidator({ storage, appJira, log = console }) {
       const receipt = gateReceipt(rule, issueKey, outcome.verdict, clauseText);
       return {
         result: false,
-        errorMessage: 'Blocked by Rehearsal policy (' + ruleTitle(rule) + '): ' + VERDICT_LABELS[outcome.verdict]
+        errorMessage: 'Blocked by Rehearsal policy (' + ruleTitle(rule) + '): ' + (outcome.approver ? 'Needs ' + outcome.approver + ' approval' : VERDICT_LABELS[outcome.verdict])
           + ' — ' + clauseText + '. Receipt: ' + receipt
           + '. Add the label rehearsal-approved after approval to continue.',
       };

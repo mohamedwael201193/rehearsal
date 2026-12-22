@@ -333,7 +333,8 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
   }
 
   /* Curated query: atlassianTeamsBySpace.
-     Accepts Confluence space ARIs or Jira project ARIs to see which teams are linked to the announcement space. */
+     Sees which teams are linked to the Confluence announcement space. Only Confluence space ARIs are passed,
+     so no Jira project scope is requested. */
   async function spaceTeams(spaceAris, { simulateEmpty = false, timeLimitMs = budgetMs } = {}) {
     const aris = [...new Set((spaceAris || []).filter((s) => typeof s === 'string' && s.startsWith('ari:')))];
     if (simulateEmpty || !aris.length) {
@@ -396,7 +397,8 @@ export function createTwgClient({ requestTeamworkGraph, kvs = null, now = Date.n
 
   /* Curated query: atlassianGoalUpdates (operation rehearsal_goalUpdates).
      Reads the latest status update of each linked goal (on track, at risk, off track, ...).
-     Display context only: goal health never changes a replayed answer.
+     Wording about goal health ("linked to an on-track goal") is decided by it; a goal that cannot be read
+     stays unknown. Needs read:graph:goal:atlassian and read:graph:goal-update:atlassian.
      Never throws: a tenant without the Goals app, a missing scope or a timeout answers an empty map. */
   async function fetchGoalUpdates(goalIds, { simulateEmpty = false, timeLimitMs = budgetMs } = {}) {
     const ids = [...new Set((goalIds || []).map((id) => String(id)).filter((id) => GOAL_ARI.test(id)))];

@@ -22,7 +22,7 @@ Request {
 }
 ```
 
-Missing facts: `amount`, `currency` (not USD), `team_membership`, `vendor_status`, `category`, `policy_coverage` (no clause applies).
+Missing facts: `amount`, `currency` (not the rule's), `percent`, `days`, `attendees`, `goal_health`, `team_membership`, `vendor_status`, `category`, `policy_coverage` (no clause applies).
 
 ## Compiler: `src/engine/policy-compiler.js`
 
@@ -112,6 +112,24 @@ Every adapter takes its `@forge/api` dependencies as arguments, so tests need no
 Saved rehearsals are private to their author. Receipt history is shared and holds counts, hashes, the page id and the publisher, never request details. Only Jira admins (or admins of the given project) may change a team override; it applies to everyone and every change is logged with who and when. `receiptHash` does not cover owner decisions; `publicationDigest` covers `receiptHash` and `ownerDecisionsHash`.
 
 Every call acts as the signed-in user. Publishing recompiles and replays on the server, never trusting results sent by the browser. It is refused while a clause is unparsed or an undecided request has no owner decision in `undecidedDecisions: {requestId: verdict}`.
+
+## Goal health and new request facts
+
+`atlassianGoalUpdates` fills `goals[].state` before the replay, through `runRehearsal`, publish, the issue check and drift. It needs `read:graph:goal:atlassian` and `read:graph:goal-update:atlassian`. A goal whose update cannot be read, or that lies beyond the lookup limit (40 when a sentence reads health, 12 for display), keeps `state: null`: unknown. Sample goals keep their sample states. Removing goals removes health. The event trigger and workflow gate never query the graph.
+
+Jira description lines or same-named custom fields give `percent` (`Discount: 18%`), `days` (`Days: 12`, `Leave days: 3`) and `attendees` (`Attendees: 25`). Conflicting or malformed values are left out. The active rule stores the team names its wording uses, so later checks read the same sentences.
+
+## Rovo agent actions
+
+Agent `rehearsal-policy-agent`; all actions are `GET`, read-only and run as the person asking (`src/forge/rovo-actions.js`). Forge calls `handler(payload, context)`: inputs are in `payload`, the current issue or page in `payload.context`, the account in `context.principal.accountId`.
+
+| Action | Input | Result |
+|---|---|---|
+| `rehearse-policy-draft` | `{policyText (max 10000), projectKey?, announcementTeam?}` | `{source, note?, requests, outcomes, changed, changedDollarsUSD, changesByDirection, undecided, largestChanges (max 10), notUnderstood, suggestedSmallestFix, announcement?, teamLookup, warnings}` |
+| `check-issue-policy` | `{issueKey?}` (else the issue in context) | `{source, published, issueKey, verdict, approver, decidingSentence, missingFacts, goals, requesterTeams}` or a `message` |
+| `ablate-teamwork-graph` | `{policyText?}` (else published rule, else sample Goal-backed draft) | `{source, note?, policy, requests, undecided: {fullGraph, withoutTeams, withoutGoals, withoutGoalHealth, withoutGraph}, ...}` |
+
+Every result has `ok`; failures are `{ok: false, error: {code, message}}`. Only a consent request is thrown, so Forge can ask for access. Sample requests are used only when a successful Jira search finds none, and `note` says so. `withoutGoalHealth` is null when the wording does not read health.
 
 ## Handlers
 

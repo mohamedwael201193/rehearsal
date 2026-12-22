@@ -6,7 +6,8 @@ import { Q4_FINANCE_LEDGER, LEDGER_LABEL } from '../data/q4-finance-ledger.js';
 
 export const MAX_RESULTS = 300;
 const LABEL_CLAUSE = 'labels in ("purchase-request", "purchase")';
-const CATEGORIES = ['software', 'hardware', 'travel', 'events', 'contractors', 'gift_cards', 'office', 'training'];
+const CATEGORIES = ['software', 'hardware', 'travel', 'events', 'contractors', 'gift_cards', 'office', 'training',
+  'discounts', 'offsites', 'leave', 'access'];
 
 // Documented mapping from a "Decision:" line, resolution name or status name to a past verdict.
 // A bare "Approved" or "Done" does not say who approved, so it maps to nothing.
@@ -80,14 +81,29 @@ function fieldValue(v) {
 
 const FIELD_NAMES = {
   'amount': 'amount', 'vendor': 'vendor', 'vendor status': 'vendor', 'category': 'category',
-  'emergency': 'emergency', 'recurring': 'recurring', 'decision': 'decision'
+  'emergency': 'emergency', 'recurring': 'recurring', 'decision': 'decision',
+  'discount': 'percent', 'discount percent': 'percent', 'days': 'days', 'leave days': 'days', 'attendees': 'attendees'
 };
+
+// Strict readings: anything else is malformed and leaves the fact unknown.
+export function parsePercent(value) {
+  const m = /^\s*(\d{1,3}(?:\.\d+)?)\s*(?:%|percent)?\s*$/i.exec(String(value ?? ''));
+  return m && Number(m[1]) <= 100 ? Number(m[1]) : null;
+}
+export function parseDays(value) {
+  const m = /^\s*(\d{1,4}(?:\.\d+)?)\s*(?:days?)?\s*$/i.exec(String(value ?? ''));
+  return m ? Number(m[1]) : null;
+}
+export function parseAttendees(value) {
+  const m = /^\s*(\d{1,6})\s*(?:people|attendees)?\s*$/i.exec(String(value ?? ''));
+  return m && Number(m[1]) >= 1 ? Number(m[1]) : null;
+}
 
 // All values offered for one fact, from description lines and name-matched custom fields.
 function candidates(text, fields, fieldMap) {
   const out = {};
   for (const line of text.split('\n')) {
-    const m = /^\s*(amount|vendor status|vendor|category|emergency|recurring|decision)\s*:\s*(.+?)\s*$/i.exec(line);
+    const m = /^\s*(amount|vendor status|vendor|category|emergency|recurring|decision|discount percent|discount|leave days|days|attendees)\s*:\s*(.+?)\s*$/i.exec(line);
     if (m) (out[FIELD_NAMES[norm(m[1])]] ??= []).push(m[2]);
   }
   for (const [id, fact] of Object.entries(fieldMap)) {
@@ -127,6 +143,12 @@ export function mapIssue(issue, fieldMap = {}) {
 
   const money = single(facts.amount, (v) => JSON.stringify(parseAmount(v)));
   const parsed = (money ? JSON.parse(money) : null) ?? (facts.amount?.length ? null : amountFromSummary(f.summary));
+  // Added only when known, so a request without them is recorded exactly as before.
+  const extra = Object.fromEntries(Object.entries({
+    percent: single(facts.percent, parsePercent),
+    days: single(facts.days, parseDays),
+    attendees: single(facts.attendees, parseAttendees),
+  }).filter(([, v]) => v !== null));
   const decision = (issue.changelog?.histories || [])
     .filter((h) => h.items?.some((i) => i.field === 'status' && DECIDED_STATUSES.has(norm(i.toString))))
     .sort((a, b) => Date.parse(a.created) - Date.parse(b.created))
@@ -140,6 +162,7 @@ export function mapIssue(issue, fieldMap = {}) {
     summary: f.summary || '',
     amount: parsed?.amount ?? null,
     currency: parsed?.currency ?? 'USD',
+    ...extra,
     requester,
     approver: person(decision?.author),
     teams: null,
@@ -311,7 +334,7 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
   }
 
   // Naming a project or issue type that does not exist makes JQL fail, so look them up first.
-  async function defaultJql() {
+  async function defaultJql(projectKey = null) {
     const clauses = [LABEL_CLAUSE];
     const list = (ids) => ids.map((id) => String(id).replace(/[^0-9]/g, '')).filter(Boolean).join(', ');
     try {
@@ -324,7 +347,8 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
       const ids = list((types || []).filter((t) => /purchase/i.test(t.name)).map((t) => t.id));
       if (ids) clauses.push(`issuetype in (${ids})`);
     } catch { /* the label clause still applies */ }
-    return `${clauses.join(' OR ')} ORDER BY created DESC`;
+    const any = clauses.join(' OR ');
+    return `${projectKey ? `project = "${projectKey}" AND (${any})` : any} ORDER BY created DESC`;
   }
 
   async function customFields() {
@@ -351,11 +375,11 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     };
   }
 
-  async function fetchRequests({ jql, issueKeys, maxResults = MAX_RESULTS } = {}) {
+  async function fetchRequests({ jql, issueKeys, projectKey, maxResults = MAX_RESULTS } = {}) {
     if (issueKeys?.length) return fetchByKeys(issueKeys);
     const started = now();
     const limit = Math.min(Math.max(1, Math.trunc(maxResults) || MAX_RESULTS), MAX_RESULTS);
-    const search = typeof jql === 'string' && jql.trim() ? jql.trim().slice(0, 2000) : await defaultJql();
+    const search = typeof jql === 'string' && jql.trim() ? jql.trim().slice(0, 2000) : await defaultJql(PROJECT_KEY.test(projectKey ?? '') ? projectKey.toUpperCase() : null);
     const fieldMap = await customFields();
     const fields = fieldsFor(fieldMap);
     const issues = [];

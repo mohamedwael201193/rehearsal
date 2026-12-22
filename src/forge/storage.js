@@ -116,6 +116,8 @@ export function createStorage({ kvs, now = Date.now, beginsWith = (value) => ({ 
       text(rule.policyText, 'policyText', 20000);
       return put('active-rule:current', {
         policyText: rule.policyText,
+        knownTeams: (Array.isArray(rule.knownTeams) ? rule.knownTeams : [])
+          .filter((t) => typeof t === 'string' && t && t.length <= 100).slice(0, 100),
         digest: text(rule.digest, 'digest', 120),
         pageId: text(rule.pageId, 'pageId', 100, { optional: true }) || null,
         projectKey: text(rule.projectKey, 'projectKey', 60, { optional: true }) || null,

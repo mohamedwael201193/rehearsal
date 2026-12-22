@@ -9,6 +9,7 @@ import { createStorage } from './forge/storage.js';
 import { createDriftService } from './forge/drift.js';
 import { createPolicyValidator } from './forge/validator.js';
 import { createHandlers } from './forge/handlers.js';
+import { createRovoActions } from './forge/rovo-actions.js';
 
 // Both packages are CommonJS: the bundler unwraps `default`, plain Node does not.
 const Resolver = resolverModule.default ?? resolverModule;
@@ -36,3 +37,9 @@ export const onRequestEvent = (event) => drift.onRequestEvent(event);
 // Optional Jira workflow gate: runs as the app and never queries Teamwork Graph.
 const validatePolicy = createPolicyValidator({ storage, appJira });
 export const validatePolicyTransition = (event) => validatePolicy(event);
+
+// Read-only Rovo agent actions, run as the person asking.
+const rovo = createRovoActions({ twg, jira: userJira, confluence, storage, drift });
+export const rehearsePolicyDraft = (payload, context) => rovo.rehearsePolicyDraft(payload, context);
+export const checkIssuePolicy = (payload, context) => rovo.checkIssuePolicy(payload, context);
+export const ablateTeamworkGraph = (payload, context) => rovo.ablateTeamworkGraph(payload, context);

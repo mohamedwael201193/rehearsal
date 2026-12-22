@@ -48,7 +48,11 @@ export function storageToText(storage) {
     .replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
 }
 
-const money = (n) => (typeof n === 'number' ? `$${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}` : 'unknown');
+const money = (n, currency = 'USD') => {
+  if (typeof n !== 'number') return 'unknown';
+  const value = n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  return currency === 'USD' ? `$${value}` : `${currency} ${value}`;
+};
 const cell = (tag, v) => `<${tag}><p>${escapeXml(v)}</p></${tag}>`;
 const table = (head, rows) =>
   `<table><tbody><tr>${head.map((h) => cell('th', h)).join('')}</tr>${
@@ -74,7 +78,7 @@ export function renderReceiptStorage({ wording = '', result, requests = [], deci
     undecided.length ? '<p>Owner decisions were entered by the person who published this page. They are not decisions made by a team.</p>' : '',
     undecided.length
       ? table(['Request', 'Amount', 'Missing facts', 'Owner decision'], undecided.map((t) => [
-        byId.get(t.requestId)?.key || t.requestId, money(t.amount), (t.missingFacts || []).join(', '), decisions[t.requestId] || 'none'
+        byId.get(t.requestId)?.key || t.requestId, money(t.amount, byId.get(t.requestId)?.currency), (t.missingFacts || []).join(', '), decisions[t.requestId] || 'none'
       ]))
       : '<p>No undecided cases.</p>',
     '<h3>Data and provenance</h3>',

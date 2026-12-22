@@ -2,10 +2,12 @@
 // Privacy boundary: event triggers run asApp() and NEVER query Teamwork Graph.
 // Graph-dependent verdicts are resolved asUser() when a person opens the issue, using only their access.
 import { compilePolicy } from '../engine/policy-compiler.js';
-import { evaluateRequest } from '../engine/replay-engine.js';
+import { evaluateRequest, usesGoalHealth } from '../engine/replay-engine.js';
+import { attachGoalStates, POLICY_GOAL_LIMIT } from './goal-health.js';
+import { needsConsent } from './http.js';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const GRAPH_FACTS = new Set(['team_membership', 'goal_link']);
+const GRAPH_FACTS = new Set(['team_membership', 'goal_link', 'goal_health']);
 
 export function compareOutcome(verdict, humanOutcome) {
   if (!verdict || verdict === 'UNDECIDED') return 'UNDECIDED';
@@ -29,7 +31,7 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
     const request = await appJira.fetchSingleRequest(issueKey);
     if (!request) return { skipped: 'unmapped_issue', issueKey };
 
-    const ast = compilePolicy(activeRule.policyText);
+    const ast = compilePolicy(activeRule.policyText, { knownTeams: activeRule.knownTeams ?? [] });
     const outcome = evaluateRequest(ast, request);
     const needsGraph = outcome.verdict === 'UNDECIDED'
       && (outcome.missingFacts ?? []).some((f) => GRAPH_FACTS.has(f));
@@ -40,6 +42,7 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
       projectKey: projectKey || activeRule.projectKey || null,
       summary: request.summary || '',
       amount: request.amount ?? null,
+      currency: request.currency ?? 'USD',
       ruleDigest: activeRule.digest,
       status: needsGraph ? 'WAITING_FOR_GRAPH' : 'DECIDED',
       verdict: outcome.verdict,
@@ -71,17 +74,18 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
     }
 
     const overrides = await storage.getOverrides([baseRequest.requester?.accountId].filter(Boolean)).catch(() => ({}));
+    // Time limits keep the three lookups inside Forge's 25 second limit.
     const teamRes = await twg.resolveTeams(
       [baseRequest.requester?.accountId].filter(Boolean),
-      { viewerId, overrides }
+      { viewerId, overrides, timeLimitMs: 8000 }
     );
     const foundTeam = teamRes.byAccount[baseRequest.requester?.accountId];
 
-    const goalRes = await twg.requestGoals([baseRequest.id], { cloudId });
+    const goalRes = await twg.requestGoals([baseRequest.id], { cloudId, timeLimitMs: 5000 });
     const issueGoals = goalRes.rows?.[baseRequest.id] ?? [];
     const goalLinked = issueGoals.length > 0 ? true : (goalRes.anyGoalFound ? false : null);
 
-    const request = {
+    let request = {
       ...baseRequest,
       teams: foundTeam?.teams ?? null,
       teamProvenance: foundTeam?.teams ? foundTeam.provenance : 'UNKNOWN',
@@ -90,9 +94,17 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
       goalProvenance: goalLinked === null ? 'UNKNOWN' : 'TEAMWORK_GRAPH_LIVE',
     };
 
-    const knownTeams = [...new Set([...(request.teams ?? [])])].sort();
+    const knownTeams = [...new Set([...(activeRule.knownTeams ?? []), ...(request.teams ?? [])])].sort();
     const ast = compilePolicy(activeRule.policyText, { knownTeams });
-    const outcome = evaluateRequest(ast, request);
+    if (usesGoalHealth(ast)) {
+      [request] = (await attachGoalStates([request], { twg, needsConsent, limit: POLICY_GOAL_LIMIT, timeLimitMs: 4000 })).requests;
+    }
+    let outcome = evaluateRequest(ast, request);
+    // A published sentence that cannot be read now could change the answer, so no answer is given.
+    const notUnderstood = ast.clauses.filter((c) => c.enabled !== false && c.kind === 'unparsed').map((c) => c.rawText);
+    if (notUnderstood.length) {
+      outcome = { verdict: 'UNDECIDED', matchedClauseId: null, missingFacts: ['policy_coverage'] };
+    }
     const matched = ast.clauses.find((c) => c.id === outcome.matchedClauseId) ?? null;
 
     return {
@@ -100,7 +112,10 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
       issueKey,
       summary: request.summary,
       amount: request.amount,
+      currency: request.currency ?? 'USD',
       verdict: outcome.verdict,
+      approver: outcome.approver ?? null,
+      notUnderstood,
       decidingSentence: matched?.rawText ?? null,
       missingFacts: outcome.missingFacts ?? [],
       humanOutcome: request.previousOutcome ?? null,
@@ -129,7 +144,7 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
     });
 
     const differs = records.filter((r) => r.comparison === 'DIFFERS').length;
-    const dollarsAtRisk = Math.round(records.filter((r) => r.comparison === 'DIFFERS').reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
+    const dollarsAtRisk = Math.round(records.filter((r) => r.comparison === 'DIFFERS' && (r.currency ?? 'USD') === 'USD').reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
     const matches = records.filter((r) => r.comparison === 'MATCHES').length;
     const waitingForGraph = records.filter((r) => r.status === 'WAITING_FOR_GRAPH').length;
     return {
