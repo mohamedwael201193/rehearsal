@@ -55,7 +55,8 @@ const table = (head, rows) =>
     rows.map((r) => `<tr>${r.map((v) => cell('td', v)).join('')}</tr>`).join('')
   }</tbody></table>`;
 
-export function renderReceiptStorage({ wording = '', result, requests = [], decisions = {}, source = '', label = '', receipt = {}, publication = {}, graph = '' }) {
+export function renderReceiptStorage({ wording = '', result, requests = [], decisions = {}, source = '', label = '', overrideCount = 0, receipt = {}, publication = {}, graph = '' }) {
+  const sampled = requests.filter((r) => r.requesterSource === 'SAMPLE_ASSIGNED').length;
   const summary = result?.summary || {};
   const byId = new Map(requests.map((r) => [r.id, r]));
   const provenance = {};
@@ -81,9 +82,11 @@ export function renderReceiptStorage({ wording = '', result, requests = [], deci
       ['Data source', source],
       ['Label', label],
       ...(graph ? [['Team lookup', graph]] : []),
-      ...Object.entries(provenance).map(([k, v]) => [`Team provenance ${k}`, v])
+      ...Object.entries(provenance).map(([k, v]) => [`Team provenance ${k}`, v]),
+      ['People with a manual team override', overrideCount],
+      ...(sampled ? [['Requesters assigned by sample issues', sampled]] : [])
     ]),
-    '<h3>SHA-256 digest</h3>',
+    '<h3>Tamper-evident SHA-256 digest</h3>',
     table(['Field', 'Value'], [
       ['contentHash (rehearsal, without owner decisions)', receipt.contentHash],
       ['receiptHash (rehearsal, without owner decisions)', receipt.receiptHash],
@@ -91,7 +94,7 @@ export function renderReceiptStorage({ wording = '', result, requests = [], deci
       ['publicationDigest (receiptHash and owner decisions)', publication.publicationDigest],
       ['Created', receipt.timestamp]
     ]),
-    '<p>A SHA-256 digest shows whether this record changed. It does not show who made it.</p>'
+    '<p>A tamper-evident SHA-256 digest shows whether this record changed. It does not show who made it.</p>'
   ].join('');
 }
 
@@ -168,5 +171,10 @@ export function createConfluenceAdapter({ requestConfluence }) {
     return result(await call(route`/wiki/api/v2/pages/${id}`, { method: 'PUT', body: JSON.stringify(body) }, 'update'));
   }
 
-  return { getPage, publish };
+  async function listSpaces() {
+    const page = await call(route`/wiki/api/v2/spaces?limit=50`, { method: 'GET' }, 'space list');
+    return (page?.results || []).slice(0, 50).map(({ id, key, name }) => ({ id: String(id), key, name }));
+  }
+
+  return { getPage, publish, listSpaces };
 }

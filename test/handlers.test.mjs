@@ -35,7 +35,7 @@ function setup({ issues, searchStatus = 200, teams = { rep: ['Marketing'], boss:
     jira: createJiraAdapter({
       requestJira: async (url) => (url.value === '/rest/api/3/search/jql'
         ? res({ issues: jiraIssues, isLast: true }, searchStatus)
-        : res([]))
+        : url.value.startsWith('/rest/api/3/mypermissions') ? res({ permissions: { ADMINISTER: { havePermission: true } } }) : res([]))
     }),
     confluence: createConfluenceAdapter({
       requestConfluence: async (url, init) => {

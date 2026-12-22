@@ -91,10 +91,10 @@ replay({draft: AST, requests, baseline = null, announcementTeam = null}) -> {
 
 A flip is a change, not an error. No text may call it a mistake.
 
-## Receipt: `src/engine/receipt.js` (may use `node:crypto`)
+## Receipt: `src/engine/receipt.js` (no Node imports; hashing is `src/engine/sha256.js`)
 
 `canonicalJson(value)`, `sha256(value)`, `createReceipt({ast, requests, result, timestamp, mode})`, `verifyReceipt(receipt, payload) -> {valid, failures: string[]}`.
-Fields: `schema`, `policyDraft`, `astHash`, `datasetHash`, `twgSnapshotHash`, `summaryCounts`, `mode`, `timestamp`, `contentHash` (everything but timestamp and hashes of itself), `receiptHash` (everything but itself). `verifyReceipt` recomputes the replay from the payload. This is a tamper-evident digest, not a signature: it does not prove who made it, and no text may say so.
+Fields: `schema`, `policyDraft`, `astHash`, `datasetHash`, `twgSnapshotHash`, `summaryCounts`, `mode`, `timestamp`, `contentHash` (everything but timestamp and hashes of itself), `receiptHash` (everything but itself). `verifyReceipt` recomputes the replay from the payload. Call it a "Tamper-evident SHA-256 digest". It does not show who made the record, and no text may say it does.
 
 ## Data: `src/data/q4-finance-ledger.js`
 
@@ -109,6 +109,39 @@ Every adapter takes its `@forge/api` dependencies as arguments, so tests need no
 - `createStorage({kvs, now})`.
 - `createHandlers(deps)` in `src/forge/handlers.js` holds the resolver logic; `src/index.js` only wires it.
 
-Saved rehearsals are private to their author. Receipt history is shared and holds counts, hashes, the page id and the publisher, never request details. Any signed-in user of the app may change a team override; it applies to everyone and every change is logged with who and when. `receiptHash` does not cover owner decisions; `publicationDigest` covers `receiptHash` and `ownerDecisionsHash`.
+Saved rehearsals are private to their author. Receipt history is shared and holds counts, hashes, the page id and the publisher, never request details. Only Jira admins (or admins of the given project) may change a team override; it applies to everyone and every change is logged with who and when. `receiptHash` does not cover owner decisions; `publicationDigest` covers `receiptHash` and `ownerDecisionsHash`.
 
 Every call acts as the signed-in user. Publishing recompiles and replays on the server, never trusting results sent by the browser. It is refused while a clause is unparsed or an undecided request has no owner decision in `undecidedDecisions: {requestId: verdict}`.
+
+## Handlers
+
+Every call returns `{ok: true, data}` or `{ok: false, error: {code, message}}`.
+
+| Handler | Input | `data` |
+|---|---|---|
+| `getWorkspaceContext` | `{projectKey?}` | `{accountId, displayName: string\|null, product: 'jira'\|'confluence'\|null, canEditTeams, storageAvailable, samplePolicies: [{id,title,text,announcementTeam}], ledgerLabel, rehearsals: [{title,policyText,by,at}]}` |
+| `compilePolicy` | `{text, knownTeams?}` | `{ast}` |
+| `runRehearsal` | `{text, mode?: 'jira'\|'ledger', jql?, issueKeys?: string[1..50], announcementTeam?, simulateEmptyGraph?, disabledClauseIds?, knownTeams?, saveAs?}` | Run (below) |
+| `listProjects` | `{}` | `{projects: [{key,id,name}]}` (max 50, user can create) |
+| `seedSampleJiraRequests` | `{projectKey \| projectId, confirm: true}` | `{status: 'CREATED'\|'PARTIAL'\|'EXISTING', projectKey, keys: string[], jql, message, failed: number, unassigned: string[]}` |
+| `saveTeamOverride` | `{accountId, teams: string[] ([] clears), projectKey?}` | `{override: {accountId,teams,by,at}}` |
+| `listSpaces` | `{}` | `{spaces: [{id,key,name}]}` (max 50, visible to user) |
+| `publishToConfluence` | runRehearsal input plus `{spaceId \| pageId, parentId?, title?, undecidedDecisions?}` | `{page: {pageId,version,url}, receipt, publication: {ownerDecisionsHash,publicationDigest}, ownerDecisions, receiptSaved}` |
+| `getReceiptHistory` | `{limit?}` | `{receipts: [{receiptHash,contentHash,timestamp,mode,source,by,pageId,ownerDecisionsHash,publicationDigest,flipped,undecided,ownerDecisions}]}` |
+| `runProbe` | `{}` | probe result |
+
+```
+Run {
+  mode, source: 'JIRA_LIVE'|'DEMO_LEDGER', label, fetched, skipped, truncated,
+  requests: Request[],   // requester.displayName, teams, teamProvenance; requesterSource: 'SAMPLE_ASSIGNED' only on sample issues
+  traces, summary, audienceGap,          // same objects as in result
+  result,                                // full replay result
+  teamLookup: 'ok'|'partial'|'empty'|'unavailable'|'not_used',
+  graph: {status, errors}, warnings: [{code, message}],
+  overrides: [{accountId, by, at}], knownTeams, ast
+}
+```
+
+Error codes: `BAD_INPUT`, `UNAUTHENTICATED`, `FORBIDDEN`, `CONFIRM_REQUIRED`, `SAMPLE_FAILED`, `PUBLISH_REFUSED`, `JIRA_SEARCH_FAILED`, `CONFLICT`, `CONFLUENCE_FAILED`, `MARKER_CONFLICT`, `STORAGE_UNAVAILABLE`, `TOO_LARGE`, `INTERNAL`.
+
+After seeding, call `runRehearsal` with `issueKeys: data.keys` (no wait for the search index); `data.jql` finds them later.

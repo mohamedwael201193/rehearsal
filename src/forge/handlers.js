@@ -3,7 +3,7 @@ import { compilePolicy as defaultCompile, toggleClause, renderPolicyText } from 
 import { replay as defaultReplay } from '../engine/replay-engine.js';
 import { createReceipt as defaultReceipt, canonicalJson, sha256 } from '../engine/receipt.js';
 import { SAMPLE_POLICIES, LEDGER_LABEL, Q4_FINANCE_LEDGER } from '../data/q4-finance-ledger.js';
-import { ledgerResult } from './jira-adapter.js';
+import { ledgerResult, ISSUE_KEY, PROJECT_KEY } from './jira-adapter.js';
 import { renderReceiptStorage } from './confluence-adapter.js';
 import { text } from './storage.js';
 import { needsConsent, RESERVED_KEYS } from './http.js';
@@ -11,7 +11,7 @@ import { needsConsent, RESERVED_KEYS } from './http.js';
 const OWNER_VERDICTS = new Set(['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED']);
 const SAFE_CODES = new Set([
   'BAD_INPUT', 'UNAUTHENTICATED', 'PUBLISH_REFUSED', 'JIRA_SEARCH_FAILED', 'CONFLICT', 'CONFLUENCE_FAILED',
-  'MARKER_CONFLICT', 'STORAGE_UNAVAILABLE', 'TOO_LARGE'
+  'MARKER_CONFLICT', 'STORAGE_UNAVAILABLE', 'TOO_LARGE', 'FORBIDDEN', 'CONFIRM_REQUIRED', 'SAMPLE_FAILED'
 ]);
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
@@ -61,8 +61,18 @@ export function createHandlers(deps) {
     const announcementTeam = text(payload.announcementTeam, 'announcementTeam', 100, { optional: true }) || null;
     const simulateEmpty = payload.simulateEmptyGraph === true;
 
+    let issueKeys;
+    if (payload.issueKeys != null) {
+      const list = payload.issueKeys;
+      if (mode !== 'jira' || !Array.isArray(list) || !list.length || list.length > 50
+        || !list.every((k) => typeof k === 'string' && ISSUE_KEY.test(k))) {
+        throw fail('BAD_INPUT', 'issueKeys must be 1 to 50 issue keys, in "jira" mode.');
+      }
+      issueKeys = [...new Set(list)];
+    }
+
     // A failed search throws here; it is never replaced with sample data.
-    const fetched = mode === 'ledger' ? ledgerResult() : await jira.fetchRequests({ jql: jql || undefined });
+    const fetched = mode === 'ledger' ? ledgerResult() : await jira.fetchRequests({ jql: jql || undefined, issueKeys });
     const ledger = fetched.source === 'DEMO_LEDGER';
     const warnings = [];
     const ids = [...new Set(fetched.requests.flatMap((r) => [r.requester?.accountId, r.approver?.accountId]).filter(Boolean))];
@@ -146,7 +156,7 @@ export function createHandlers(deps) {
   }
 
   return {
-    getWorkspaceContext: handle(async (_payload, viewerId) => {
+    getWorkspaceContext: handle(async (payload, viewerId, context) => {
       let rehearsals = [];
       let storageAvailable = true;
       try {
@@ -154,7 +164,14 @@ export function createHandlers(deps) {
       } catch {
         storageAvailable = false;
       }
-      return { accountId: viewerId, samplePolicies: SAMPLE_POLICIES, ledgerLabel: LEDGER_LABEL, storageAvailable, rehearsals };
+      const type = String(context?.extension?.type ?? '');
+      return {
+        accountId: viewerId,
+        displayName: await jira.currentUserName(),
+        product: ['jira', 'confluence'].find((p) => type.startsWith(`${p}:`)) ?? null,
+        canEditTeams: await jira.canEditTeams(payload.projectKey),
+        samplePolicies: SAMPLE_POLICIES, ledgerLabel: LEDGER_LABEL, storageAvailable, rehearsals
+      };
     }),
 
     compilePolicy: handle(async (payload) => ({
@@ -171,14 +188,38 @@ export function createHandlers(deps) {
           run.warnings.push({ code: 'NOT_SAVED', message: 'The rehearsal ran but could not be saved.' });
         }
       }
-      return run;
+      const { traces, summary, audienceGap } = run.result;
+      return { ...run, traces, summary, audienceGap, teamLookup: run.graph.status };
     }),
 
-    // Any signed-in user of the app may change an override, and it applies to everyone.
-    // Each change is stored with who made it and when.
-    saveTeamOverride: handle(async (payload, viewerId) => ({
-      override: await storage.saveOverride({ accountId: payload.accountId, teams: payload.teams, by: viewerId })
-    })),
+    listProjects: handle(async () => ({ projects: await jira.listProjects() })),
+    listSpaces: handle(async () => ({ spaces: await confluence.listSpaces() })),
+
+    seedSampleJiraRequests: handle(async (payload, viewerId) => {
+      const projectId = /^\d{1,20}$/.test(String(payload.projectId ?? '')) ? String(payload.projectId) : null;
+      const projectKey = typeof payload.projectKey === 'string' && PROJECT_KEY.test(payload.projectKey) ? payload.projectKey : null;
+      if (!projectId && !projectKey) throw fail('BAD_INPUT', 'Choose a project: give a valid projectId or projectKey.');
+      if (payload.confirm !== true) throw fail('CONFIRM_REQUIRED', 'Creating sample issues needs confirm: true. Nothing was created.');
+      const out = await jira.seedSamples({
+        projectId, projectKey, viewerId,
+        knownKeys: async (key) => {
+          try { return await storage.getSampleKeys(key); } catch { return []; }
+        }
+      });
+      if (out.status !== 'EXISTING') {
+        // Without this record a repeat call still finds the samples once Jira has indexed them.
+        try { await storage.saveSampleKeys(out.projectKey, out.keys); } catch { /* the issues exist either way */ }
+      }
+      return out;
+    }),
+
+    // Admins only, because an override applies to everyone. Each change is stored with who made it and when.
+    saveTeamOverride: handle(async (payload, viewerId) => {
+      if (!(await jira.canEditTeams(payload.projectKey))) {
+        throw fail('FORBIDDEN', 'Only a Jira administrator, or an administrator of the given project, can change teams.');
+      }
+      return { override: await storage.saveOverride({ accountId: payload.accountId, teams: payload.teams, by: viewerId }) };
+    }),
 
     publishToConfluence: handle(async (payload, viewerId) => {
       const title = text(payload.title, 'title', 200, { optional: true });
@@ -206,7 +247,7 @@ export function createHandlers(deps) {
         publication, graph: run.graph.status === 'not_used' ? '' : run.graph.status,
         wording: renderPolicyText(ast), result, requests, decisions, receipt,
         source: run.truncated ? `${run.source} (truncated to the first ${run.fetched} issues)` : run.source,
-        label: run.label
+        label: run.label, overrideCount: run.overrides.length
       });
       const page = await confluence.publish({
         pageId: payload.pageId, spaceId: payload.spaceId, parentId: payload.parentId,

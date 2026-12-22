@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { sha256Hex } from './sha256.js';
 import { replay } from './replay-engine.js';
 
 const SCHEMA = 'rehearsal-receipt/1';
@@ -29,7 +29,7 @@ export function canonicalJson(value) {
 
 /* Strings are hashed as they are; everything else is hashed as canonical JSON. */
 export function sha256(value) {
-  return createHash('sha256').update(typeof value === 'string' ? value : canonicalJson(value), 'utf8').digest('hex');
+  return sha256Hex(typeof value === 'string' ? value : canonicalJson(value));
 }
 
 const datasetHashOf = (requests) => sha256([...requests].sort((a, b) => compare(a.id, b.id)));

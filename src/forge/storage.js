@@ -97,6 +97,13 @@ export function createStorage({ kvs, now = Date.now, beginsWith = (value) => ({ 
       return out;
     },
 
+    async saveSampleKeys(projectKey, keys) {
+      return put(`sample:${safe(projectKey)}`, { keys });
+    },
+    async getSampleKeys(projectKey) {
+      return (await need().get(`sample:${safe(projectKey)}`))?.keys ?? [];
+    },
+
     async saveReceipt(record) {
       if (!record || typeof record !== 'object') throw bad('A receipt record is required.');
       text(record.receiptHash, 'receiptHash', 100);

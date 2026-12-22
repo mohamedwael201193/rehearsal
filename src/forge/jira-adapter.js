@@ -1,6 +1,7 @@
 // Jira purchase requests, read as the signed-in user.
 import { route } from '@forge/api';
-import { httpHint } from './http.js';
+import { httpHint, needsConsent } from './http.js';
+import { SAMPLE_ISSUES, SAMPLE_LABEL, SAMPLE_NOTICE, SAMPLE_PREFIX } from './sample-data.js';
 import { Q4_FINANCE_LEDGER, LEDGER_LABEL } from '../data/q4-finance-ledger.js';
 
 export const MAX_RESULTS = 300;
@@ -21,9 +22,9 @@ const DECIDED_STATUSES = new Set([
 ]);
 
 export class JiraError extends Error {
-  constructor(message, status) {
+  constructor(message, status, code = 'JIRA_SEARCH_FAILED') {
     super(message);
-    this.code = 'JIRA_SEARCH_FAILED';
+    this.code = code;
     this.status = status;
   }
 }
@@ -87,11 +88,25 @@ const single = (list, map) => {
 const person = (u) => (u?.accountId ? { accountId: u.accountId, displayName: u.displayName || u.accountId } : null);
 const yes = (v) => /^(yes|true)$/i.test(String(v).trim());
 
+const ACCOUNT_ID = /^[a-zA-Z0-9:_-]{1,128}$/;
+export const ISSUE_KEY = /^[A-Z][A-Z0-9_]{0,49}-\d{1,10}$/i;
+export const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,49}$/i;
+
+// The requester line counts only on issues carrying both sample marks; an ordinary issue keeps its reporter.
+function sampleRequester(f, text) {
+  if (!f.labels?.includes(SAMPLE_LABEL) || !String(f.summary).startsWith(SAMPLE_PREFIX)) return null;
+  const ids = new Set([...text.matchAll(/^\s*requester account\s*:\s*(\S+)\s*$/gim)].map((m) => m[1]));
+  const [id] = ids;
+  return ids.size === 1 && ACCOUNT_ID.test(id) ? id : null;
+}
+
 export function mapIssue(issue, fieldMap = {}) {
   const f = issue?.fields || {};
-  const requester = person(f.reporter);
+  const description = adfToText(f.description);
+  const assigned = sampleRequester(f, description);
+  const requester = assigned ? { accountId: assigned, displayName: assigned } : person(f.reporter);
   if (!requester) return null;
-  const facts = candidates(adfToText(f.description), f, fieldMap);
+  const facts = candidates(description, f, fieldMap);
 
   const money = single(facts.amount, (v) => JSON.stringify(parseAmount(v)));
   const parsed = money ? JSON.parse(money) : null;
@@ -127,7 +142,8 @@ export function mapIssue(issue, fieldMap = {}) {
     previousOutcome: facts.decision
       ? single(facts.decision, outcomeFor)
       : outcomeFor(f.resolution?.name) ?? outcomeFor(f.status?.name),
-    source: 'JIRA_LIVE'
+    source: 'JIRA_LIVE',
+    ...(assigned ? { requesterSource: 'SAMPLE_ASSIGNED' } : {})
   };
 }
 
@@ -143,6 +159,139 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     return res.json();
   }
   const get = (url) => json(url, { headers: { Accept: 'application/json' } });
+  const send = (url, method, body) => requestJira(url, {
+    method, headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  // Null for anything that fails, except a consent request, which Forge must see.
+  const optional = async (promise) => {
+    try { return await promise; } catch (err) {
+      if (needsConsent(err)) throw err;
+      return null;
+    }
+  };
+  const fieldsFor = (fieldMap) => ['summary', 'description', 'reporter', 'created', 'status', 'resolution', 'labels', ...Object.keys(fieldMap)];
+
+  // Reads issues one by one, so it does not wait for the search index. Missing ones are null.
+  async function getIssues(keys, fields) {
+    return Promise.all(keys.map(async (key) => {
+      const res = await requestJira(route`/rest/api/3/issue/${key}?fields=${fields.join(',')}&expand=changelog`, {
+        headers: { Accept: 'application/json' }
+      });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new JiraError(`Jira request failed with HTTP ${res.status}.${httpHint(res.status)}`, res.status);
+      return res.json();
+    }));
+  }
+
+  // Sample requesters are stored as account ids; show their names.
+  async function nameSampleRequesters(requests) {
+    const sample = requests.filter((r) => r.requesterSource);
+    if (!sample.length) return;
+    const query = new URLSearchParams([...new Set(sample.map((r) => r.requester.accountId))].map((id) => ['accountId', id]));
+    query.set('maxResults', '200');
+    const page = await optional(get(route`/rest/api/3/user/bulk?${query}`));
+    const names = new Map((page?.values || []).map((u) => [u.accountId, u.displayName]));
+    for (const r of sample) r.requester.displayName = names.get(r.requester.accountId) || r.requester.displayName;
+  }
+
+  async function listProjects() {
+    const page = await get(route`/rest/api/3/project/search?action=create&orderBy=name&maxResults=50`);
+    return (page?.values || []).slice(0, 50).map(({ key, id, name }) => ({ key, id: String(id), name }));
+  }
+
+  async function currentUserName() {
+    const me = await optional(get(route`/rest/api/3/myself`));
+    return me?.displayName || null;
+  }
+
+  // Fails closed: any error means no.
+  async function canEditTeams(projectKey) {
+    const has = async (url, name) => (await optional(get(url)))?.permissions?.[name]?.havePermission === true;
+    if (await has(route`/rest/api/3/mypermissions?permissions=ADMINISTER`, 'ADMINISTER')) return true;
+    if (typeof projectKey !== 'string' || !PROJECT_KEY.test(projectKey)) return false;
+    return has(route`/rest/api/3/mypermissions?permissions=ADMINISTER_PROJECTS&projectKey=${projectKey}`, 'ADMINISTER_PROJECTS');
+  }
+
+  const failed = (message) => new JiraError(message, undefined, 'SAMPLE_FAILED');
+
+  async function pickIssueType(projectKey) {
+    const meta = await optional(get(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes?maxResults=100`));
+    const rank = (t) => (/^task$/i.test(t.name) ? 0 : t.hierarchyLevel > 0 ? 2 : 1);
+    const types = (meta?.issueTypes || meta?.values || []).filter((t) => !t.subtask).sort((a, b) => rank(a) - rank(b));
+    if (!types.length) throw failed('No issue type is available for you to create in this project.');
+    const supplied = new Set(['project', 'issuetype', 'summary', 'description', 'labels', 'reporter']);
+    const id = (x) => x.fieldId || x.key;
+    const blockers = new Set();
+    for (const type of types.slice(0, 5)) {
+      const page = await optional(get(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes/${type.id}?maxResults=200`));
+      const fields = page?.fields || page?.values;
+      if (!fields) continue;
+      const missing = fields.filter((x) => x.required && !x.hasDefaultValue && !supplied.has(id(x))).map((x) => x.name);
+      for (const name of ['description', 'labels']) if (!fields.some((x) => id(x) === name)) missing.push(`${name} (not on the create screen)`);
+      if (!missing.length) return type.id;
+      missing.forEach((m) => blockers.add(m));
+    }
+    throw failed(blockers.size
+      ? `Sample issues cannot be created in this project because of these fields: ${[...blockers].join(', ')}. Choose another project.`
+      : 'The fields needed to create issues in this project could not be read.');
+  }
+
+  async function samplePeople(projectKey, viewerId) {
+    const users = await optional(get(route`/rest/api/3/user/assignable/search?project=${projectKey}&maxResults=50`));
+    const others = (Array.isArray(users) ? users : [])
+      .filter((u) => u.active && u.accountType === 'atlassian' && u.accountId !== viewerId).map((u) => u.accountId);
+    return [viewerId, ...others];
+  }
+
+  // knownKeys covers samples the search index does not show yet.
+  async function seedSamples({ projectId, projectKey, viewerId, knownKeys = async () => [] }) {
+    const project = await optional(get(route`/rest/api/3/project/${projectId || projectKey}`));
+    if (!project?.key) throw failed('That project was not found or you cannot see it.');
+    const key = project.key;
+    const jql = `project = "${key}" AND labels = "${SAMPLE_LABEL}" ORDER BY created ASC`;
+    const done = (status, keys, message, extra = {}) =>
+      ({ status, projectKey: key, keys, jql, message, failed: 0, unassigned: [], ...extra });
+
+    const stored = (await getIssues((await knownKeys(key)).filter((k) => ISSUE_KEY.test(k)), ['labels']))
+      .filter((i) => i?.fields?.labels?.includes(SAMPLE_LABEL));
+    const searched = await json(route`/rest/api/3/search/jql`, {
+      method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jql, fields: ['labels'], maxResults: 50 })
+    });
+    if (!Array.isArray(searched?.issues)) throw new JiraError('Jira search returned an unexpected response.');
+    const existing = [...new Set([...stored, ...searched.issues].map((i) => i.key))];
+    if (existing.length) return done('EXISTING', existing, 'Sample issues already exist in this project. Nothing was created.');
+
+    const issuetype = await pickIssueType(key);
+    const people = await samplePeople(key, viewerId);
+    const paragraph = (text) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+    const owners = SAMPLE_ISSUES.map((_, i) => people[i % people.length]);
+    const issueUpdates = SAMPLE_ISSUES.map((s, i) => ({ fields: {
+      project: { key }, issuetype: { id: issuetype }, labels: [SAMPLE_LABEL], summary: `${SAMPLE_PREFIX} ${s.title}`,
+      description: { type: 'doc', version: 1, content: [
+        SAMPLE_NOTICE, `Amount: ${s.amount}`, `Vendor: ${s.vendor}`, `Category: ${s.category}`, `Decision: ${s.decision}`,
+        `Requester account: ${owners[i]}`
+      ].map(paragraph) }
+    } }));
+    const res = await send(route`/rest/api/3/issue/bulk`, 'POST', { issueUpdates });
+    const body = await res.json().catch(() => null);
+    const created = body?.issues || [];
+    if (!created.length) throw failed(`Jira did not create any sample issues (HTTP ${res.status}).${httpHint(res.status)}`);
+
+    // Created issues come back in request order, with the failed positions left out.
+    const lost = new Set((body.errors || []).map((e) => e.failedElementNumber));
+    const sent = owners.filter((_, i) => !lost.has(i));
+    const unassigned = [];
+    for (const [i, issue] of created.entries()) {
+      const assigned = await optional(send(route`/rest/api/3/issue/${issue.key}/assignee`, 'PUT', { accountId: sent[i] }));
+      if (!assigned?.ok) unassigned.push(issue.key);
+    }
+    const keys = created.map((i) => i.key);
+    const short = SAMPLE_ISSUES.length - keys.length;
+    return done(short ? 'PARTIAL' : 'CREATED', keys,
+      short ? `Only ${keys.length} of ${SAMPLE_ISSUES.length} sample issues were created.` : `Created ${keys.length} sample issues.`,
+      { failed: short, unassigned });
+  }
 
   // Naming a project or issue type that does not exist makes JQL fail, so look them up first.
   async function defaultJql() {
@@ -172,12 +321,26 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     }
   }
 
-  async function fetchRequests({ jql, maxResults = MAX_RESULTS } = {}) {
+  async function fetchByKeys(issueKeys) {
+    const fieldMap = await customFields();
+    const found = (await getIssues(issueKeys, fieldsFor(fieldMap))).filter(Boolean);
+    const requests = found.map((i) => mapIssue(i, fieldMap)).filter(Boolean);
+    // Named issues are never replaced with sample ledger data.
+    if (!requests.length) throw new JiraError('None of the requested issues could be read.');
+    await nameSampleRequesters(requests);
+    return {
+      requests, source: 'JIRA_LIVE', label: `Live Jira: ${requests.length} purchase requests`,
+      fetched: found.length, skipped: issueKeys.length - requests.length, truncated: false
+    };
+  }
+
+  async function fetchRequests({ jql, issueKeys, maxResults = MAX_RESULTS } = {}) {
+    if (issueKeys?.length) return fetchByKeys(issueKeys);
     const started = now();
     const limit = Math.min(Math.max(1, Math.trunc(maxResults) || MAX_RESULTS), MAX_RESULTS);
     const search = typeof jql === 'string' && jql.trim() ? jql.trim().slice(0, 2000) : await defaultJql();
     const fieldMap = await customFields();
-    const fields = ['summary', 'description', 'reporter', 'created', 'status', 'resolution', ...Object.keys(fieldMap)];
+    const fields = fieldsFor(fieldMap);
     const issues = [];
     let nextPageToken;
     let truncated = false;
@@ -206,8 +369,9 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     const requests = kept.map((i) => mapIssue(i, fieldMap)).filter(Boolean);
     const counts = { fetched: kept.length, skipped: kept.length - requests.length, truncated };
     if (!requests.length) return ledgerResult(counts);
+    await nameSampleRequesters(requests);
     return { requests, source: 'JIRA_LIVE', label: `Live Jira: ${requests.length} purchase requests`, ...counts };
   }
 
-  return { fetchRequests };
+  return { fetchRequests, listProjects, currentUserName, canEditTeams, seedSamples };
 }

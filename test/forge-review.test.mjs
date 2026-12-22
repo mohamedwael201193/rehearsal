@@ -24,7 +24,7 @@ function setup() {
   const handlers = createHandlers({
     storage: createStorage({ kvs }),
     twg: createTwgClient({ kvs, requestTeamworkGraph: async () => reply({}, 429) }),
-    jira: { fetchRequests: async () => ({ requests: [request], source: 'JIRA_LIVE', label: 'Live', fetched: 1, skipped: 0, truncated: false }) },
+    jira: { canEditTeams: async () => true, currentUserName: async () => 'R', fetchRequests: async () => ({ requests: [request], source: 'JIRA_LIVE', label: 'Live', fetched: 1, skipped: 0, truncated: false }) },
     confluence: { publish: async (p) => { pages.push(p.section); return { pageId: '7', version: 1, url: 'https://s/secret-title' }; } },
     probe: async () => ({})
   });
@@ -34,7 +34,8 @@ function setup() {
 
 test('only the intended resolver functions are exposed', () => {
   assert.deepEqual(Object.keys(setup().handlers).sort(), [
-    'compilePolicy', 'getReceiptHistory', 'getWorkspaceContext', 'publishToConfluence', 'runProbe', 'runRehearsal', 'saveTeamOverride'
+    'compilePolicy', 'getReceiptHistory', 'getWorkspaceContext', 'listProjects', 'listSpaces', 'publishToConfluence', 'runProbe',
+    'runRehearsal', 'saveTeamOverride', 'seedSampleJiraRequests'
   ]);
 });
 
