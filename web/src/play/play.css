@@ -1,0 +1,50 @@
+.deck { display: grid; grid-template-columns: auto minmax(0, 1fr) 112px; grid-template-areas: 'button track count' '. legend legend'; align-items: center; gap: 4px 20px; padding: 16px 24px 12px; background: var(--ink); color: var(--paper); }
+.ws .deck p { margin: 0; }
+.ws .deck .deck-button { grid-area: button; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid var(--stage-line); border-radius: 50%; background: var(--paper); color: var(--ink); }
+.deck-button svg { fill: currentColor; }
+.deck-button .deck-arc { fill: none; stroke: currentColor; stroke-width: 2.2; }
+.ws .deck .deck-button:hover:not(:disabled) { background: var(--fog); }
+.ws .deck .deck-button:disabled { opacity: .4; }
+.ws .deck :focus-visible { outline-color: var(--cobalt-lit); }
+.deck-track { grid-area: track; min-width: 0; --thumb: 14px; }
+/* Inset by half a thumb, so the edge of the lit part sits under the thumb. */
+.deck-ticks { display: flex; height: 28px; margin-inline: calc(var(--thumb) / 2); }
+.deck-tick { flex: 1 1 0; position: relative; min-width: 0; --tone: var(--stage-text); opacity: .32; }
+.deck-tick.is-lit { opacity: 1; }
+/* Height and position tell the direction apart without colour. */
+.deck-tick i { position: absolute; left: 18%; right: 18%; top: 11px; height: 6px; border-radius: 1px; background: var(--tone); }
+.deck-tick.is-loosened { --tone: var(--emerald-lit); }
+.deck-tick.is-loosened i { top: 14px; height: 14px; border-radius: 1px 1px 8px 8px; }
+.deck-tick.is-tightened { --tone: var(--cobalt-lit); }
+.deck-tick.is-tightened i { top: 0; height: 14px; border-radius: 8px 8px 1px 1px; }
+.deck-tick.is-refused { --tone: var(--crimson-lit); }
+.deck-tick.is-refused i { top: 0; height: 28px; }
+.deck-tick.is-undecided { --tone: var(--paper); }
+.deck-tick.is-undecided i { top: 5px; height: 18px; border: 1.5px solid var(--tone); background: none; border-radius: 8px; }
+.deck-range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 24px; margin: 0; background: transparent; cursor: pointer; }
+.deck-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--stage-line); }
+.deck-range::-webkit-slider-thumb { -webkit-appearance: none; width: var(--thumb); height: var(--thumb); margin-top: -5px; border: 0; border-radius: 50%; background: var(--paper); }
+.deck-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--stage-line); }
+.deck-range::-moz-range-thumb { width: var(--thumb); height: var(--thumb); border: 0; border-radius: 50%; background: var(--paper); }
+.ws .deck .deck-count { grid-area: count; display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.deck-count strong { font-size: 24px; line-height: 28px; }
+.deck-key { font-family: var(--mono); font-size: 13px; line-height: 18px; color: var(--stage-text); }
+.ws .deck .deck-legend { grid-area: legend; display: flex; flex-wrap: wrap; gap: 0 18px; font-size: 12px; line-height: 18px; color: var(--stage-text); font-variant-numeric: tabular-nums; }
+.deck-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.deck-legend .deck-tick { flex: none; width: 8px; height: 14px; }
+.deck-legend .deck-tick i { left: 1px; right: 1px; top: 5px; height: 4px; }
+.deck-legend .is-loosened i { top: 7px; height: 7px; border-radius: 1px 1px 4px 4px; }
+.deck-legend .is-tightened i { top: 0; height: 7px; border-radius: 4px 4px 1px 1px; }
+.deck-legend .is-refused i { top: 0; height: 14px; border-radius: 1px; }
+.deck-legend .is-undecided i { left: 0; right: 0; top: 1px; height: 12px; border-width: 1px; border-radius: 4px; }
+
+@media (pointer: coarse) {
+  .deck-range { height: 44px; }
+  .deck-track { --thumb: 22px; }
+  .deck-range::-webkit-slider-thumb { margin-top: -9px; }
+}
+@media (max-width: 720px) {
+  .deck { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'button count' 'track track' 'legend legend'; padding: 14px 16px 12px; gap: 8px 12px; }
+  .deck-tick i { left: 10%; right: 10%; }
+  .deck-tick.is-undecided i { border-width: 1px; }
+}

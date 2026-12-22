@@ -1,0 +1,20 @@
+.site-header { position: sticky; top: 0; z-index: 40; background: var(--paper); border-bottom: 1px solid transparent; }
+.site-header.is-scrolled { border-bottom-color: var(--line); }
+.site-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: calc(var(--header) - 1px); }
+.wordmark { display: inline-flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+.wordmark line { stroke: var(--slate); stroke-width: 1; shape-rendering: crispEdges; }
+.site-nav { display: flex; align-items: center; gap: 24px; font-size: 15px; font-weight: 500; }
+.site-nav a { text-decoration: none; }
+.site-nav a:hover { text-decoration: underline; }
+
+.site-footer { padding-block: 48px; font-size: 14px; line-height: 20px; }
+.site-footer-body { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.site-footer .wordmark line { stroke: var(--stage-text); }
+
+@media (max-width: 720px) {
+  .site-nav a.site-link { display: none; }
+}
+@media (pointer: coarse) {
+  .wordmark, .site-nav a { min-height: 44px; }
+  .site-nav a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; }
+}
