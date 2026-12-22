@@ -68,7 +68,7 @@ Rehearsal fills that gap: it compiles the draft rule, replays it on past purchas
 
 ## Tour of the product
 
-Screenshots are from the current interface build (desktop at 1440 px, phone at 390 px, Forge shell at 1280 px), running on the 48-request sample quarter. The current suite is **377 of 377** tests, including **10,500 seeded deterministic fuzz cases**, as recorded in `web/src/proof.json`. The hero screenshots were captured from an earlier build whose hero line reads "369/369 tests passing".
+Screenshots are from the current interface build (desktop at 1440 px, phone at 390 px, Forge shell at 1280 px), running on the 48-request sample quarter. The current suite is **377 of 377** tests, including **10,500 seeded deterministic fuzz cases**, as recorded in `web/src/proof.json`. The hero screenshots (desktop and phone) show "377/377 tests passing".
 
 ### 1 · Open mid-replay
 
@@ -187,10 +187,10 @@ All five curated queries, "Remove this edge", the issue Rule check with the "Thi
 - **Confluence publish:** publishing the rule with its receipt succeeded; the published page (`983041`) carries the receipt SHA-256 `116ad62e…`.
 - **Workflow gate:** `rehearsal-policy-gate` (`jira:workflowValidator`) is attached to the `Done` transition (ID 41) of project `BURN`. Moving `BURN-4` to Done was blocked with: `Blocked by Rehearsal policy (published rule starting "Gift cards are always refused."): Needs VP approval — Requests over $10,000 need VP approval.. Receipt: c2138db05c.`
 - **Teams:** `atlassianUserInTeams` read the real `Finance` and `Operations` teams on this site.
-- **Goals:** Atlassian Goals is enabled on this site, with `GLECYPQP-1` ("Q1 Margin Discipline") linked to `BURN-1` and `GLECYPQP-2` ("Enterprise Expansion") linked to `BURN-2` and `BURN-3`. `BURN-1`, `BURN-2` and `BURN-3` carry the `purchase-request` label, so the default Jira search (`labels in ("purchase-request", "purchase")`) returns all three. These three issues have no amount, so they are reported as missing an amount rather than decided. A live `jiraWorkItemGoals` / `atlassianGoalUpdates` result inside the app has not yet been recorded, so the goal edges are not claimed as proven live.
+- **Goals (Teamwork Graph, live):** Atlassian Goals is enabled on this site, with `GLECYPQP-1` ("Q1 Margin Discipline") linked to `BURN-1` and `GLECYPQP-2` ("Enterprise Expansion") linked to `BURN-2` and `BURN-3`. `BURN-1`, `BURN-2` and `BURN-3` carry the `purchase-request` label, so the default Jira search (`labels in ("purchase-request", "purchase")`) returns all three. With those three issues loaded, the app showed `Jira live · 3 requests` and badged both **Team membership** (`Finance`, `Operations`) and **Goal links** (`GLECYPQP-1` On track, `GLECYPQP-2` At risk) as **Live**, with no Sample badge. `BURN-1`, `BURN-2` and `BURN-3` are existing site issues with no dollar amount, so they are reported as missing an amount rather than decided, and the `2 → 6 → 21 → 23` ablation still runs on the 48-request Q4 sample ledger.
 
 ### Not proven live
-- Live goal edges (`jiraWorkItemGoals`, `atlassianGoalUpdates`) and the space edge (`atlassianTeamsBySpace`) read inside the app.
+- The space edge (`atlassianTeamsBySpace`) returned no teams on this site, because no teams are linked to the space; the app labels it "Empty · No space teams linked".
 
 ### Not done yet
 - Demo video.
@@ -216,7 +216,7 @@ All five curated queries, "Remove this edge", the issue Rule check with the "Thi
 | Missing team data never decides a request | `npm run verify` | `test/twg.test.mjs` |
 | 0 external hosts | Inspect `permissions` in the manifest | `manifest.yml` |
 | Runs on Atlassian eligible | `forge deploy` eligibility output | `manifest.yml` |
-| Deployed Forge versions | `forge eligibility` per environment | development `3.5.0`, production `2.5.0`, both eligible, 0 external egress hosts, 13 scopes, 6 modules, no model calls |
+| Deployed Forge versions | `forge eligibility` per environment | development `3.6.0`, production `2.6.0`, both eligible, 0 external egress hosts, 13 scopes, 6 modules, no model calls |
 | Sample draft results (21/3, 17/2, 20/2, 27/2) | `npm run verify` | `src/data/q4-finance-ledger.js` |
 
 ---
