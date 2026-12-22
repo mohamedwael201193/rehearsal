@@ -84,8 +84,8 @@ export default function Story({ r }) {
   const reduced = useReducedMotion();
   const small = useSyncExternalStore(watch, narrowOrShort, () => false);
   const data = useMemo(
-    () => (r.result?.summary.total ? storyData({ requests: r.requests, result: r.result, ast: r.ast }) : null),
-    [r.requests, r.result, r.ast],
+    () => (r.result?.summary.total ? storyData({ requests: r.requests, result: r.result, ast: r.ast, firstReview: r.firstReview }) : null),
+    [r.requests, r.result, r.ast, r.firstReview],
   );
   if (!data) {
     return (

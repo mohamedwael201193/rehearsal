@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Counter, Meter, Press, SPRING_UI, SPRING_VALUE, EASE_DRAW } from '../motion/index.js';
-import { currencyNote, dollarSegments, financeFlows, financeWords, flowWords, hasDollars, money, readiness, VERDICT_WORDS } from './model.js';
+import { currencyNote, dollarSegments, financeFlows, financeWords, flowWords, hasDollars, money, readiness, verdictWords } from './model.js';
 
 const ANSWERS = [['AUTO_APPROVED', 'Approve'], ['NEEDS_FINANCE', 'Finance'], ['NEEDS_VP', 'VP'], ['REFUSED', 'Refuse']];
 const INSTANT = { duration: 0 };
@@ -18,12 +18,12 @@ export function Shape({ kind }) {
   );
 }
 
-function FinanceQueue({ finance, traces, instant }) {
+function FinanceQueue({ finance, traces, instant, first }) {
   const words = financeWords(finance);
   const max = Math.max(finance.before, finance.after, 1);
   return (
     <section className="ws-dial ws-finance" aria-labelledby="ws-finance-title">
-      <h3 id="ws-finance-title">Finance queue</h3>
+      <h3 id="ws-finance-title">{first} queue</h3>
       <p className="ws-figure">
         <Counter value={finance.after} instant={instant} />
         <span className="ws-unit">{finance.after === 1 ? 'review' : 'reviews'}</span>
@@ -32,7 +32,7 @@ function FinanceQueue({ finance, traces, instant }) {
         {[['before', 'Today', finance.before], ['after', 'With this draft', finance.after]].map(([key, label, value]) => (
           <div key={key} data-bar={key}>
             <span>{label}</span>
-            <Meter value={value} max={max} label={`Finance reviews, ${label.toLowerCase()}`} valueText={`${value} reviews`} instant={instant} />
+            <Meter value={value} max={max} label={`${first} reviews, ${label.toLowerCase()}`} valueText={`${value} reviews`} instant={instant} />
             <strong>{value}</strong>
           </div>
         ))}
@@ -203,10 +203,10 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
                     onClick={() => r.select(trace.requestId)}
                   >{request?.key}</button>
                   <span className="ws-answers" role="group" aria-label={`Your decision for ${request?.key}`}>
-                    {ANSWERS.map(([verdict, label]) => (
+                    {ANSWERS.map(([verdict, plain]) => [verdict, verdict === 'NEEDS_FINANCE' ? r.firstReview : plain]).map(([verdict, label]) => (
                       <Press
                         key={verdict} className="ws-answer" aria-pressed={chosen === verdict}
-                        aria-label={`${request?.key}: ${VERDICT_WORDS[verdict]}`}
+                        aria-label={`${request?.key}: ${verdictWords(verdict, r.firstReview)}`}
                         onClick={() => r.setOwnerDecision(trace.requestId, chosen === verdict ? null : verdict)}
                       >{label}</Press>
                     ))}
@@ -220,7 +220,7 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
       </div>
 
       {shown.total > 0 && (
-        <button type="button" className="ws-mini" disabled={shown.resolved === shown.total} onClick={sendAll}>Send all to Finance</button>
+        <button type="button" className="ws-mini" disabled={shown.resolved === shown.total} onClick={sendAll}>Send all to {r.firstReview}</button>
       )}
 
       {spaces && spaces.length > 0 && (
@@ -269,7 +269,7 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
 export default function Instruments({ view, result, instant, ...rest }) {
   return (
     <div className="ws-dials">
-      <FinanceQueue finance={view.finance} traces={view.traces} instant={instant} />
+      <FinanceQueue first={rest.r.firstReview} finance={view.finance} traces={view.traces} instant={instant} />
       <DollarImpact summary={view.summary} finished={result.summary} instant={instant} dollars={hasDollars(rest.requests)} />
       <Readiness view={view} result={result} {...rest} />
     </div>

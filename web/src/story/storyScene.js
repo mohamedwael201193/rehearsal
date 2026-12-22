@@ -59,7 +59,7 @@ export function audienceWords(gap) {
 }
 
 /* Everything that does not depend on size or scroll. */
-export function storyData({ requests, result, ast }) {
+export function storyData({ requests, result, ast, firstReview = 'Finance' }) {
   const base = scoreModel({ requests, traces: result.traces, playhead: 0 });
   const done = scoreModel({ requests, traces: result.traces });
   const gap = result.audienceGap;
@@ -91,7 +91,7 @@ export function storyData({ requests, result, ast }) {
     id: clause.id,
     parts: clauseParts(clause).map((part) => ({ at: part.at, text: part.text, amount: ['amount', 'percent', 'days'].includes(part.token?.type) })),
   }));
-  return { notes, people, gap, requests, result, ast, sentences, sentence: pickSentence(ast, result), words: audienceWords(gap) };
+  return { lineNames: LINE_NAMES.map((n) => (n === 'Finance' ? firstReview : n)), notes, people, gap, requests, result, ast, sentences, sentence: pickSentence(ast, result), words: audienceWords(gap) };
 }
 
 function peopleLayout(people, box, gap) {

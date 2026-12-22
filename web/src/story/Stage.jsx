@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { hasDollars } from '../workspace/model.js';
 import { formatMoney } from '../format.js';
-import { LINE_NAMES, storyScene } from './storyScene.js';
+import { storyScene } from './storyScene.js';
 
 const clampTo = (low, value, high) => Math.max(low, Math.min(high, value));
 
@@ -113,10 +113,10 @@ function Drawing({ data, size, progress, digest, title, total }) {
         {scene.scoreAlpha > 0 && (
           <g opacity={scene.scoreAlpha}>
             {lineY.map((y, i) => (
-              <g key={LINE_NAMES[i]}>
+              <g key={data.lineNames[i]}>
                 <path className={i === 4 ? 'st-staff st-dash' : 'st-staff'} d={`M${narrow ? score.x - 6 : pad} ${Math.round(y) + 0.5}H${width - pad}`} />
                 <text className="st-line-name" x={pad} y={narrow ? y + 4.5 : y - 8}>
-                  {LINE_NAMES[i]}
+                  {data.lineNames[i]}
                   <tspan className="st-dim" dx="8">{scene.counts[i]}</tspan>
                 </text>
               </g>
@@ -126,7 +126,7 @@ function Drawing({ data, size, progress, digest, title, total }) {
         {scene.paperAlpha > 0 && (
           <g opacity={scene.paperAlpha}>
             {miniY.map((y, i) => (
-              <path key={LINE_NAMES[i]} className={i === 4 ? 'st-mini st-dash' : 'st-mini'} d={`M${mini.x} ${Math.round(y) + 0.5}h${mini.w}`} />
+              <path key={data.lineNames[i]} className={i === 4 ? 'st-mini st-dash' : 'st-mini'} d={`M${mini.x} ${Math.round(y) + 0.5}h${mini.w}`} />
             ))}
           </g>
         )}

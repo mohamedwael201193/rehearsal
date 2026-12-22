@@ -5,7 +5,7 @@ import { useDraw } from '../features/useDraw.js';
 import { Stroke } from '../features/Stroke.jsx';
 import { Mark } from '../features/Mark.jsx';
 import { formatDate, plural } from '../format.js';
-import { valueWords } from '../workspace/model.js';
+import Value from '../workspace/Value.jsx';
 import { changedRows, checks, MARQUEE_MIN, twoRows } from './proofModel.js';
 import proof from '../proof.json';
 import './proof.css';
@@ -31,7 +31,7 @@ function Items({ rows, hidden }) {
       {rows.map((row) => (
         <li key={row.id}>
           <span className="prf-key">{row.key}</span>
-          <span className="prf-amount">{valueWords(row)}</span>
+          <span className="prf-amount"><Value request={row} /></span>
           <span className="prf-change">
             <span className="prf-before">{row.before}</span>
             <span aria-hidden="true">→</span><span className="visually-hidden"> to </span>
@@ -68,7 +68,7 @@ function Band({ rows }) {
 
 export default function ProofWall({ r }) {
   const list = useMemo(() => checks(proof), []);
-  const rows = useMemo(() => changedRows(r.result, r.requests), [r.result, r.requests]);
+  const rows = useMemo(() => changedRows(r.result, r.requests, r.firstReview), [r.result, r.requests, r.firstReview]);
   const draw = useDraw({ threshold: 0.3 });
   const built = formatDate(proof.generatedAt);
 

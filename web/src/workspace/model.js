@@ -47,11 +47,12 @@ export function currencyNote(summary) {
 }
 
 /* The named approver where the rule names one, else the plain answer. */
-export const answerWords = (verdict, approver) => approver ?? VERDICT_WORDS[verdict] ?? 'No record';
+export const verdictWords = (verdict, first = VERDICT_WORDS.NEEDS_FINANCE) => (verdict === 'NEEDS_FINANCE' ? first : VERDICT_WORDS[verdict]);
+export const answerWords = (verdict, approver, first) => approver ?? verdictWords(verdict, first) ?? 'No record';
 
-export function changeWords(trace) {
-  const before = VERDICT_WORDS[trace.previousOutcome] ?? 'No record';
-  const after = answerWords(trace.rehearsedOutcome, trace.approver);
+export function changeWords(trace, first) {
+  const before = verdictWords(trace.previousOutcome, first) ?? 'No record';
+  const after = answerWords(trace.rehearsedOutcome, trace.approver, first);
   return trace.previousOutcome === trace.rehearsedOutcome ? `Still ${after}` : `${before} to ${after}`;
 }
 

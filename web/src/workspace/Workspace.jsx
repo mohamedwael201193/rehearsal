@@ -170,11 +170,12 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
                 {summary.flipped} of {view.answered} answers change.{hasDollars(r.requests) && ` ${money(summary.flippedAmount)} affected.`}
               </p>
               <Score
+                firstReview={r.firstReview}
                 result={result} requests={r.requests} playhead={view.done ? undefined : answered}
                 selectedId={r.selectedId} onSelect={r.select} onInspect={setInspect}
               />
               <Inspector
-                heading={heading} ast={ast} request={request} trace={trace} gap={result.audienceGap}
+                heading={heading} first={r.firstReview} ast={ast} request={request} trace={trace} gap={result.audienceGap}
                 pending={request ? view.pending.has(request.id) : false}
                 ownerDecision={request ? r.ownerDecisions[request.id] : null}
               />

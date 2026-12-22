@@ -5,7 +5,7 @@ export const VERDICT_LABEL = {
 export const DIRECTION_LABEL = {
   LOOSENED: 'Loosened', TIGHTENED: 'Tightened', NEWLY_BLOCKED: 'Refused', UNCHANGED: 'Unchanged', UNRESOLVED: 'Undecided',
 };
-export const verdictLabel = (verdict) => VERDICT_LABEL[verdict] ?? 'No earlier answer';
+export const verdictLabel = (verdict, first) => (verdict === 'NEEDS_FINANCE' && first) || (VERDICT_LABEL[verdict] ?? 'No earlier answer');
 
 const whole = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const cents = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });

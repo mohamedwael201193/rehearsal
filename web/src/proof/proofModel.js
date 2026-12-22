@@ -1,5 +1,5 @@
 // Pure content of the proof wall: the build record and the requests the draft would change.
-import { shapeOf, VERDICT_WORDS } from '../workspace/model.js';
+import { shapeOf, verdictWords } from '../workspace/model.js';
 import { platformFigure } from '../stage/stageModel.js';
 
 /* Fewer changes than this read better as a still list than as a moving band. */
@@ -26,7 +26,7 @@ export function checks(proof) {
   ];
 }
 
-export function changedRows(result, requests) {
+export function changedRows(result, requests, first) {
   const byId = new Map(requests.map((r) => [r.id, r]));
   return result.traces
     .filter((t) => t.flipped && byId.has(t.requestId))
@@ -37,8 +37,8 @@ export function changedRows(result, requests) {
         key: request.key,
         amount: request.amount, percent: request.percent, days: request.days, attendees: request.attendees,
         currency: request.currency,
-        before: VERDICT_WORDS[t.previousOutcome] ?? 'No record',
-        after: VERDICT_WORDS[t.rehearsedOutcome],
+        before: verdictWords(t.previousOutcome, first) ?? 'No record',
+        after: verdictWords(t.rehearsedOutcome, first),
         kind: shapeOf(t),
       };
     })

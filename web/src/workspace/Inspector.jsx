@@ -1,7 +1,7 @@
-import { announcementWords, answerWords, FACT_WORDS, shapeOf, valueWords, TEAM_SOURCE_WORDS, VERDICT_WORDS } from './model.js';
+import { announcementWords, answerWords, FACT_WORDS, shapeOf, TEAM_SOURCE_WORDS } from './model.js';
+import Value from './Value.jsx';
 import { Shape } from './Instruments.jsx';
 
-const answer = (verdict) => VERDICT_WORDS[verdict] ?? 'No record';
 
 /* The sentence that settled a request, or the one that could not be checked. */
 function sentence(ast, trace) {
@@ -12,7 +12,7 @@ function sentence(ast, trace) {
 }
 
 /* Region D, under the score: one request in full, in a box whose height never changes. */
-export default function Inspector({ heading, ast, request, trace, gap, pending, ownerDecision }) {
+export default function Inspector({ first, heading, ast, request, trace, gap, pending, ownerDecision }) {
   if (!request || !trace) {
     return (
       <div className="ws-inspector is-empty" data-testid="inspector">
@@ -20,9 +20,9 @@ export default function Inspector({ heading, ast, request, trace, gap, pending, 
       </div>
     );
   }
+  const answer = (verdict) => answerWords(verdict, null, first);
   const why = sentence(ast, trace);
   const teams = request.teams?.length ? request.teams.join(', ') : null;
-  const amount = valueWords(request);
   const person = (role, who) => (
     <div>
       <dt>{role}</dt>
@@ -35,7 +35,7 @@ export default function Inspector({ heading, ast, request, trace, gap, pending, 
       <p className="ws-inspect-head">
         <span className="ws-key">{request.key}</span>
         <span className="ws-inspect-summary" title={request.summary}>{request.summary}</span>
-        <strong data-testid="inspect-amount">{amount}</strong>
+        <strong className="ws-inspect-value" data-testid="inspect-amount"><Value request={request} /></strong>
       </p>
       <p className="ws-inspect-answer" data-testid="inspect-answer">
         {pending ? (
@@ -43,8 +43,8 @@ export default function Inspector({ heading, ast, request, trace, gap, pending, 
         ) : (
           <>
             <Shape kind={shapeOf(trace)} />
-            {answer(trace.previousOutcome)} to <strong>{answerWords(trace.rehearsedOutcome, trace.approver)}</strong>
-            {trace.rehearsedOutcome === 'UNDECIDED' && ownerDecision && `, you chose ${VERDICT_WORDS[ownerDecision]}`}
+            {answer(trace.previousOutcome)} to <strong>{answerWords(trace.rehearsedOutcome, trace.approver, first)}</strong>
+            {trace.rehearsedOutcome === 'UNDECIDED' && ownerDecision && `, you chose ${answer(ownerDecision)}`}
           </>
         )}
       </p>

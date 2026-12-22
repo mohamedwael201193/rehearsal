@@ -564,13 +564,13 @@
 }
 .ws-fix-desc strong { color: var(--ink); font-weight: 600; }
 .ws-fix-desc span { color: var(--slate); font-family: var(--mono); font-size: 11.5px; }
-.ws-fix-apply {
+.ws .ws-fix-apply {
   padding: 6px 12px;
   border-radius: 7px;
   border: 1px solid var(--cobalt);
   background: var(--cobalt);
   color: #fff;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
@@ -688,3 +688,10 @@
 .ws-fact { background: var(--fog); color: inherit; border-bottom: 1px solid var(--slate); border-radius: 3px; padding: 0 2px; }
 .ws-gs-role { margin: 0; font-size: 13px; line-height: 18px; color: var(--slate); }
 .ws-rovo-line { margin-top: 16px; }
+
+/* One figure never breaks; the value column has room for two side by side. */
+.ws-value { white-space: nowrap; }
+.ws-inspect-value { max-width: 62%; text-align: right; }
+@container (min-width: 520px) { .ws .ws-row { grid-template-columns: 70px minmax(0, 1fr) minmax(100px, 168px); } }
+.ws .ws-row > .ws-amount { overflow-wrap: normal; }
+.ws .ws-rovo-line, .ws-rovo-line { margin: 0; padding: 12px 20px 16px; }

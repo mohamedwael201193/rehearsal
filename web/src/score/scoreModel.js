@@ -13,7 +13,7 @@ export const PHONE_SLOT = 14;
   the plot to the right of that column, so a label can never share space with a note or stem.
   When narrow the slots are 14px and the plot (`width` in the result) scrolls.
 */
-export function scoreModel({ requests = [], traces = [], width = 960, playhead, compact = false }) {
+export function scoreModel({ requests = [], traces = [], width = 960, playhead, compact = false, firstReview }) {
   const narrow = width < NARROW_BELOW;
   const labelWidth = narrow ? 92 : 128;
   const gap = narrow ? 38 : compact ? 36 : 46;
@@ -60,7 +60,7 @@ export function scoreModel({ requests = [], traces = [], width = 960, playhead, 
     size: Math.max(8, Math.min(narrow ? 11 : 13, slot + 2)),
     dot: Math.max(1.75, Math.min(3, slot * 0.3)),
     playheadX: head < count ? crisp(pad + slot * head) : null,
-    lines: VERDICTS.map((v) => ({ verdict: v, label: VERDICT_LABEL[v], y: yOf[v], count: totals[v], dashed: v === 'UNDECIDED' })),
+    lines: VERDICTS.map((v) => ({ verdict: v, label: (v === 'NEEDS_FINANCE' && firstReview) || VERDICT_LABEL[v], y: yOf[v], count: totals[v], dashed: v === 'UNDECIDED' })),
     notes,
   };
 }

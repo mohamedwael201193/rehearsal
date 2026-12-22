@@ -348,6 +348,8 @@ export function useRehearsal(bridge) {
 
   return {
     mode: bridge.mode, context, bridge,
+    // Live Jira data keeps the plain word; a sample pack may call its first review something else.
+    firstReview: isLedger ? getPolicyPack(sampleId).firstReview : 'Finance',
     packId, activePack, packs: POLICY_PACKS, selectPack,
     policies, policyId, selectPolicy,
     title: policies.find((p) => p.id === policyId)?.title ?? 'Your own policy',

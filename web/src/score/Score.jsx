@@ -29,8 +29,8 @@ function Mark({ shape, size, dot }) {
   return <circle className="mark" r={dot} />;
 }
 
-function Note({ note, model, selected, tabbable, interactive, transition, onKeyDown, onFocus, onBlur }) {
-  const moved = note.fromY === null ? '' : `, was ${verdictLabel(note.previous)}`;
+function Note({ firstReview, note, model, selected, tabbable, interactive, transition, onKeyDown, onFocus, onBlur }) {
+  const moved = note.fromY === null ? '' : `, was ${verdictLabel(note.previous, firstReview)}`;
   return (
     <motion.g
       initial={false}
@@ -41,7 +41,7 @@ function Note({ note, model, selected, tabbable, interactive, transition, onKeyD
       tabIndex={tabbable ? 0 : -1}
       data-id={note.id}
       aria-pressed={interactive ? selected : undefined}
-      aria-label={`${note.key}, ${note.summary}, ${valueWords(note)}, ${verdictLabel(note.line)}${moved}`}
+      aria-label={`${note.key}, ${note.summary}, ${valueWords(note)}, ${verdictLabel(note.line, firstReview)}${moved}`}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
       onBlur={onBlur}
@@ -56,7 +56,7 @@ function Note({ note, model, selected, tabbable, interactive, transition, onKeyD
   onInspect(id | null), optional: told which note is hovered or focused, for an inspector outside.
   Without it a full-size score prints that note in a caption of its own.
 */
-export function Score({ result, requests, playhead, selectedId = null, onSelect, onInspect, compact = false }) {
+export function Score({ firstReview, result, requests, playhead, selectedId = null, onSelect, onInspect, compact = false }) {
   const root = useRef(null);
   const scroller = useRef(null);
   const [width, setWidth] = useState(0);
@@ -83,7 +83,7 @@ export function Score({ result, requests, playhead, selectedId = null, onSelect,
     last.current = { result, at, quick: at - last.current.at < 120 };
   }
 
-  const model = scoreModel({ requests, traces: result?.traces, width: width || 960, playhead, compact });
+  const model = scoreModel({ requests, traces: result?.traces, width: width || 960, playhead, compact, firstReview });
   const { notes, lines } = model;
   const tabId = [cursor, selectedId].find((id) => notes.some((n) => n.id === id))
     ?? notes.find((n) => n.changed)?.id ?? notes[0]?.id;
@@ -193,7 +193,7 @@ export function Score({ result, requests, playhead, selectedId = null, onSelect,
               })}
               {notes.map((n) => (
                 <Note
-                  key={n.id} note={n} model={model} selected={n.id === selectedId} tabbable={n.id === tabId}
+                  firstReview={firstReview} key={n.id} note={n} model={model} selected={n.id === selectedId} tabbable={n.id === tabId}
                   interactive={Boolean(onSelect)} transition={transition} onKeyDown={onKeyDown}
                   onFocus={() => { setCursor(n.id); setFocus(n.id); follow(n.x); }}
                   onBlur={() => setFocus(null)}
@@ -218,7 +218,7 @@ export function Score({ result, requests, playhead, selectedId = null, onSelect,
           {shown && !onInspect ? (
             <>
               <span className="score-key">{shown.key}</span> {shown.summary}, {valueWords(shown)}.{' '}
-              <strong>{shown.fromY === null ? verdictLabel(shown.line) : `${verdictLabel(shown.previous)} to ${verdictLabel(shown.line)}`}</strong>
+              <strong>{shown.fromY === null ? verdictLabel(shown.line, firstReview) : `${verdictLabel(shown.previous, firstReview)} to ${verdictLabel(shown.line, firstReview)}`}</strong>
             </>
           ) : (
             <span className="score-legend">

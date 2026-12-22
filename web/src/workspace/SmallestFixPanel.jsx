@@ -24,6 +24,9 @@ export default function SmallestFixPanel({ r, onPreviewAst, open: controlledOpen
     });
   }, [open, r.ast, r.requests, goal, r.announcementTeam, r.spaceTeams, r.knownTeams]);
 
+  // The engine's wording says Finance; a sample pack may call that review something else.
+  const inPack = (words) => words?.replace(/Finance (?=review|queue)/g, `${r.firstReview} `);
+
   const applyFix = (suggestion) => {
     onPreviewAst(null);
     r.setAst(suggestion.nextAst);
@@ -55,16 +58,16 @@ export default function SmallestFixPanel({ r, onPreviewAst, open: controlledOpen
                 aria-pressed={goal === g.id}
                 onClick={() => { onPreviewAst(null); setGoal(g.id); }}
               >
-                {g.label}
+                {inPack(g.label)}
               </button>
             ))}
           </div>
 
           {analysis && (
             <>
-              <p className="ws-fix-note">{analysis.honestNote}</p>
+              <p className="ws-fix-note">{inPack(analysis.honestNote)}</p>
               {analysis.suggestions.length === 0 ? (
-                <p className="ws-fix-empty">{analysis.message}</p>
+                <p className="ws-fix-empty">{inPack(analysis.message)}</p>
               ) : (
                 <ul className="ws-fix-list">
                   {analysis.suggestions.map((s) => (

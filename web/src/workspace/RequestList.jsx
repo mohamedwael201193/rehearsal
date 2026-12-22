@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { changeWords, FACT_WORDS, PROVENANCE_WORDS, shapeOf, valueWords, VERDICT_WORDS } from './model.js';
+import Value from './Value.jsx';
+import { answerWords, changeWords, FACT_WORDS, PROVENANCE_WORDS, shapeOf, verdictWords } from './model.js';
 import { Shape } from './Instruments.jsx';
 
 function Detail({ r, request, trace, teams }) {
@@ -12,7 +13,7 @@ function Detail({ r, request, trace, teams }) {
       <p>
         {undecided
           ? `Missing: ${trace.missingFacts.map((f) => FACT_WORDS[f]).join(', ')}.`
-          : trace.explanation.replace(/^Clause c(\d+) gives \w+:/, `Sentence $1 gives ${VERDICT_WORDS[trace.rehearsedOutcome]}:`)}
+          : trace.explanation.replace(/^Clause c(\d+) gives \w+:/, `Sentence $1 gives ${answerWords(trace.rehearsedOutcome, trace.approver, r.firstReview)}:`)}
       </p>
       <p className="ws-small">
         {request.requester?.displayName ?? 'Unknown requester'}. Team: {request.teams?.join(', ') || 'unknown'}.
@@ -32,7 +33,7 @@ function Detail({ r, request, trace, teams }) {
           Your decision
           <select value={r.ownerDecisions[request.id] ?? ''} onChange={(e) => r.setOwnerDecision(request.id, e.target.value || null)}>
             <option value="">Not decided</option>
-            {['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED'].map((v) => <option key={v} value={v}>{VERDICT_WORDS[v]}</option>)}
+            {['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED'].map((v) => <option key={v} value={v}>{verdictWords(v, r.firstReview)}</option>)}
           </select>
         </label>
       )}
@@ -96,12 +97,12 @@ export default function RequestList({ r, result, view, teams }) {
                 <button type="button" className="ws-row" aria-expanded={open} onClick={() => r.select(open ? null : request.id)}>
                   <span className="ws-key">{request.key}</span>
                   <span className="ws-summary">{request.summary}</span>
-                  <span className="ws-amount">{valueWords(request)}</span>
+                  <span className="ws-amount"><Value request={request} /></span>
                   <span className="ws-team">{request.teams?.join(', ') || 'Team unknown'}</span>
                   <span className="ws-change">
                     <Shape kind={waiting ? 'same' : shapeOf(trace)} />
-                    {waiting ? `${VERDICT_WORDS[trace.previousOutcome] ?? 'No record'}, not replayed yet` : changeWords(trace)}
-                    {!waiting && trace.rehearsedOutcome === 'UNDECIDED' && r.ownerDecisions[request.id] && `, you chose ${VERDICT_WORDS[r.ownerDecisions[request.id]]}`}
+                    {waiting ? `${verdictWords(trace.previousOutcome, r.firstReview) ?? 'No record'}, not replayed yet` : changeWords(trace, r.firstReview)}
+                    {!waiting && trace.rehearsedOutcome === 'UNDECIDED' && r.ownerDecisions[request.id] && `, you chose ${verdictWords(r.ownerDecisions[request.id], r.firstReview)}`}
                   </span>
                 </button>
                 {open && <Detail r={r} request={request} trace={trace} teams={teams} />}

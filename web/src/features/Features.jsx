@@ -29,7 +29,7 @@ function BentoCard({ area, title, body, index, draw, children }) {
 }
 
 export default function Features({ r, openInDashboard }) {
-  const compiler = useMemo(() => compilerDiagram(r.ast, r.result), [r.ast, r.result]);
+  const compiler = useMemo(() => compilerDiagram(r.ast, r.result, r.firstReview), [r.ast, r.result, r.firstReview]);
   const audience = useMemo(() => audienceDiagram(r.result.audienceGap), [r.result]);
   const compilerDraw = useDraw();
   const audienceDraw = useDraw();
