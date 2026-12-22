@@ -42,7 +42,7 @@ for (const [before, after, expected] of [
 const gate = (extra) => ast(rule('c1', 'AUTO_APPROVED', extra), fallback('c2'));
 for (const [name, draft, extra, fact] of [
   ['amount', gate({ amount: range(null, 500) }), { amount: null }, 'amount'],
-  ['currency', gate({ amount: range(null, 500) }), { currency: 'EUR' }, 'currency'],
+  ['currency', gate({ amount: range(null, 500) }), { currency: 'JPY' }, 'currency'],
   ['team (null)', gate({ teams: ['Sales'] }), { teams: null }, 'team_membership'],
   ['team (empty list)', gate({ teams: ['Sales'] }), { teams: [] }, 'team_membership'],
   ['vendor status', gate({ vendorStatus: ['approved'] }), { vendorStatus: null }, 'vendor_status'],

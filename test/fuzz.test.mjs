@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compilePolicy } from '../src/engine/policy-compiler.js';
+import { compilePolicy, patchClauseThreshold, renderPolicyText } from '../src/engine/policy-compiler.js';
 import { replay, evaluateRequest, gateOutcome } from '../src/engine/replay-engine.js';
 import { suggestFixes, FIX_GOALS } from '../src/engine/smallest-fix.js';
 import { createReceipt, verifyReceipt } from '../src/engine/receipt.js';
 import { createPolicyValidator, BLOCKING_VERDICTS, BYPASS_LABELS } from '../src/forge/validator.js';
 
 export const FUZZ_SEED = 20261222;
-export const FUZZ_TOTAL_CASES = 18_500;
+export const FUZZ_TOTAL_CASES = 20_000;
 
 const VALID_VERDICTS = new Set(['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED', 'UNDECIDED']);
 const TEAMS = ['Marketing', 'Engineering', 'Support', 'Finance', 'HR', 'Sales', 'Operations', 'Customer Success', 'IT', 'People'];
@@ -286,6 +286,7 @@ function sentence(rule) {
   return `${subject}${bounds ? ` ${bounds}` : ''}${goal} ${rule.words}.`;
 }
 
+const CENTS = { USD: 100, EUR: 108 };
 const CATEGORY_OF = { Discounts: 'discounts', Leave: 'leave', Offsites: 'offsites', Purchases: null };
 
 /* true, false, or the list of facts that are missing. */
@@ -297,9 +298,9 @@ function oracleRule(rule, request) {
       if (request[m.unit] === null) missing.push(m.unit);
       else if (!OPS[m.op](request[m.unit], m.limit)) no = true;
     } else if (request.amount === null) missing.push('amount');
-    else if (request.currency !== m.currency) missing.push('currency');
     else if (m.per && !request.attendees) missing.push('attendees');
-    else if (!OPS[m.op](request.amount, m.per ? m.limit * request.attendees : m.limit)) no = true;
+    // Listed currencies compare at the fixed planning rates, in whole hundredths of a dollar.
+    else if (!OPS[m.op](request.amount * CENTS[request.currency], (m.per ? m.limit * request.attendees : m.limit) * CENTS[m.currency])) no = true;
   }
   if (CATEGORY_OF[rule.noun]) {
     if (request.category === null) missing.push('category');
@@ -378,7 +379,7 @@ test('fuzz 5/6 (5,000 cases): percent, days, euros, per person and goal health m
     seen.add(expected.verdict);
     expected.missing.forEach((fact) => seen.add(fact));
   }
-  for (const value of ['UNDECIDED', 'AUTO_APPROVED', 'NEEDS_VP', 'percent', 'days', 'currency', 'attendees', 'goal_health', 'goal_link']) {
+  for (const value of ['UNDECIDED', 'AUTO_APPROVED', 'NEEDS_VP', 'percent', 'days', 'attendees', 'goal_health', 'goal_link']) {
     assert.ok(seen.has(value), `the fuzz must reach ${value}`);
   }
 });
@@ -389,7 +390,7 @@ const SIGNERS = [
   ['Director', 'NEEDS_VP'], ['legal', 'NEEDS_FINANCE', 'Legal'], ['Security', 'NEEDS_FINANCE'], ['CEO', 'NEEDS_VP'],
   ['Head of Marketing', 'NEEDS_VP'], ['VP of Engineering', 'NEEDS_VP'], ['Procurement', 'NEEDS_FINANCE'], ['Sales Manager', 'NEEDS_FINANCE'],
 ];
-const NONSENSE = ['Prior', 'Written', 'Full', 'Additional', 'Special', 'Software', 'Vendor Manager', '3', 'Director and Legal', 'CFO and VP', 'Security or HR'];
+const NONSENSE = ['Prior', 'Written', 'Full', 'Additional', 'Special', 'Software', 'Vendor Manager', '3', 'Director or Legal', 'CFO and Zorg', 'Security or HR'];
 
 test('fuzz 6/6 (3,000 cases): new units, cadence and approvers', () => {
   const rng = mulberry32(FUZZ_SEED + 5);
@@ -428,5 +429,42 @@ test('fuzz 6/6 (3,000 cases): new units, cadence and approvers', () => {
     const bad = `${bound} need ${pick(rng, NONSENSE)} approval.`;
     const refused = compilePolicy(bad, { knownTeams: TEAMS });
     assert.ok(refused.clauses.every((c) => c.kind === 'unparsed' && !('approver' in c)), bad);
+  }
+});
+
+/* ---- Spend totals and several approvers, compiler only: 1,500 cases. ---- */
+
+test('fuzz caps (1,500 cases): totals and compound approvers compile, round-trip, and nonsense is never captured', () => {
+  const rng = mulberry32(FUZZ_SEED + 6);
+  const subjects = [['Team', 'team'], ['Marketing', 'team'], ['Travel', 'all'], ['Team travel', 'team'], ['Vendor', 'vendor'], ['At-risk goal', 'goal'], ['Total', 'all']];
+  const periods = [['per week', 'week'], ['monthly', 'month'], ['each quarter', 'quarter'], ['per year', 'year']];
+  const members = ['Finance', 'VP', 'CFO', 'Legal', 'Security', 'Procurement'];
+  const junk = ['Zorg', 'Marketing', 'Prior', 'Written', 'Software'];
+  for (let i = 0; i < 1500; i++) {
+    const [subject, scope] = pick(rng, subjects);
+    const [words, period] = pick(rng, periods);
+    const names = [...members].sort(() => rng() - 0.5).slice(0, randInt(rng, 2, 3));
+    const list = `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+    const limit = randInt(rng, 1, 90) * 100;
+    const money = `$${limit.toLocaleString('en-US')}`;
+    const text = `${subject} spend over ${money} ${words} needs ${list} approval.`;
+    const ast = compilePolicy(text);
+    assert.deepEqual(compilePolicy(text), ast);
+    const [clause] = ast.clauses;
+    assert.equal(clause.kind, 'rule', text);
+    assert.deepEqual([clause.conditions.cap.min, clause.conditions.cap.period, clause.conditions.cap.scope], [limit, period, scope], text);
+    assert.deepEqual(clause.approvers, names, text);
+    assert.equal('approver' in clause, false);
+    assert.deepEqual(compilePolicy(renderPolicyText(ast)), ast);
+    const next = patchClauseThreshold(ast, 'c1', 'min', limit + 50, 'cap');
+    assert.deepEqual(next.clauses[0].conditions.cap, { ...clause.conditions.cap, min: limit + 50 }, text);
+
+    const bad = pick(rng, [
+      text.replace(list, `${names[0]} and ${pick(rng, junk)}`),
+      text.replace(list, `${names[0]} or ${names[1]}`),
+      text.replace(words, `${words} per fortnight`),
+      text.replace(money, `${(i % 90) + 1}%`),
+    ]);
+    assert.equal(compilePolicy(bad).clauses[0].kind, 'unparsed', bad);
   }
 });

@@ -1,5 +1,6 @@
 import { sha256Hex } from './sha256.js';
 import { replay, usesGoalHealth } from './replay-engine.js';
+import { FX_NOTE } from './fx.js';
 
 const SCHEMA = 'rehearsal-receipt/1';
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -41,6 +42,7 @@ const datasetHashOf = (requests) => sha256([...requests].sort((a, b) => compare(
 function ruleUsesGoals(ast) {
   if (!ast || !Array.isArray(ast.clauses)) return false;
   return ast.clauses.some((c) => c.enabled !== false && (
+    c.conditions?.cap?.scope === 'goal' ||
     c.conditions?.goalLinked !== null && c.conditions?.goalLinked !== undefined
     || (c.exceptions ?? []).some((e) => e.conditions?.goalLinked !== null && e.conditions?.goalLinked !== undefined)
   ));
@@ -69,6 +71,20 @@ function twgSnapshotHashOf(requests, ast = null) {
   return sha256(`[${[...entries].sort(compare).join(',')}]`);
 }
 
+/* Extra evidence, each key present only when the replay used it. */
+function evidenceOf(result) {
+  const traces = result.traces ?? [];
+  const totals = traces.filter((t) => t.periodSpend).map((t) => ({ requestId: t.requestId, ...t.periodSpend }));
+  const named = traces.filter((t) => t.approver || t.approvers)
+    .map((t) => ({ requestId: t.requestId, approvers: t.approvers ?? [t.approver] }));
+  const rates = new Map(traces.filter((t) => t.fx).map((t) => [`${t.fx.from}>${t.fx.to}`, t.fx]));
+  return {
+    ...(totals.length && { periodTotals: totals }),
+    ...(named.length && { routing: result.routing, approvers: named }),
+    ...(rates.size && { exchangeRates: { note: FX_NOTE, rates: [...rates.keys()].sort(compare).map((k) => rates.get(k)) } }),
+  };
+}
+
 function contentHashOf(receipt) {
   const { timestamp, contentHash, receiptHash, ...content } = receipt;
   return sha256(content);
@@ -92,6 +108,7 @@ export function createReceipt({ ast, requests, result, timestamp, mode } = {}) {
     datasetHash: datasetHashOf(requests),
     twgSnapshotHash: twgSnapshotHashOf(requests, ast),
     summaryCounts: JSON.parse(canonicalJson(result.summary)),
+    ...JSON.parse(canonicalJson(evidenceOf(result))),
     mode,
     timestamp,
   };
@@ -122,9 +139,12 @@ export function verifyReceipt(receipt, payload) {
   check('twgSnapshotHash', () => receipt.twgSnapshotHash === twgSnapshotHashOf(requests, ast));
   check('mode', () => typeof receipt.mode === 'string' && receipt.mode !== '');
   check('timestamp', () => typeof receipt.timestamp === 'string' && receipt.timestamp !== '');
-  check('summaryCounts', () => canonicalJson(receipt.summaryCounts) === canonicalJson(
-    replay({ draft: ast, requests, baseline, announcementTeam, peopleTeams }).summary,
-  ));
+  let replayed = null;
+  const again = () => (replayed ??= replay({ draft: ast, requests, baseline, announcementTeam, peopleTeams }));
+  check('summaryCounts', () => canonicalJson(receipt.summaryCounts) === canonicalJson(again().summary));
+  for (const field of ['periodTotals', 'routing', 'approvers', 'exchangeRates']) {
+    check(field, () => canonicalJson(receipt[field] ?? null) === canonicalJson(evidenceOf(again())[field] ?? null));
+  }
   check('contentHash', () => receipt.contentHash === contentHashOf(receipt));
   check('receiptHash', () => receipt.receiptHash === receiptHashOf(receipt));
   return { valid: failures.length === 0, failures };

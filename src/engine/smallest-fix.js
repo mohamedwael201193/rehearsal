@@ -3,6 +3,7 @@
 // and ranks them by goal progress, fewest other answers moved, and smallest dollar change.
 import { patchClauseThreshold, patchClauseTeam, toggleClause } from './policy-compiler.js';
 import { replay } from './replay-engine.js';
+import { buildPeriodSpend } from './period-spend.js';
 import { THRESHOLD_UNITS, formatThreshold } from './units.js';
 
 export const FIX_GOALS = {
@@ -131,6 +132,38 @@ export function suggestFixes({
             thresholdMoved: Math.abs(nextVal - current),
             // Only a US dollar threshold moves dollars.
             dollarsMoved: unit === 'amount' && money.currency === 'USD' ? Math.abs(nextVal - current) : 0,
+            nextAst,
+            nextText: nextAst.source,
+            disabledClauseIds: nextAst.clauses.filter((c) => !c.enabled).map((c) => c.id),
+          });
+        } catch { /* skip invalid patch */ }
+      }
+    }
+
+    // 1b. Cap edits: try the period totals past requests actually reached.
+    const capTokens = (clause.tokens ?? []).filter((t) => t.type === 'cap' && t.scope !== 'exception');
+    for (const tok of capTokens) {
+      const spend = buildPeriodSpend(ast, requests);
+      const totals = requests.map((r) => spend.measure(clause, r)?.periodSpend?.total).filter((v) => v > 0);
+      const money = { currency: tok.currency ?? 'USD' };
+      const nearby = [...new Set(totals.flatMap((v) => [Math.floor(v) - 1, Math.floor(v), Math.ceil(v), Math.ceil(v) + 1]))]
+        .filter((v) => v > 0 && v !== tok.value)
+        .sort((a, b) => Math.abs(a - tok.value) - Math.abs(b - tok.value) || a - b)
+        .slice(0, 14);
+      for (const nextVal of nearby) {
+        const key = `patch:${clause.id}:cap:${tok.field}:${nextVal}`;
+        if (seenKeys.has(key)) continue;
+        seenKeys.add(key);
+        try {
+          const nextAst = patchClauseThreshold(ast, clause.id, tok.field, nextVal, 'cap');
+          candidates.push({
+            id: key,
+            kind: 'threshold',
+            unit: 'cap',
+            clauseId: clause.id,
+            label: `Change ${formatThreshold(tok.value, 'amount', money)} per ${tok.period} to ${formatThreshold(nextVal, 'amount', money)} per ${tok.period} in ${clauseRef(clause)}`,
+            thresholdMoved: Math.abs(nextVal - tok.value),
+            dollarsMoved: money.currency === 'USD' ? Math.abs(nextVal - tok.value) : 0,
             nextAst,
             nextText: nextAst.source,
             disabledClauseIds: nextAst.clauses.filter((c) => !c.enabled).map((c) => c.id),

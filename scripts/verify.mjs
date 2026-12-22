@@ -125,7 +125,8 @@ check('procurement drafts compile, replay and hash byte-identically to the froze
     const requests = c.goals ? applySampleGoalLinks(LEDGER) : LEDGER;
     const draft = compilePolicy(c.text, { knownTeams: c.knownTeams });
     const replayed = replay({ draft, requests, announcementTeam: c.announcementTeam, spaceTeams: frozen.spaceTeams });
-    return JSON.stringify(draft) === c.ast && JSON.stringify(replayed) === c.replay
+    const { routing, ...recorded } = replayed;
+    return JSON.stringify(draft) === c.ast && JSON.stringify(recorded) === c.replay
       && createReceipt({ ast: draft, requests, result: replayed, timestamp: '2026-12-19T09:00:00.000Z', mode: 'sample' }).contentHash === c.contentHash;
   });
 });
@@ -133,7 +134,7 @@ check('procurement drafts compile, replay and hash byte-identically to the froze
 /* Regression figures of the other sample packs, recorded from a run: [flipped, US dollars, undecided, undecided without goal health]. */
 const PACKS = {
   'revops-q1': [10, 37930, 3], 'revops-goal': [17, 58480, 2, 11], 'revops-tight': [18, 80280, 2],
-  'ops-travel-q1': [24, 53960, 3], 'ops-goal-travel': [23, 36970, 2, 18], 'ops-strict-caps': [31, 56640, 3],
+  'ops-travel-q1': [24, 53960, 3], 'ops-goal-travel': [23, 36970, 2, 18], 'ops-strict-caps': [31, 56640, 2],
   'hr-q1': [12, 41830, 4], 'hr-goal-backed': [15, 40290, 3, 15], 'hr-contractor-tight': [22, 68450, 3],
 };
 for (const pack of POLICY_PACKS.slice(1)) {
@@ -149,6 +150,15 @@ for (const pack of POLICY_PACKS.slice(1)) {
       () => !draft.diagnostics.some((d) => d.severity !== 'info') && isDeepStrictEqual(actual, PACKS[policy.id]));
   }
 }
+
+/* Budget caps on the procurement requests, recorded from a run. */
+const caps = POLICY_PACKS[0].policies.find((p) => p.id === 'budget-caps');
+const capRun = run(caps);
+check(`${caps.title}: ${capRun.summary.flipped} flipped, ${capRun.summary.undecided} undecided, ${capRun.routing.rerouted} rerouted`, () => isDeepStrictEqual(
+  [capRun.summary.flipped, capRun.summary.flippedAmount, capRun.summary.undecided, capRun.routing.rerouted,
+    capRun.routing.lanes.map((l) => `${l.lane} ${l.before}>${l.after}`)],
+  [28, 52076, 1, 6, ['Finance 29>18', 'VP 7>1', 'CFO 0>23', 'Legal 0>8', 'Security 0>2']],
+));
 
 console.log(failed ? `${failed} check(s) failed` : 'All checks passed');
 process.exitCode = failed ? 1 : 0;

@@ -61,16 +61,9 @@ test('nonsense and compound approvers are never captured', () => {
     assert.equal('approver' in ast.clauses[0], false);
     assert.match(ast.diagnostics[0].message, /not (understood|applied)/, words);
   }
-  for (const text of [
-    'Purchases over $500 need CFO and VP approval.', 'Purchases over $500 need Director and Legal approval.',
-    'Purchases over $500 need approval from Director and Legal.', 'Purchases over $500 need approval from Legal and Finance.',
-    'Purchases over $500 need Director approval and Legal review.', 'Purchases over $500 need Legal or Security approval.',
-    'Purchases over $500 need Finance and Legal approval.', 'Director and Legal approval is required for purchases over $500.',
-  ]) {
-    const ast = compile(text);
-    assert.ok(ast.clauses.every((c) => c.kind === 'unparsed'), text);
-  }
-  assert.match(compile('Purchases over $500 need approval from Director and Legal.').diagnostics[0].message, /more than one approver/);
+  const either = compile('Purchases over $500 need Legal or Security approval.');
+  assert.ok(either.clauses.every((c) => c.kind === 'unparsed'));
+  assert.match(either.diagnostics[0].message, /two to four known roles/);
   assert.match(compile('Purchases over $500 need Prior approval.').diagnostics[0].message, /name an approver/);
 });
 

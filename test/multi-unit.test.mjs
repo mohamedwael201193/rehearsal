@@ -31,7 +31,8 @@ test('frozen: procurement ASTs, replays and receipt hashes are byte-identical to
     const result = replay({ draft: ast, requests, announcementTeam: c.announcementTeam, spaceTeams: frozen.spaceTeams });
     const label = `${c.id} ${c.variant} goals=${c.goals}`;
     assert.equal(JSON.stringify(ast), c.ast, label);
-    assert.equal(JSON.stringify(result), c.replay, label);
+    const { routing, ...before } = result; // routing is a new key; everything recorded stays as it was
+    assert.equal(JSON.stringify(before), c.replay, label);
     assert.equal(createReceipt({ ast, requests, result, timestamp: '2026-12-19T09:00:00.000Z', mode: 'sample' }).contentHash, c.contentHash, label);
   }
 });
@@ -116,9 +117,9 @@ test('missing facts and other currencies stay undecided, with the fact named', (
   assert.deepEqual(facts('Leave over 10 days needs VP approval.', { category: 'leave' }), ['days']);
   assert.deepEqual(facts('Offsites over $150 per person need VP approval.', { category: 'offsites', amount: 900 }), ['attendees']);
   assert.deepEqual(facts('Offsites over $150 per person need VP approval.', { category: 'offsites', amount: 900, attendees: 0 }), ['attendees']);
-  assert.deepEqual(facts('Purchases over €500 need VP approval.', { amount: 900 }), ['currency']);
-  assert.match(verdict(rule('Purchases over €500 need VP approval.'), { amount: 900 }).explanation, /euro amount/);
-  assert.deepEqual(facts('Purchases over $500 need VP approval.', { amount: 900, currency: 'EUR' }), ['currency']);
+  assert.deepEqual(facts('Purchases over €500 need VP approval.', { amount: 900, currency: 'JPY' }), ['currency']);
+  assert.match(verdict(rule('Purchases over €500 need VP approval.'), { amount: 900, currency: 'JPY' }).explanation, /euro amount/);
+  assert.deepEqual(facts('Purchases over $500 need VP approval.', { amount: 900, currency: 'JPY' }), ['currency']);
 
   const health = 'Purchases linked to an off-track goal need VP approval.';
   assert.deepEqual(facts(health, { goalLinked: null }), ['goal_link']);
@@ -130,10 +131,10 @@ test('missing facts and other currencies stay undecided, with the fact named', (
 });
 
 test('the named approver is given only when open clauses agree on it', () => {
-  const text = 'Purchases over €100 need CFO approval.\nPurchases over $100 need VP approval.';
-  const euro = verdict(text, { amount: 500, currency: 'EUR' });
+  const text = 'Sales purchases over $100 need CFO approval.\nPurchases over $100 need VP approval.';
+  const euro = verdict(text, { amount: 500, teams: ['Sales'] });
   assert.deepEqual([euro.verdict, euro.approver], ['NEEDS_VP', 'CFO']);
-  const usd = verdict(text, { amount: 500 });
+  const usd = verdict(text, { amount: 500, teams: null });
   assert.equal(usd.verdict, 'NEEDS_VP');
   assert.equal('approver' in usd, false);
 });

@@ -23,7 +23,7 @@ test('pounds compile like euros and are never converted', () => {
   const rule = 'Purchases over £500 need VP approval.';
   assert.equal(ask(rule, { amount: 501, currency: 'GBP' }).verdict, 'NEEDS_VP');
   assert.equal(ask(rule, { amount: 500, currency: 'GBP' }).verdict, 'NEEDS_FINANCE');
-  for (const currency of ['USD', 'EUR']) {
+  for (const currency of ['JPY', 'CHF']) {
     const out = ask(rule, { amount: 900, currency });
     assert.deepEqual([out.verdict, out.missingFacts], ['UNDECIDED', ['currency']]);
     assert.match(out.explanation, /pound amount/);
@@ -80,11 +80,11 @@ test('monthly and yearly limits on recurring requests', () => {
 });
 
 test('totals and non-recurring subjects are not read as per-request limits', () => {
-  for (const text of ['Marketing spend over $2,000 per month needs VP approval.', 'Software spend over $2,000 per month needs VP approval.',
+  for (const text of ['Spend over $2,000 per month needs VP approval.', 'Cumulative spend over $2,000 needs VP approval.',
     'Purchases over $500 per month need Finance approval.', 'Offsites over $150 per month need VP approval.',
     'Software or hardware over $50 per month needs VP approval.', 'Software over $50 per person per month needs VP approval.',
     'Software over $50 needs VP approval annually.', 'Software over $50 per quarter needs VP approval.']) rejected(text);
-  assert.match(compilePolicy('Marketing spend over $2,000 per month needs VP approval.').diagnostics[0].message, /budget/);
+  assert.match(compilePolicy('Spend over $2,000 per month needs VP approval.').diagnostics[0].message, /spend total/);
 });
 
 test('patching and smallest fix keep the unit wording', () => {

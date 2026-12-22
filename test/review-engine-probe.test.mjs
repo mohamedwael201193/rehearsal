@@ -31,7 +31,7 @@ const PROBES = [
   ['Engineering software purchases under $1,000 are pre-approved unless recurring.', [[A, { ...lt(1000), team: 'Engineering', cat: 'software' }, ['recurring']]]],
   ['Non-recurring software is auto-approved.', U],
   ['Hardware from unapproved vendors is refused.', U],
-  ['Purchases over $500 need Finance and VP approval.', U],
+  ['Purchases over $500 need Finance and VP approval.', [[V, gt(500)]]],
   ['Purchases over $500 need Finance approval, and over $5,000 need VP approval.', [[F, gt(500)], [V, gt(5000)]]],
   ['Emergency purchases never need approval.', [[A, { emergency: true }]]],
   ['Purchases below $50 require no Finance approval.', [[A, lt(50)]]],

@@ -446,6 +446,22 @@ const HR_POLICIES = [
   },
 ];
 
+// Budget caps read totals over time, and send different spend to different people.
+const BUDGET_CAPS = {
+  id: 'budget-caps',
+  title: 'Rolling budget caps with approval lanes (draft)',
+  announcementTeam: 'Operations',
+  text: lines(
+    'Gift cards are always refused.',
+    'Purchases over $500 from unverified vendors are refused.',
+    'Marketing spend over $15,000 per month needs Legal and CFO approval.',
+    'Software spend over $3,000 per month needs Security and CFO approval.',
+    'Team monthly spend over $12,000 needs CFO approval.',
+    'Events over $1,500 need Legal and CFO approval.',
+    'Everything else goes to Finance.',
+  ),
+};
+
 export const DEFAULT_PACK_ID = 'procurement';
 
 export const POLICY_PACKS = [
@@ -457,7 +473,7 @@ export const POLICY_PACKS = [
     firstReview: 'Finance',
     label: LEDGER_LABEL,
     requests: Q4_FINANCE_LEDGER,
-    policies: SAMPLE_POLICIES,
+    policies: [...SAMPLE_POLICIES, BUDGET_CAPS],
     goals: SAMPLE_GOALS,
     goalLinks: SAMPLE_GOAL_LINKS,
     spaceTeams: SAMPLE_SPACE_TEAMS,

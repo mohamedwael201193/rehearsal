@@ -88,6 +88,27 @@ function titleOf(title) {
   return { approver, verdict: /(?:^| )(?:Director|President|Chief|Head)(?: |$)/.test(approver) ? 'NEEDS_VP' : 'NEEDS_FINANCE' };
 }
 
+// Compound approvers: "Legal and CFO approval", "approval from Legal, Security and CFO". All members must be roles.
+const MEMBER = String.raw`(?:(?:a|an|the|their|your)\s+)?(?:(?:head|vp|vice[ -]president|director)\s+of\s+${WORD}(?:\s+${WORD})?|${WORD}(?:['’]s)?(?:\s+${WORD}(?:['’]s)?){0,3})`;
+const MEMBER_JOIN = String.raw`(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)`;
+const LIST = String.raw`(?<list>${MEMBER}(?:(?:\s+${SIGN})?${MEMBER_JOIN}${MEMBER}){1,3})`;
+const MEMBERS = [['Finance', 'NEEDS_FINANCE', FIN], ['VP', 'NEEDS_VP', VP], ...NAMED, ...MORE_NAMED]
+  .map(([approver, verdict, who]) => ({ approver, verdict, re: new RegExp(`^(?:${who})$`, 'iu') }));
+const TITLE_ONLY = new RegExp(`^${TITLE}$`, 'iu');
+
+/* The approvers and highest tier of a captured list, or null when any member is not a role. */
+function compoundOf(list) {
+  const members = list.split(new RegExp(MEMBER_JOIN, 'iu')).map((raw) => {
+    const name = raw.replace(new RegExp(String.raw`\s+${SIGN}$`, 'iu'), '').trim();
+    const known = MEMBERS.find((m) => m.re.test(name));
+    if (known) return known;
+    const title = TITLE_ONLY.exec(name);
+    return title ? titleOf(title.groups.title) : null;
+  });
+  if (members.some((m) => !m) || new Set(members.map((m) => m.approver)).size !== members.length) return null;
+  return { approvers: members.map((m) => m.approver), verdict: members.some((m) => m.verdict === 'NEEDS_VP') ? 'NEEDS_VP' : 'NEEDS_FINANCE' };
+}
+
 const ANY_ROLE = String.raw`(?:${C_LEVEL.join('|')}|cfo|director|legal|security|procurement|department\s+head|head\s+of\s+\p{L}+|(?:line\s+)?manager|(?:ops|operations)\s+lead|it\s+admin|hr|dpo|finance|vp(?:\s+(?:of\s+)?sales)?)(?![\p{L}])`;
 const JOIN = String.raw`(?:and|or|&|\/|\+|then)`;
 const ROLE_AFTER_RE = new RegExp(String.raw`^\s*(?:,\s*)?${JOIN}\s*(?:(?:a|an|the)\s+)?${ANY_ROLE}`, 'iu');
@@ -95,6 +116,7 @@ const ROLE_BEFORE_RE = new RegExp(String.raw`(?<![\p{L}])${ANY_ROLE}(?:\s+(?:app
 const OTHER_SIGNER_RE = /(?<![\p{L}])(?:needs?|requires?)\s+(?!(?:finance|vp|no)(?![\p{L}]))(?:[\p{L}\d-]+\s+){1,5}?(?:approval|review|sign[ -]?off)(?![\p{L}])/iu;
 
 const bounded = (p) => new RegExp(String.raw`(?<![\p{L}\p{N}-])${AUX}(?:${p})(?![\p{L}\p{N}-])`, 'giu');
+const COMPOUND_PATTERNS = gated(LIST).map(bounded);
 const VERDICT_PATTERNS = [
   ['AUTO_APPROVED', [
     String.raw`(?:do(?:es)?\s+not|do(?:es)?n['’]t)\s+(?:need|require)\s+(?:any\s+|a\s+)?${NO_SIGN}`,
@@ -163,6 +185,74 @@ const GOAL_HEALTH_RES = [
   new RegExp(String.raw`${HEALTH_LINK}${HEALTH}\s+(?:company\s+|team\s+)?goals?(?![\p{L}])`, 'giu'),
   new RegExp(String.raw`${HEALTH_LINK}goals?\s+(?:(?:that|which)\s+(?:is|are)|that['’]s)\s+${HEALTH}(?![\p{L}-])`, 'giu'),
 ];
+// Cumulative caps: a spend total over a week, month, quarter or year.
+const PERIOD_ADJECTIVE = String.raw`(?:weekly|monthly|quarterly|annually|annual|yearly)`;
+const PERIOD_RE = new RegExp(String.raw`(?<![\p{L}])(?:(?:per|a|each|every)\s+(week|month|quarter|year|annum)|(${PERIOD_ADJECTIVE}))(?![\p{L}])|\/\s?(week|wk|month|mo|quarter|qtr|year|yr)(?![\p{L}])`, 'giu');
+const periodOf = (word) => (/^w/i.test(word) ? 'week' : /^m/i.test(word) ? 'month' : /^q/i.test(word) ? 'quarter' : 'year');
+const SPEND_RE = /(?<![\p{L}])(?:spend|spending|total|combined|cumulative)(?![\p{L}])/iu;
+const SUM_RE = /(?<![\p{L}])(?:total|combined|cumulative)(?![\p{L}])/giu;
+const spendBy = (noun) => String.raw`(?<![\p{L}])(?:per\s+(?:(?:new|approved|existing|unverified)\s+)?(?:${noun})|(?:${noun})(?:['’]s)?(?=\s+(?:(?:${PERIOD_ADJECTIVE}|total|combined|cumulative)\s+)*(?:spend|spending|total)(?![\p{L}])))(?![\p{L}])`;
+const SCOPES = [
+  ['team', spendBy('team')],
+  ['vendor', `${spendBy('vendor|supplier')}|${String.raw`(?<![\p{L}])(?:with|to)\s+(?:a|any|one|each)\s+(?:single\s+)?(?:vendor|supplier)(?![\p{L}])`}`],
+  ['goal', spendBy('goal')],
+  ['requester', spendBy('requester|employee|person')],
+].map(([scope, source]) => [scope, new RegExp(source, 'giu')]);
+const GOAL_SPEND_HEALTH_RE = new RegExp(String.raw`(?<![\p{L}-])${HEALTH}[ -](?=goals?\s+(?:(?:${PERIOD_ADJECTIVE}|total|combined|cumulative)\s+)*(?:spend|spending|total)(?![\p{L}]))`, 'giu');
+
+const NEEDS_PERIOD_RE = /(?<![\p{L}])(?:team\s+(?:[\p{L}-]+\s+)?(?:spend|spending)|(?:vendor|supplier|goal)(?:['’]s)?\s+(?:spend|spending)|(?:spend|spending)\s+per\s+(?:team|vendor|supplier|goal)|total\s+(?:spend|spending))(?![\p{L}])/iu;
+const NO_PERIOD = Symbol('no period');
+
+/* Turns the amounts of a spend sentence with a period into a cumulative cap. Returns the new masked text, or null. */
+function readCap(raw, masked, tokens) {
+  const amounts = tokens.filter((t) => t.type === 'amount');
+  if (!amounts.length || !SPEND_RE.test(masked)) return null;
+  let out = masked;
+  const found = [...masked.matchAll(PERIOD_RE)];
+  const periods = new Set(found.map((m) => periodOf(m[1] ?? m[2] ?? m[3])));
+  for (const t of amounts) if (t.per && t.per !== 'person') periods.add(t.per);
+  // "annual software spend" has already given its period to the amount.
+  // A team, vendor, goal or overall total means nothing without its period.
+  if (!periods.size) return NEEDS_PERIOD_RE.test(raw) ? NO_PERIOD : null;
+  for (const m of found) out = blank(out, m.index, m.index + m[0].length);
+  const scopes = new Set(amounts.some((t) => t.per === 'person') ? ['requester'] : []);
+  for (const [scope, re] of SCOPES) {
+    for (const m of raw.matchAll(re)) {
+      scopes.add(scope);
+      out = blank(out, m.index, m.index + m[0].length);
+    }
+  }
+  for (const m of raw.matchAll(GOAL_SPEND_HEALTH_RE)) {
+    scopes.add('goal');
+    tokens.push({ type: 'goalHealth', value: m[1].toUpperCase().replace(/[ -]/g, '_'), start: m.index, end: m.index + m[1].length });
+    out = blank(out, m.index, m.index + m[0].length);
+  }
+  const summed = [...out.matchAll(SUM_RE)];
+  for (const m of summed) out = blank(out, m.index, m.index + m[0].length);
+  const teams = new Set(tokens.filter((t) => t.type === 'team').map((t) => t.value)).size;
+  // "Team travel spend" still totals by team.
+  if (!scopes.size && /(?<![\p{L}])team(?![\p{L}])/iu.test(raw)) scopes.add('team');
+  if (!scopes.size) {
+    // A bare "spend" does not say whose total is meant.
+    const named = teams || tokens.some((t) => t.type === 'category' && !t.field);
+    if (summed.length) scopes.add(teams === 1 ? 'team' : 'all');
+    else if (named) scopes.add(teams ? 'team' : 'all');
+    else return null;
+  }
+  if (periods.size !== 1 || scopes.size !== 1) return null;
+  const [period] = periods;
+  const [scope] = scopes;
+  if (scope === 'goal' && !tokens.some((t) => t.type === 'goalHealth' || t.type === 'goal')) {
+    const at = raw.search(/goal/i);
+    tokens.push({ type: 'goal', value: true, start: at, end: at + 4 });
+  }
+  for (const t of amounts) {
+    delete t.per;
+    Object.assign(t, { type: 'cap', period, scope });
+  }
+  return out;
+}
+
 const PER_PERSON_RE = /^\s+per\s+(?:person|head|attendee)(?![\p{L}])/iu;
 const EUR_RE = /€|(?<![\p{L}])(?:EUR|euros?)(?![\p{L}])/iu;
 const GBP_RE = /£|(?<![\p{L}])(?:GBP|pounds?)(?![\p{L}])/iu;
@@ -274,6 +364,17 @@ function lex(raw, teams) {
 
   let unclear = false;
   let compound = false;
+  const listed = /,|&|(?<![\p{L}])and(?![\p{L}])/iu.test(raw) && /approv|review|sign|(?<![\p{L}])go(?:es)?\s+to(?![\p{L}])/iu.test(raw);
+  for (const re of listed ? COMPOUND_PATTERNS : []) {
+    each(re, (m, s, e) => {
+      const found = compoundOf(m.groups.list);
+      if (!found) return;
+      if (ROLE_AFTER_RE.test(raw.slice(e)) || ROLE_BEFORE_RE.test(raw.slice(0, s))) unclear = compound = true;
+      if (/(?:(?<![\p{L}])(?:not|never|no longer|cannot)|n['’]t)\s+(?:(?:be|yet|been|automatically)\s+)?$/iu.test(raw.slice(Math.max(0, s - 30), s))) unclear = true;
+      add('verdict', found.verdict, s, e, { approvers: found.approvers });
+      take(s, e);
+    });
+  }
   for (const [tier, re, named] of VERDICT_PATTERNS) {
     if ((named || !tier) && !mentionsApprover) continue;
     each(re, (m, s, e) => {
@@ -392,8 +493,13 @@ function lex(raw, teams) {
   each(/(?<![\p{L}-])recurring(?![\p{L}])/giu, (m, s, e) => { add('category', true, s, e, { field: 'recurring' }); take(s, e); });
   each(/(?<![\p{L}-])emergenc(?:y|ies)(?![\p{L}])/giu, (m, s, e) => { add('category', true, s, e, { field: 'emergency' }); take(s, e); });
 
+  const capped = readCap(raw, masked, tokens);
+  const noPeriod = capped === NO_PERIOD;
+  if (noPeriod) unclear = true;
+  else if (capped !== null) masked = capped;
+
   tokens.sort((a, b) => a.start - b.start);
-  return { raw, masked, tokens, phrases, anaphora, unclear, compound };
+  return { raw, masked, tokens, phrases, anaphora, unclear, compound, noPeriod };
 }
 
 function conditionsFrom(tokens) {
@@ -416,10 +522,10 @@ function conditionsFrom(tokens) {
       c.goalHealth ??= [];
       uniq(c.goalHealth, t.value);
     } else if (THRESHOLD_UNITS.includes(t.type)) {
-      const extra = { ...(t.currency && { currency: t.currency }), ...(t.per && { per: t.per }) };
+      const extra = { ...(t.currency && { currency: t.currency }), ...(t.per && { per: t.per }), ...(t.period && { period: t.period, scope: t.scope }) };
       const range = c[t.type] ??= { min: null, max: null, minInclusive: true, maxInclusive: true, ...extra };
       // One sentence cannot bound a total in dollars and a per-person figure, or two currencies.
-      if (range.currency !== t.currency || range.per !== t.per) ok = false;
+      if (range.currency !== t.currency || range.per !== t.per || range.period !== t.period || (t.period && range.scope !== t.scope)) ok = false;
       if (range[t.field] !== null) ok = false;
       range[t.field] = t.value;
       range[`${t.field}Inclusive`] = t.inclusive;
@@ -507,6 +613,8 @@ function parsePart(lexed, previous) {
     residue = blank(residue, x.start, x.end);
   }
 
+  // An exception cannot carry a total of its own.
+  if (exceptions.some((x) => x.conditions.cap)) return null;
   const main = lexed.tokens.filter((t) => !inException(t));
   if (hasDisjunction(lexed, main)) {
     lexed.disjunction = true;
@@ -577,6 +685,7 @@ function parsePart(lexed, previous) {
     kind: fallback ? 'fallback' : 'rule',
     verdict: verdicts[0].value,
     approver: verdicts[0].approver,
+    approvers: verdicts[0].approvers,
     absolute: verdicts[0].value === 'REFUSED' || /(?<![\p{L}])(?:always|never|regardless)(?![\p{L}])/iu.test(lexed.raw),
     conditions,
     exceptions,
@@ -612,16 +721,21 @@ function whyUnparsed(parts) {
   if (some((l) => l.disjunction)) {
     return 'This sentence joins different conditions with "or", so it is not applied. Write one sentence for each alternative, for example one for new vendors and one for purchases over $500.';
   }
-  if (some((l) => l.compound)) return 'This sentence names more than one approver, so it is not applied. Name one approver in each sentence.';
-  if (some((l) => l.periodic || (CADENCE_IN_TEXT.test(l.raw) && TOTAL_RE.test(l.raw)))) {
-    return 'This sentence is not applied. A monthly or yearly limit is read only as the price of one recurring request, such as software, a subscription, a licence, contractors or access. A running total, such as team spend per month, is a budget and is not checked.';
+  if (some((l) => l.noPeriod)) {
+    return 'This sentence is not applied. A spend total needs a period, such as "per month" or "per quarter".';
+  }
+  if (some((l) => l.compound || (OTHER_SIGNER_RE.test(l.raw) && /(?<![\p{L}])(?:and|or)(?![\p{L}])/iu.test(l.raw)))) {
+    return 'This sentence is not applied. To require several approvers, write two to four known roles joined by "and", such as "Legal and CFO approval". "X or Y" approval is not supported.';
+  }
+  if (some((l) => l.periodic || (CADENCE_IN_TEXT.test(l.raw) && TOTAL_RE.test(l.raw)) || /(?<![\p{L}])(?:cumulative|combined)(?![\p{L}])/iu.test(l.raw))) {
+    return 'This sentence is not applied. A spend total needs an amount of money, one period (week, month, quarter or year) and whose total it is, such as "Team monthly spend over $15,000" or "Vendor spend over $25,000 per quarter". Without a spend word, a monthly or yearly limit is the price of one recurring request.';
   }
   if (some((l) => !l.tokens.some((t) => t.type === 'verdict') && OTHER_SIGNER_RE.test(l.raw))) {
     return 'This sentence was not understood, so it is not applied. To name an approver, use one role, such as Director, Legal or Head of Marketing, or ask for Finance or VP approval.';
   }
   return 'This sentence was not understood, so it is not applied.';
 }
-const CADENCE_IN_TEXT = /\/\s?(?:month|year)|(?<![\p{L}])(?:(?:per|a|each|every)\s+(?:month|year)|monthly|annually|annual|yearly)(?![\p{L}])/iu;
+const CADENCE_IN_TEXT = /\/\s?(?:week|month|quarter|year)|(?<![\p{L}])(?:(?:per|a|each|every)\s+(?:week|month|quarter|year)|weekly|monthly|quarterly|annually|annual|yearly)(?![\p{L}])/iu;
 
 // ---------- ordering and analysis ----------
 
@@ -657,14 +771,16 @@ function intersectAmount(x, y) {
 
 function amountContains(outer, inner) {
   if (!outer) return true;
-  if (inner && (outer.currency !== inner.currency || outer.per !== inner.per)) return false;
+  if (inner && (outer.currency !== inner.currency || outer.per !== inner.per || outer.period !== inner.period || outer.scope !== inner.scope)) return false;
   const both = intersectAmount(outer, inner);
   const i = bounds(inner);
   return ['min', 'max', 'minInclusive', 'maxInclusive'].every((k) => (k.endsWith('Inclusive') && i[k.slice(0, 3)] === null) || both[k] === i[k]);
 }
 
 const LISTS = ['teams', 'vendorStatus', 'categories'];
-const contains = (outer, inner) => THRESHOLD_UNITS.every((unit) => amountContains(outer[unit], inner[unit]))
+// A ceiling on a total only carries over when both totals count the same requests.
+const sameCounted = (a, b) => [...LISTS, 'goalHealth', 'goalLinked', 'recurring', 'emergency'].every((k) => String(a[k]) === String(b[k]));
+const contains = (outer, inner) => (!outer.cap || outer.cap.max === null || sameCounted(outer, inner)) && THRESHOLD_UNITS.every((unit) => amountContains(outer[unit], inner[unit]))
   && (!outer.goalHealth || Boolean(inner.goalHealth?.every((h) => outer.goalHealth.includes(h))))
   && LISTS.every((k) => !outer[k].length || (inner[k].length > 0 && inner[k].every((v) => outer[k].includes(v))))
   && (!outer.recurring || Boolean(inner.recurring))
@@ -685,6 +801,12 @@ function intersect(a, b) {
   if (a.goalLinked != null && b.goalLinked != null && a.goalLinked !== b.goalLinked) return null;
   const out = { ...emptyConditions(), amount, recurring: a.recurring || b.recurring, emergency: a.emergency || b.emergency };
   if (a.goalLinked != null || b.goalLinked != null) out.goalLinked = a.goalLinked ?? b.goalLinked;
+  // Different totals, or totals over different requests, can both hold.
+  if (a.cap || b.cap) {
+    const comparable = a.cap && b.cap && a.cap.period === b.cap.period && a.cap.scope === b.cap.scope && sameCounted(a, b);
+    out.cap = comparable ? { ...a.cap, ...intersectAmount(a.cap, b.cap) } : a.cap ?? b.cap;
+    if (comparable && emptyRange(out.cap)) return null;
+  }
   for (const unit of ['percent', 'days', 'hours']) {
     if (!a[unit] && !b[unit]) continue;
     out[unit] = intersectAmount(a[unit], b[unit]);
@@ -763,6 +885,7 @@ export function compilePolicy(text, { knownTeams = [] } = {}) {
     };
     if (body.inherited) clause.inheritsAmountFrom = `c${index}`;
     if (body.approver) clause.approver = body.approver;
+    if (body.approvers) clause.approvers = [...body.approvers];
     clauses.push(clause);
     return clause;
   };
@@ -839,7 +962,7 @@ export function patchClauseThreshold(ast, clauseId, field, value, unit = 'amount
   if (field !== 'min' && field !== 'max') throw new TypeError(`Unknown field: ${field} (use "min" or "max")`);
   if (!THRESHOLD_UNITS.includes(unit)) throw new TypeError(`Unknown unit: ${unit}`);
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new TypeError('Threshold must be a non-negative number');
-  const own = (c, side) => c.tokens.find((t) => t.type === unit && t.field === side && !t.scope);
+  const own = (c, side) => c.tokens.find((t) => t.type === unit && t.field === side && t.scope !== 'exception');
   let token = own(clause, field);
   // "above that" shares its boundary with the clause before it.
   if (!token && clause.inheritsAmountFrom && clause.conditions[unit] && clause.conditions[unit][field] !== null) {
@@ -847,9 +970,9 @@ export function patchClauseThreshold(ast, clauseId, field, value, unit = 'amount
   }
   if (!token) throw new TypeError(`Clause ${clauseId} has no "${field}" ${unit}`);
   // The first number of "between 5 and 10 days" carries no unit of its own; keep it that way.
-  const bare = unit !== 'amount' && /^[\d.]+$/.test(token.rawText);
+  const bare = unit !== 'amount' && unit !== 'cap' && /^[\d.]+$/.test(token.rawText);
   const weeks = token.weeks && value % 7 === 0;
-  let written = bare ? String(value) : formatThreshold(value, unit, { currency: token.currency ?? 'USD' });
+  let written = bare ? String(value) : formatThreshold(value, unit === 'cap' ? 'amount' : unit, { currency: token.currency ?? 'USD' });
   if (weeks) written = bare ? String(value / 7) : `${value / 7} ${value === 7 ? 'week' : 'weeks'}`;
   else if (bare && token.weeks) written = formatThreshold(value, unit);
   const next = editSource(ast, token, written);
@@ -910,7 +1033,7 @@ export function renderPolicyText(ast) {
     out = out.slice(0, start) + out.slice(end);
   }
   // A later clause can lean on a disabled one ("above that ..."). Never publish text that reads differently.
-  const meaning = (clauses) => JSON.stringify(clauses.map((c) => [c.kind, c.verdict, c.absolute, c.conditions, c.exceptions.map((x) => x.conditions), c.approver]));
+  const meaning = (clauses) => JSON.stringify(clauses.map((c) => [c.kind, c.verdict, c.absolute, c.conditions, c.exceptions.map((x) => x.conditions), c.approver, c.approvers]));
   const enabled = ast.clauses.filter((c) => c.enabled);
   if (enabled.length !== ast.clauses.length
     && meaning(compilePolicy(out, { knownTeams: ast.knownTeams ?? [] }).clauses) !== meaning(enabled)) {
