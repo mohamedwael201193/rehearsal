@@ -103,7 +103,7 @@ Every word in a sentence must be understood, otherwise the sentence is reported 
 
 ## Tour of the product
 
-Screenshots are from the current interface build (desktop at 1440 px, phone at 390 px, Forge shell at 1280 px), running on the 48-request sample quarter. The screenshots were captured from an earlier build, so on-screen test counts can be older than this text. The current suite has **422** tests, including **15,500** seeded deterministic fuzz cases.
+Screenshots are from the current interface build (desktop at 1440 px, phone at 390 px), running on sample data. The Jira app interface is shown with sample data, not a live Jira site. The current suite is **422 of 422** tests, including **15,500 seeded fuzz cases**, as recorded in `web/src/proof.json`.
 
 ### 1 · Open mid-replay
 
