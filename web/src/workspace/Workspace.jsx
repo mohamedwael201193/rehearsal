@@ -4,6 +4,9 @@ import { replay } from '../../../src/engine/replay-engine.js';
 import Score from '../score/Score.jsx';
 import PlaybackDeck from '../play/PlaybackDeck.jsx';
 import DraftBar from './DraftBar.jsx';
+import GraphStrip from './GraphStrip.jsx';
+import WeeklyDriftStrip from './WeeklyDriftStrip.jsx';
+import SmallestFixPanel from './SmallestFixPanel.jsx';
 import Instruments from './Instruments.jsx';
 import Inspector from './Inspector.jsx';
 import PolicyEditor from './PolicyEditor.jsx';
@@ -30,8 +33,8 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
 
   const ast = preview ?? r.ast;
   const result = useMemo(
-    () => (preview ? replay({ draft: preview, requests: r.requests, announcementTeam: r.announcementTeam }) : r.result),
-    [preview, r.requests, r.result, r.announcementTeam],
+    () => (preview ? replay({ draft: preview, requests: r.requests, announcementTeam: r.announcementTeam, spaceTeams: r.spaceTeams }) : r.result),
+    [preview, r.requests, r.result, r.announcementTeam, r.spaceTeams],
   );
   const { answered } = playback;
   const view = useMemo(
@@ -103,23 +106,26 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
     <div ref={rootRef} className={`ws${openKey ? ' is-editing' : ''}`}>
       {r.mode === 'forge' && tools && <JiraTools r={r} />}
       {!empty && r.error && <p className="ws-banner is-error" role="alert">{r.error.message}</p>}
-      {r.run?.warnings?.map((w) => <p key={w.code} className="ws-banner">{w.message}</p>)}
+      {r.run?.warnings?.filter((w) => !(empty && w.code === 'TEAMS_INCOMPLETE')).map((w) => <p key={w.code} className="ws-banner">{w.message}</p>)}
       {!empty && loading && <p className="ws-banner" role="status">Loading requests. The figures below are from the last load.</p>}
 
       {empty ? (loading ? <Loading /> : jiraEmpty(r) && !r.error ? <JiraEmpty r={r} /> : <Empty r={r} />) : (
         <>
         <AmountNotice r={r} onSeed={r.mode === 'forge' ? () => window.dispatchEvent(new CustomEvent('rehearsal:seed')) : null} />
+          <WeeklyDriftStrip r={r} />
           <DraftBar r={r} />
           <PlaybackDeck playback={playback} requests={r.requests} result={result} />
           <Instruments
             r={r} ast={ast} view={view} result={result} preview={Boolean(preview)} instant={Boolean(preview) || playback.playing}
             requests={r.requests} onShow={show} onSkip={() => playback.seek(playback.total)} onPublish={onPublish} onPrint={onPrint}
           />
+          <GraphStrip r={r} />
 
           <div className="ws-desk">
             <div className="ws-cell ws-rule">
               <h3 className="ws-title">The rule</h3>
               <PolicyEditor r={r} ast={ast} decidingId={decidingId} openKey={openKey} onOpen={(key) => { onCommit(); setOpenKey(key); }} />
+              <SmallestFixPanel r={r} onPreviewAst={setPreview} />
               <label className="ws-graph">
                 <span className="ws-switch">
                   <input type="checkbox" role="switch" checked={r.simulateEmpty} onChange={(e) => r.setSimulateEmpty(e.target.checked)} />

@@ -12,6 +12,7 @@ import Features from './features/Features.jsx';
 import Story from './story/Story.jsx';
 import ProofWall from './proof/ProofWall.jsx';
 import Workspace from './workspace/Workspace.jsx';
+import IssueRuleCheck from './workspace/IssueRuleCheck.jsx';
 import ReceiptPrinter from './printer/ReceiptPrinter.jsx';
 import PrinterDialog from './printer/PrinterDialog.jsx';
 
@@ -81,6 +82,14 @@ function Page({ bridge }) {
     <PrinterDialog r={r} open={printer.open} publication={printer.publication} onClose={() => setPrinter({ open: false, publication: null })} />
   );
   const dashboard = <Dashboard r={r} controls={controls} onPublish={published} onPrint={print} tools={r.mode !== 'forge'} />;
+
+  if (r.mode === 'forge' && r.context?.extensionType === 'jira:issueContext') {
+    return (
+      <main id="top">
+        <IssueRuleCheck bridge={bridge} issueKey={r.context?.issueKey ?? null} />
+      </main>
+    );
+  }
 
   if (r.mode === 'forge') {
     return (

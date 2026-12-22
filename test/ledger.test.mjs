@@ -128,8 +128,8 @@ test('requesters keep one team, ids are demo ids and decisions fall before 19 De
   assert.ok(teamOf.size >= 16 && teamOf.size <= 20);
 });
 
-test('all three sample policies compile without errors', () => {
-  assert.equal(SAMPLE_POLICIES.length, 3);
+test('all four sample policies compile without errors', () => {
+  assert.equal(SAMPLE_POLICIES.length, 4);
   for (const policy of SAMPLE_POLICIES) {
     const ast = compile(policy);
     assert.deepEqual(ast.diagnostics.filter((d) => d.severity === 'error'), [], policy.title);

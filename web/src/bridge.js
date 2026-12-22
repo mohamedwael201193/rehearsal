@@ -1,11 +1,14 @@
 /* global __FORGE__ */
 import { compilePolicy, toggleClause } from '../../src/engine/policy-compiler.js';
-import { replay } from '../../src/engine/replay-engine.js';
+import { replay, computeGraphImpact } from '../../src/engine/replay-engine.js';
+import { suggestFixes } from '../../src/engine/smallest-fix.js';
+import { applySampleGoalLinks, SAMPLE_SPACE_TEAMS } from '../../src/data/sample-graph.js';
 import { createReceipt, canonicalJson, sha256 } from '../../src/engine/receipt.js';
 import { Q4_FINANCE_LEDGER, SAMPLE_POLICIES, LEDGER_LABEL } from '../../src/data/q4-finance-ledger.js';
 
-export const HANDLERS = ['getWorkspaceContext', 'compilePolicy', 'runRehearsal', 'listProjects',
-  'seedSampleJiraRequests', 'saveTeamOverride', 'listSpaces', 'publishToConfluence', 'getReceiptHistory'];
+export const HANDLERS = ['getWorkspaceContext', 'compilePolicy', 'runRehearsal', 'suggestFixes',
+  'getIssueCheck', 'getWeeklyDrift', 'listProjects', 'seedSampleJiraRequests', 'saveTeamOverride',
+  'listSpaces', 'publishToConfluence', 'getReceiptHistory'];
 
 const ok = (data) => ({ ok: true, data });
 const no = (code, message) => ({ ok: false, error: { code, message } });
@@ -33,20 +36,33 @@ export function createDemoBridge() {
   const overrides = {};
 
   const rehearse = (input) => {
-    const requests = Q4_FINANCE_LEDGER.map((r) => {
+    const disabled = new Set(input.disabledEdges ?? []);
+    const emptyTeams = Boolean(input.simulateEmptyGraph) || disabled.has('teams');
+    const disableGoals = disabled.has('goals');
+    const disableSpace = disabled.has('space');
+    let requests = Q4_FINANCE_LEDGER.map((r) => {
       const manual = overrides[r.requester.accountId];
       if (manual) return { ...r, teams: manual, teamProvenance: 'MANUAL_OVERRIDE' };
-      return input.simulateEmptyGraph ? { ...r, teams: null, teamProvenance: 'UNKNOWN' } : r;
+      return emptyTeams ? { ...r, teams: null, teamProvenance: 'UNKNOWN' } : r;
     });
+    requests = applySampleGoalLinks(requests, { enabled: !disableGoals });
+    const spaceTeams = disableSpace ? [] : SAMPLE_SPACE_TEAMS.teams;
     const knownTeams = [...new Set([...TEAMS, ...Object.values(overrides).flat(), ...(input.knownTeams ?? [])])].sort();
     let ast = compilePolicy(input.text, { knownTeams });
     for (const id of input.disabledClauseIds ?? []) {
       if (ast.clauses.some((c) => c.id === id)) ast = toggleClause(ast, id, false);
     }
-    const result = replay({ draft: ast, requests, announcementTeam: input.announcementTeam ?? null, peopleTeams: overrides });
+    const result = replay({ draft: ast, requests, announcementTeam: input.announcementTeam ?? null, peopleTeams: overrides, spaceTeams });
+    const graphImpact = computeGraphImpact({ draft: ast, requests, announcementTeam: input.announcementTeam ?? null, peopleTeams: overrides, spaceTeams });
     return {
       mode: 'ledger', source: 'DEMO_LEDGER', label: LEDGER_LABEL, fetched: requests.length, skipped: 0, truncated: false,
       requests, result, traces: result.traces, summary: result.summary, audienceGap: result.audienceGap,
+      graphImpact,
+      graphEdges: {
+        teams: { status: emptyTeams ? 'empty' : 'sample', disabled: emptyTeams, answersDecided: graphImpact.teams.answersDecided },
+        goals: { status: disableGoals ? 'empty' : 'sample', sample: true, disabled: disableGoals, answersDecided: graphImpact.goals.answersDecided },
+        space: { status: disableSpace ? 'empty' : 'sample', sample: true, disabled: disableSpace, linkedTeams: spaceTeams, missedTeams: graphImpact.space.missedTeams },
+      },
       teamLookup: 'not_used', graph: { status: 'not_used', errors: [] }, warnings: [], overrides: [], knownTeams, ast,
     };
   };
@@ -58,6 +74,39 @@ export function createDemoBridge() {
     }),
     compilePolicy: ({ text, knownTeams = TEAMS }) => ok({ ast: compilePolicy(text, { knownTeams }) }),
     runRehearsal: (input) => ok(rehearse(input)),
+    suggestFixes: (input) => {
+      const run = rehearse(input);
+      return ok(suggestFixes({ ast: run.ast, requests: run.requests, goal: input.goal || 'fewer_finance', announcementTeam: input.announcementTeam ?? null, knownTeams: run.knownTeams, limit: input.limit || 3 }));
+    },
+    getIssueCheck: () => ok({ hasActiveRule: false, issueKey: null }),
+    getWeeklyDrift: (input) => {
+      const run = rehearse({ text: input.text || SAMPLE_POLICIES[0].text, announcementTeam: input.announcementTeam ?? null });
+      const recent = run.requests.slice(-7);
+      const traceById = new Map(run.result.traces.map((t) => [t.requestId, t]));
+      const records = recent.map((req) => {
+        const tr = traceById.get(req.id);
+        const differs = tr && tr.rehearsedOutcome !== 'UNDECIDED' && req.previousOutcome && tr.rehearsedOutcome !== req.previousOutcome;
+        return {
+          issueKey: req.key || req.id,
+          summary: req.summary,
+          amount: req.amount,
+          verdict: tr?.rehearsedOutcome ?? 'UNDECIDED',
+          humanOutcome: req.previousOutcome,
+          comparison: differs ? 'DIFFERS' : 'MATCHES',
+        };
+      });
+      return ok({
+        hasActiveRule: true,
+        demoLabel: 'If this draft had been live',
+        windowDays: 7,
+        total: records.length,
+        differs: records.filter((r) => r.comparison === 'DIFFERS').length,
+        matches: records.filter((r) => r.comparison === 'MATCHES').length,
+        waitingForGraph: 0,
+        issueKeys: records.map((r) => r.issueKey),
+        records,
+      });
+    },
     listProjects: () => ok({ projects: [] }),
     seedSampleJiraRequests: unavailable,
     saveTeamOverride: ({ accountId, teams }) => {

@@ -1,6 +1,7 @@
 // Pure part of useRehearsal: what is on screen, built the same way the server builds it.
 import { compilePolicy, toggleClause } from '../../src/engine/policy-compiler.js';
-import { replay } from '../../src/engine/replay-engine.js';
+import { replay, computeGraphImpact } from '../../src/engine/replay-engine.js';
+import { applySampleGoalLinks, SAMPLE_SPACE_TEAMS } from '../../src/data/sample-graph.js';
 
 export function teamNames(base, overrides = {}) {
   return [...new Set([...base, ...Object.values(overrides).flat()])].sort();
@@ -23,7 +24,26 @@ export function applyTeams(requests, overrides, simulateEmpty) {
   });
 }
 
-export function localReplay({ ast, requests, announcementTeam, overrides = {}, simulateEmpty = false, serverGap = null }) {
+export function applyGraphEdges(requests, { overrides = {}, disabledEdges = {}, useSampleGraph = false, isLedger = false } = {}) {
+  const withTeams = applyTeams(requests, overrides, Boolean(disabledEdges.teams));
+  if (disabledEdges.goals) {
+    return withTeams.map((r) => ({ ...r, goalLinked: null, goals: [], goalProvenance: 'UNKNOWN' }));
+  }
+  const hasLiveGoals = withTeams.some((r) => r.goalLinked !== null && r.goalLinked !== undefined && r.goalProvenance === 'TEAMWORK_GRAPH_LIVE');
+  if (isLedger || (useSampleGraph && !hasLiveGoals)) {
+    return applySampleGoalLinks(withTeams, { enabled: true });
+  }
+  return withTeams;
+}
+
+export function activeSpaceTeamsFor({ disabledEdges = {}, serverSpaceTeams = [], useSampleGraph = false, isLedger = false } = {}) {
+  if (disabledEdges.space) return [];
+  if (serverSpaceTeams?.length) return serverSpaceTeams;
+  if (isLedger || useSampleGraph) return SAMPLE_SPACE_TEAMS.teams;
+  return [];
+}
+
+export function localReplay({ ast, requests, announcementTeam, overrides = {}, simulateEmpty = false, serverGap = null, spaceTeams = null }) {
   const peopleTeams = {};
   // The server knows approver teams; keep what it said about the same announcement team.
   if (!simulateEmpty && serverGap?.announcementTeam && serverGap.announcementTeam === announcementTeam) {
@@ -31,7 +51,7 @@ export function localReplay({ ast, requests, announcementTeam, overrides = {}, s
     for (const person of serverGap.missing) peopleTeams[person.accountId] = ['Another team'];
   }
   Object.assign(peopleTeams, overrides);
-  const out = replay({ draft: ast, requests, announcementTeam, peopleTeams });
+  const out = replay({ draft: ast, requests, announcementTeam, peopleTeams, spaceTeams });
   const audience = out.audienceGap;
   if (audience.status === 'COMPLETE' && out.traces.some((t) => t.missingFacts.includes('team_membership'))) {
     audience.status = audience.covered.length ? 'PARTIAL' : 'UNKNOWN';
@@ -39,16 +59,22 @@ export function localReplay({ ast, requests, announcementTeam, overrides = {}, s
   return out;
 }
 
-export function publishInput({ ast, result, source, mode, announcementTeam, simulateEmpty, knownTeams, ownerDecisions, target = {} }) {
+export function localGraphImpact({ ast, baseRequests, announcementTeam, overrides = {}, spaceTeams = null }) {
+  return computeGraphImpact({ draft: ast, requests: baseRequests, announcementTeam, peopleTeams: overrides, spaceTeams });
+}
+
+export function publishInput({ ast, result, source, mode, announcementTeam, simulateEmpty, disabledEdges = {}, useSampleGraph = false, knownTeams, ownerDecisions, target = {} }) {
   const open = new Set(result.traces.filter((t) => t.rehearsedOutcome === 'UNDECIDED').map((t) => t.requestId));
   const { spaceId, pageId, parentId, title } = target;
+  const disabledList = Object.entries(disabledEdges).filter(([, on]) => on).map(([k]) => k);
   return {
     text: ast.source,
-    // A search that fell back to the sample ledger must not send its keys or filter with "ledger".
     ...(mode === 'ledger' ? {} : source),
     mode,
     announcementTeam,
-    simulateEmptyGraph: simulateEmpty,
+    simulateEmptyGraph: Boolean(simulateEmpty || disabledEdges.teams),
+    disabledEdges: disabledList,
+    useSampleGraph: Boolean(useSampleGraph),
     disabledClauseIds: ast.clauses.filter((c) => !c.enabled).map((c) => c.id),
     knownTeams,
     spaceId, pageId, parentId, title,

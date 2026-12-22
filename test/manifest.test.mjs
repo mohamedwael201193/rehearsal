@@ -15,8 +15,10 @@ test('app id and runtime are unchanged', () => {
 test('scopes are exactly the agreed set', () => {
   const block = manifest.split('  scopes:\n')[1].split('\napp:')[0];
   assert.deepEqual(block.split('\n').map((l) => l.trim().replace(/^- /, '')).filter(Boolean), [
-    'storage:app', 'read:jira-work', 'write:jira-work', 'read:jira-user', 'read:graph:user:atlassian',
-    'read:graph:team:atlassian', 'read:page:confluence', 'write:page:confluence', 'read:space:confluence'
+    'storage:app', 'read:jira-work', 'write:jira-work', 'read:jira-user',
+    'read:graph:user:atlassian', 'read:graph:team:atlassian', 'read:graph:issue:jira',
+    'read:graph:goal:atlassian', 'read:graph:space:confluence', 'read:graph:project:jira',
+    'read:page:confluence', 'write:page:confluence', 'read:space:confluence'
   ]);
 });
 
@@ -25,7 +27,7 @@ test('no external permissions and no llm module', () => {
 });
 
 test('all three page modules exist and every resource path does too', () => {
-  for (const module of ['jira:globalPage', 'confluence:globalPage', 'confluence:contentBylineItem']) {
+  for (const module of ['jira:globalPage', 'jira:issueContext', 'confluence:globalPage', 'confluence:contentBylineItem', 'trigger']) {
     assert.ok(manifest.includes(`  ${module}:\n`), module);
   }
   assert.ok(manifest.includes('key: rehearsal-probe-page'));

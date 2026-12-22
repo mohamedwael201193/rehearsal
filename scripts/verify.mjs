@@ -3,6 +3,7 @@ import { compilePolicy, createHistory, patchClauseThreshold } from '../src/engin
 import { evaluateRequest, replay } from '../src/engine/replay-engine.js';
 import { createReceipt, verifyReceipt } from '../src/engine/receipt.js';
 import { Q4_FINANCE_LEDGER as LEDGER, SAMPLE_POLICIES, LEDGER_LABEL } from '../src/data/q4-finance-ledger.js';
+import { applySampleGoalLinks } from '../src/data/sample-graph.js';
 
 const TEAMS = ['Marketing', 'Engineering', 'Support', 'HR', 'Sales', 'Operations'];
 
@@ -21,6 +22,7 @@ const EXPECTED = {
     outcomes: { AUTO_APPROVED: 10, NEEDS_FINANCE: 26, NEEDS_VP: 8, REFUSED: 2, UNDECIDED: 2 },
     flipped: 20, flippedAmount: 34001.51, loosened: 9, tightened: 9, blocked: 2, undecidedAmount: 2700,
   },
+  'goal-backed': {"outcomes":{"AUTO_APPROVED":10,"NEEDS_FINANCE":18,"NEEDS_VP":13,"REFUSED":5,"UNDECIDED":2},"flipped":27,"flippedAmount":60281,"loosened":9,"tightened":13,"blocked":5,"undecidedAmount":2400},
 };
 const CONTENT_HASH = '7da0b22d6b0b862418da686e997fd7e29b57bef0ae29d55a712d7f008904de24';
 /* Hand-derived: requests the default draft cannot decide once every team is removed. */
@@ -49,7 +51,8 @@ console.log(LEDGER_LABEL);
 
 for (const policy of SAMPLE_POLICIES) {
   const ast = compile(policy.text);
-  const { summary } = run(policy, ast);
+  const reqs = policy.id === 'goal-backed' ? applySampleGoalLinks(LEDGER) : LEDGER;
+  const { summary } = run(policy, ast, reqs);
   const actual = {
     outcomes: summary.byOutcome,
     flipped: summary.flipped,

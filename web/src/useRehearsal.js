@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { compilePolicy, createHistory } from '../../src/engine/policy-compiler.js';
-import { applyTeams, compileDraft, localReplay, publishInput, teamNames } from './rehearsalModel.js';
+import {
+  activeSpaceTeamsFor, applyGraphEdges, compileDraft, localGraphImpact, localReplay, publishInput, teamNames,
+} from './rehearsalModel.js';
 import { createReceipt } from '../../src/engine/receipt.js';
 import { Q4_FINANCE_LEDGER, SAMPLE_POLICIES, LEDGER_LABEL } from '../../src/data/q4-finance-ledger.js';
 
@@ -22,7 +24,9 @@ export function useRehearsal(bridge) {
   const [data, setData] = useState(forge ? emptyRun : sampleRun);
   const [policyId, setPolicyId] = useState(SAMPLE_POLICIES[0].id);
   const [announcementTeam, setAnnouncementTeam] = useState(SAMPLE_POLICIES[0].announcementTeam);
-  const [simulateEmpty, setSimulateEmpty] = useState(false);
+  const [disabledEdges, setDisabledEdges] = useState({ teams: false, goals: false, space: false });
+  const [useSampleGraph, setUseSampleGraph] = useState(false);
+  const [weeklyDrift, setWeeklyDrift] = useState(null);
   const [overrides, setOverrides] = useState({});
   const [ownerDecisions, setDecisions] = useState({});
   const [selectedId, select] = useState(null);
@@ -33,6 +37,14 @@ export function useRehearsal(bridge) {
   const histories = useRef(new Map());
   const sequence = useRef(0);
   const source = useRef({ mode: 'jira' });
+
+  const simulateEmpty = Boolean(disabledEdges.teams);
+  const setSimulateEmpty = useCallback((val) => {
+    setDisabledEdges((prev) => ({ ...prev, teams: Boolean(typeof val === 'function' ? val(prev.teams) : val) }));
+  }, []);
+  const toggleEdge = useCallback((edge) => {
+    setDisabledEdges((prev) => ({ ...prev, [edge]: !prev[edge] }));
+  }, []);
 
   const policies = context?.samplePolicies ?? SAMPLE_POLICIES;
   const knownTeams = useMemo(
@@ -51,18 +63,39 @@ export function useRehearsal(bridge) {
   const ast = useMemo(() => compileDraft(stored, knownTeams), [stored, knownTeams]);
   const bump = () => setVersion((v) => v + 1);
 
-  const requests = useMemo(() => applyTeams(data.requests, overrides, simulateEmpty), [data.requests, overrides, simulateEmpty]);
-  // The same requests with the empty-graph switch off.
-  const baseRequests = useMemo(() => applyTeams(data.requests, overrides, false), [data.requests, overrides]);
+  const isLedger = data.mode === 'ledger' || data.source === 'DEMO_LEDGER';
+  const requests = useMemo(
+    () => applyGraphEdges(data.requests, { overrides, disabledEdges, useSampleGraph, isLedger }),
+    [data.requests, overrides, disabledEdges, useSampleGraph, isLedger],
+  );
+  // The same requests with all edge-removal switches off (for ablation counts).
+  const baseRequests = useMemo(
+    () => applyGraphEdges(data.requests, { overrides, disabledEdges: { teams: false, goals: false, space: false }, useSampleGraph, isLedger }),
+    [data.requests, overrides, useSampleGraph, isLedger],
+  );
+  const serverSpaceTeams = data.graphEdges?.space?.linkedTeams ?? [];
+  const spaceTeams = useMemo(
+    () => activeSpaceTeamsFor({ disabledEdges, serverSpaceTeams, useSampleGraph, isLedger }),
+    [disabledEdges, serverSpaceTeams, useSampleGraph, isLedger],
+  );
+  const baseSpaceTeams = useMemo(
+    () => activeSpaceTeamsFor({ disabledEdges: { space: false }, serverSpaceTeams, useSampleGraph, isLedger }),
+    [serverSpaceTeams, useSampleGraph, isLedger],
+  );
 
   const result = useMemo(
-    () => localReplay({ ast, requests, announcementTeam, overrides, simulateEmpty, serverGap: data.audienceGap }),
-    [ast, requests, announcementTeam, overrides, simulateEmpty, data.audienceGap],
+    () => localReplay({ ast, requests, announcementTeam, overrides, simulateEmpty, serverGap: data.audienceGap, spaceTeams }),
+    [ast, requests, announcementTeam, overrides, simulateEmpty, data.audienceGap, spaceTeams],
+  );
+
+  const graphImpact = useMemo(
+    () => localGraphImpact({ ast, baseRequests, announcementTeam, overrides, spaceTeams: baseSpaceTeams }),
+    [ast, baseRequests, announcementTeam, overrides, baseSpaceTeams],
   );
 
   const run = useMemo(() => ({
-    ...data, requests, result, ast, traces: result.traces, summary: result.summary, audienceGap: result.audienceGap,
-  }), [data, requests, result, ast]);
+    ...data, requests, result, ast, traces: result.traces, summary: result.summary, audienceGap: result.audienceGap, graphImpact,
+  }), [data, requests, result, ast, graphImpact]);
 
   // Built on first read, then fixed until the inputs change or a new print is stamped.
   const receiptBox = useMemo(() => {
@@ -83,7 +116,7 @@ export function useRehearsal(bridge) {
     setStatus('loading');
     setError(null);
     const response = await bridge.runRehearsal({
-      text: ast.source.trim() ? ast.source : SAMPLE_POLICIES[0].text, announcementTeam, ...input,
+      text: ast.source.trim() ? ast.source : SAMPLE_POLICIES[0].text, announcementTeam, useSampleGraph, ...input,
     });
     if (ticket !== sequence.current) return response;
     if (!response.ok) {
@@ -109,10 +142,26 @@ export function useRehearsal(bridge) {
         return;
       }
       setContext(response.data);
-      if (forge) await load({ mode: 'jira' });
+      // Skip full workspace load when mounted inside the compact Jira issueContext view.
+      if (response.data?.extensionType === 'jira:issueContext') return;
+      if (forge) {
+        await load({ mode: 'jira' });
+        const driftRes = await bridge.getWeeklyDrift?.({});
+        if (live && driftRes?.ok) setWeeklyDrift(driftRes.data);
+      }
     })();
     return () => { live = false; };
   }, [bridge]);
+
+  // Keep demo weekly drift in sync with the active draft on the hosted page.
+  useEffect(() => {
+    if (forge) return;
+    let live = true;
+    bridge.getWeeklyDrift?.({ text: ast.source, announcementTeam }).then((res) => {
+      if (live && res?.ok) setWeeklyDrift(res.data);
+    });
+    return () => { live = false; };
+  }, [forge, bridge, ast.source, announcementTeam]);
 
   const selectPolicy = (id) => {
     if (id === 'custom') {
@@ -154,7 +203,6 @@ export function useRehearsal(bridge) {
     }
     setOverrides((current) => ({ ...current, [accountId]: list }));
     setStatus('ready');
-    // Clearing a saved override needs the server's view again.
     if (forge && !list.length) await load(source.current);
     return response;
   };
@@ -171,15 +219,16 @@ export function useRehearsal(bridge) {
     setError(null);
     const local = receiptBox();
     const response = await bridge.publishToConfluence(publishInput({
-      ast, result, source: source.current, mode: data.mode, announcementTeam, simulateEmpty, knownTeams,
-      ownerDecisions, target: { spaceId, pageId, parentId, title },
+      ast, result, source: source.current, mode: data.mode, announcementTeam, simulateEmpty, disabledEdges, useSampleGraph,
+      knownTeams, ownerDecisions, target: { spaceId, pageId, parentId, title },
     }));
     if (!response.ok) {
       fail(response.error);
       return response;
     }
     setStatus('ready');
-    // The server replays for itself; say so if it saw something other than this screen.
+    const driftRes = await bridge.getWeeklyDrift?.({});
+    if (driftRes?.ok) setWeeklyDrift(driftRes.data);
     const differs = response.data.receipt?.contentHash !== local.contentHash;
     return { ...response, data: { ...response.data, differs } };
   };
@@ -213,7 +262,7 @@ export function useRehearsal(bridge) {
   };
 
   return {
-    mode: bridge.mode, context,
+    mode: bridge.mode, context, bridge,
     policies, policyId, selectPolicy,
     title: policies.find((p) => p.id === policyId)?.title ?? 'Your own policy',
     setCustomText,
@@ -224,6 +273,9 @@ export function useRehearsal(bridge) {
     canUndo: history.canUndo, canRedo: history.canRedo,
     requests, baseRequests, result, run, knownTeams, sourceLabel: data.label,
     simulateEmpty, setSimulateEmpty,
+    disabledEdges, toggleEdge,
+    useSampleGraph, setUseSampleGraph,
+    graphImpact, spaceTeams, weeklyDrift,
     announcementTeam, setAnnouncementTeam,
     assignTeam, ownerDecisions, setOwnerDecision,
     selectedId, select,
