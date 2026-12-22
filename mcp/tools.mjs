@@ -1,8 +1,9 @@
-// The four read-only tools. Every number comes from the deterministic engine in src/engine,
+// The five read-only tools. Every number comes from the deterministic engine in src/engine,
 // called the same way the web model and the Forge handlers call it.
 import { compilePolicy, toggleClause } from '../src/engine/policy-compiler.js';
 import { replay, computeGraphImpact } from '../src/engine/replay-engine.js';
 import { suggestFixes, FIX_GOALS } from '../src/engine/smallest-fix.js';
+import { ENV, LiveError, readConfig, fetchLive } from './live.mjs';
 import { POLICY_PACKS, DEFAULT_PACK_ID, getPolicyPack, applyPackGoalLinks } from '../src/data/policy-packs.js';
 
 export const LIMITS = { policyChars: 10000, requests: 500 };
@@ -27,6 +28,10 @@ const REQUEST_SCHEMA = {
     currency: str(3, 'Defaults to USD.'),
     percent: num(),
     days: num(),
+    hours: num(),
+    cadence: { type: ['string', 'null'], enum: ['month', 'year', 'one-time', null] },
+    createdAt: { type: 'string', maxLength: 40, description: 'ISO date and time. Needed for weekly, monthly, quarterly or yearly spend caps.' },
+    vendor: str(200, 'Vendor name. Needed for caps per vendor.'),
     attendees: { type: ['integer', 'null'], minimum: 0, maximum: 1000000 },
     teams: { type: ['array', 'null'], maxItems: 20, items: str(100) },
     vendorStatus: { type: ['string', 'null'], maxLength: 100 },
@@ -37,7 +42,7 @@ const REQUEST_SCHEMA = {
     goals: {
       type: 'array',
       maxItems: 20,
-      items: { type: 'object', additionalProperties: false, properties: { state: { type: ['string', 'null'], maxLength: 40 }, name: { type: 'string', maxLength: 200 } } },
+      items: { type: 'object', additionalProperties: false, properties: { id: str(200), key: str(100), state: { type: ['string', 'null'], maxLength: 40 }, name: { type: 'string', maxLength: 200 } } },
     },
     previousOutcome: { type: ['string', 'null'], enum: [...OUTCOMES, null], description: 'What was decided at the time. Without it the request cannot count as changed.' },
   },
@@ -45,7 +50,7 @@ const REQUEST_SCHEMA = {
 
 const PACK = { type: 'string', enum: POLICY_PACKS.map((p) => p.id), description: `Bundled sample pack. Defaults to ${DEFAULT_PACK_ID}.` };
 const POLICY_PROPS = {
-  policyText: str(LIMITS.policyChars, 'Policy in plain English. Give this or policyId.'),
+  policyText: str(LIMITS.policyChars, 'Policy in controlled English, one rule per sentence. Give this or policyId.'),
   policyId: str(60, `Id of a draft bundled with the pack. Give this or policyText. Drafts: ${POLICY_PACKS.map((p) => `${p.id}: ${p.policies.map((d) => d.id).join(', ')}`).join('; ')}.`),
   pack: PACK,
 };
@@ -104,6 +109,7 @@ function compile(args) {
     ...(args.policyId !== undefined && { pack: pack.id, policyId: args.policyId }),
     clauses: ast.clauses.filter((c) => c.kind !== 'unparsed').map((c) => ({
       id: c.id, sentence: c.rawText, kind: c.kind, verdict: c.verdict, ...(c.approver && { approver: c.approver }),
+      ...(c.approvers && { approvers: c.approvers }),
       conditions: c.conditions, exceptions: c.exceptions.map((x) => ({ sentence: x.rawText, conditions: x.conditions })),
     })),
     notUnderstood: notUnderstood(ast),
@@ -113,11 +119,13 @@ function compile(args) {
 
 function replayPolicy(args) {
   const { ast, requests, announcementTeam, spaceTeams, origin } = prepare(args);
-  const { traces, summary } = replay({ draft: ast, requests, announcementTeam, spaceTeams });
+  return { ...origin, ...report(ast, requests, replay({ draft: ast, requests, announcementTeam, spaceTeams })) };
+}
+
+function report(ast, requests, { traces, summary, routing }) {
   const byId = new Map(requests.map((r) => [r.id, r]));
   const sentences = new Map(ast.clauses.map((c) => [c.id, c.rawText]));
   return {
-    ...origin,
     total: summary.total,
     changed: summary.flipped,
     amountAffectedUSD: summary.flippedAmount,
@@ -126,6 +134,8 @@ function replayPolicy(args) {
     outcomes: summary.byOutcome,
     changesByDirection: summary.byDirection,
     ...(summary.otherCurrencies && { otherCurrencies: summary.otherCurrencies }),
+    ...(summary.normalizedUSD && { normalizedUSD: summary.normalizedUSD }),
+    ...(routing && { routing }),
     requests: traces.map((t) => {
       const r = byId.get(t.requestId);
       return {
@@ -141,10 +151,32 @@ function replayPolicy(args) {
         decidingSentence: sentences.get(t.matchedClauseId) ?? null,
         missingFacts: t.missingFacts,
         ...(t.approver && { approver: t.approver }),
+        ...(t.approvers && { approvers: t.approvers }),
+        ...(t.periodSpend && { periodSpend: t.periodSpend }),
+        ...(t.fx && { fx: t.fx }),
       };
     }),
     notUnderstood: notUnderstood(ast),
   };
+}
+
+async function rehearseLive({ projectKey, maxIssues = 100, ...policy }) {
+  try {
+    const config = readConfig(process.env);
+    // Compiles first, so a bad policy is reported before anything is read.
+    const { ast, announcementTeam } = prepare(policy);
+    const { requests, fetched, skipped, truncated } = await fetchLive(config, { projectKey, maxIssues });
+    const out = report(ast, requests, replay({ draft: ast, requests, announcementTeam, spaceTeams: null }));
+    const keys = new Map(requests.map((r) => [r.id, r.key]));
+    out.requests = out.requests.map((r) => ({ key: keys.get(r.id), ...r }));
+    return {
+      dataSource: 'jira_live', site: config.host, fetched, skipped, truncated,
+      graph: 'not_available_over_api_token', ...out,
+    };
+  } catch (err) {
+    if (err instanceof LiveError) throw new ToolError(err.message);
+    throw err;
+  }
 }
 
 function findSmallestFix(args) {
@@ -188,9 +220,18 @@ const NOTE = 'Read-only. Makes no network call and reads no Jira site: it works 
 const obj = { type: 'object' };
 const list = { type: 'array', items: obj };
 const int = { type: 'integer' };
-const output = (properties, required = Object.keys(properties)) => ({
+const row = {
   type: 'object',
-  properties: { dataSource: { type: 'string', enum: ['sample', 'caller'] }, ...properties },
+  properties: { approver: { type: 'string' }, approvers: { type: 'array', items: { type: 'string' } }, periodSpend: obj, fx: obj },
+};
+const replayOutput = {
+  total: int, changed: int, amountAffectedUSD: { type: 'number' }, undecided: int, undecidedAmountUSD: { type: 'number' },
+  outcomes: obj, changesByDirection: obj, requests: { type: 'array', items: row }, notUnderstood: list,
+};
+const replayExtras = { otherCurrencies: obj, normalizedUSD: obj, routing: { type: 'object', properties: { lanes: list, rerouted: int } } };
+const output = (properties, required = Object.keys(properties), extras = {}) => ({
+  type: 'object',
+  properties: { dataSource: { type: 'string', enum: ['sample', 'caller'] }, ...properties, ...extras },
   required: ['dataSource', ...required],
 });
 
@@ -202,6 +243,31 @@ const tool = (name, title, description, inputSchema, outputSchema, run) => ({
   run,
 });
 
+function liveTool() {
+  const name = 'rehearsal_rehearse_live_jira';
+  const title = 'Rehearse a policy on live Jira issues';
+  const properties = {
+    dataSource: { type: 'string', enum: ['jira_live'] }, site: { type: 'string' }, fetched: int, skipped: int,
+    truncated: { type: 'boolean' }, graph: { type: 'string', enum: ['not_available_over_api_token'] }, ...replayOutput,
+  };
+  return {
+    definition: {
+      name,
+      title,
+      description: `Replays a policy against purchase requests read from your Jira Cloud site. Read-only: it sends only GET requests and the Jira search request. It needs ${ENV.join(', ')} in the server's environment. Teams and goals are not available over an API token, so they are unknown here and rules that need them stay undecided.`,
+      inputSchema: input({
+        policyText: POLICY_PROPS.policyText,
+        policyId: str(60, `Id of a draft bundled with the ${DEFAULT_PACK_ID} pack. Give this or policyText.`),
+        projectKey: str(50, 'Limit the search to one project.'),
+        maxIssues: { type: 'integer', minimum: 1, maximum: 300, description: 'Defaults to 100.' },
+      }),
+      outputSchema: { type: 'object', properties: { ...properties, ...replayExtras }, required: Object.keys(properties) },
+      annotations: { title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    run: rehearseLive,
+  };
+}
+
 export const TOOLS = [
   tool('rehearsal_compile_policy', 'Compile a spending policy',
     'Turns policy text into structured sentences and lists the sentences it did not understand.',
@@ -211,7 +277,7 @@ export const TOOLS = [
   tool('rehearsal_replay_policy', 'Replay a policy against past requests',
     'Says how many past requests would be answered differently, the amount affected, what is undecided, and for each request the answer before and after with the deciding sentence.',
     input(REPLAY_PROPS),
-    output({ total: int, changed: int, amountAffectedUSD: { type: 'number' }, undecided: int, undecidedAmountUSD: { type: 'number' }, outcomes: obj, changesByDirection: obj, requests: list, notUnderstood: list }),
+    output(replayOutput, Object.keys(replayOutput), replayExtras),
     replayPolicy),
   tool('rehearsal_find_smallest_fix', 'Find the smallest fix',
     'Tests single edits to the policy and returns the ones that best reach the goal while moving the fewest other answers.',
@@ -223,4 +289,5 @@ export const TOOLS = [
     input(REPLAY_PROPS),
     output({ total: int, steps: list }),
     measureGraphImpact),
+  liveTool(),
 ];

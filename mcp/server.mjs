@@ -28,13 +28,18 @@ function callTool(params) {
   const args = params.arguments ?? {};
   const problem = validate(found.definition.inputSchema, args, 'arguments');
   if (problem) throw new RpcError(-32602, problem);
-  try {
-    const structuredContent = found.run(args);
-    return { content: [{ type: 'text', text: JSON.stringify(structuredContent) }], structuredContent };
-  } catch (err) {
+  const done = (structuredContent) => ({ content: [{ type: 'text', text: JSON.stringify(structuredContent) }], structuredContent });
+  const failed = (err) => {
     if (!(err instanceof ToolError)) log(err?.stack ?? String(err));
     const text = err instanceof ToolError ? err.message : 'The tool failed. No result was produced.';
     return { content: [{ type: 'text', text }], isError: true };
+  };
+  try {
+    const out = found.run(args);
+    // Only the live tool is asynchronous; the others still answer in the order asked.
+    return out instanceof Promise ? out.then(done, failed) : done(out);
+  } catch (err) {
+    return failed(err);
   }
 }
 
@@ -71,7 +76,9 @@ function handle(line) {
   try {
     if (!Object.hasOwn(METHODS, method)) throw new RpcError(-32601, `Method not found: ${method.slice(0, 100)}`);
     if (params !== undefined && !isObject(params)) throw new RpcError(-32602, 'params must be an object');
-    send({ id, result: METHODS[method](params ?? {}) });
+    const result = METHODS[method](params ?? {});
+    if (result instanceof Promise) result.then((value) => send({ id, result: value }));
+    else send({ id, result });
   } catch (err) {
     if (err instanceof RpcError) return fail(id, err.code, err.message);
     log(err?.stack ?? String(err));
