@@ -1,0 +1,88 @@
+.rp-section { padding-block: calc(var(--section) / 2); scroll-margin-top: 16px; }
+.rp-unit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 40px; align-items: start; width: 100%; max-width: 1200px; margin-inline: auto; }
+.rp-section .rp-unit { box-sizing: border-box; max-width: calc(var(--wrap) + 2 * var(--gutter)); padding-inline: var(--gutter); }
+.rp-text { margin: 0; }
+.rp-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
+.rp-controls p { margin: 0; }
+.rp-intro h2 { margin: 0 0 12px; font-size: 44px; line-height: 48px; font-weight: 700; letter-spacing: -0.03em; }
+.rp-intro p { margin: 0 0 12px; max-width: 34em; color: var(--slate, #475569); }
+
+.rp-btn { box-sizing: border-box; min-height: 44px; padding: 0 16px; border: 1px solid var(--line, #dce3ec); border-radius: 8px; background: var(--paper, #fff); color: var(--ink, #0b0f19); font: inherit; font-weight: 600; cursor: pointer; }
+.rp-btn:hover:not(:disabled) { background: var(--fog, #edf2f7); }
+.rp-btn:focus-visible, .rp-controls a:focus-visible { outline: 2px solid var(--cobalt, #2563eb); outline-offset: 2px; }
+.rp-btn:disabled { opacity: 0.5; cursor: default; }
+.rp-btn-main { min-height: 56px; min-width: 240px; font-size: 18px; border-color: var(--ink, #0b0f19); background: var(--ink, #0b0f19); color: var(--paper, #fff); }
+.rp-btn-main:hover:not(:disabled) { background: var(--slate); border-color: var(--slate); }
+.rp-controls a { display: inline-flex; align-items: center; min-height: 44px; }
+.rp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rp-stale { font-weight: 600; }
+.rp-said { min-height: 20px; font-size: 14px; color: var(--slate, #475569); }
+.rp-fallback { box-sizing: border-box; width: 100%; font: 14px/20px var(--mono, ui-monospace, monospace); border: 1px solid var(--line, #dce3ec); border-radius: 8px; padding: 8px; }
+.rp-offscreen { position: fixed; top: 0; left: -9999px; }
+
+.rp-machine { width: 100%; max-width: 420px; margin-inline: auto; min-width: 0; }
+.rp-printing { cursor: pointer; }
+.rp-device { position: relative; }
+.rp-body { display: block; width: 100%; height: auto; }
+.rp-shell { fill: var(--ink, #0b0f19); stroke: var(--ink); }
+.rp-hair { stroke: var(--slate); stroke-width: 1; fill: none; }
+.rp-mark, .rp-mark-shade { font: 600 19px var(--font, system-ui, sans-serif); letter-spacing: 0.02em; }
+.rp-mark { fill: var(--line); }
+.rp-mark-shade { fill: var(--ink); }
+.rp-light { fill: var(--emerald, #059669); }
+.rp-light-busy { fill: var(--cobalt, #2563eb); }
+.rp-slot { fill: var(--ink); stroke: var(--slate); }
+.rp-lip { stroke: var(--slate); stroke-width: 1; fill: none; }
+.rp-cutter { fill: none; stroke: var(--slate); stroke-width: 0.8; }
+
+/* The window starts in the middle of the slot and masks everything above it. */
+.rp-window { position: relative; margin-top: -7.15%; padding-bottom: 12px; clip-path: inset(0 -40px -60px -40px); }
+.rp-feed, .rp-stub { width: 85.72%; margin-inline: auto; filter: drop-shadow(0 6px 12px rgb(11 15 25 / 0.16)); }
+.rp-stub { position: absolute; inset: -6px 0 auto 0; }
+.rp-stub-paper { height: 40px; background: var(--paper); clip-path: var(--teeth); }
+.rp-idle .rp-feed { visibility: hidden; }
+.rp-printing .rp-stub, .rp-done .rp-stub { display: none; }
+.rp-feed { transition: translate 0.18s cubic-bezier(0.23, 1, 0.32, 1); }
+.rp-done .rp-feed { translate: 0 6px; }
+
+.rp-paper { position: relative; box-sizing: border-box; padding: 24px 20px 28px; background: var(--paper); color: var(--ink, #0b0f19); clip-path: var(--teeth); font: 13px/20px var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rp-score { display: block; width: 100%; height: auto; margin-bottom: 12px; fill: var(--ink, #0b0f19); }
+.rp-staff { stroke: var(--line); stroke-width: 0.7; }
+.rp-staff-dash { stroke-dasharray: 3 3; }
+.rp-stem { stroke: var(--ink, #0b0f19); stroke-width: 0.7; }
+.rp-ring { fill: var(--paper); stroke: var(--ink, #0b0f19); stroke-width: 0.9; }
+.rp-title { font-size: 15px; font-weight: 700; line-height: 22px; }
+.rp-time { color: var(--slate, #475569); }
+.rp-rule { height: 0; margin-block: 10px; border-top: 1px solid var(--ink); }
+.rp-rule-dash { border-top: 1px dashed var(--slate); }
+.rp-pair { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; }
+.rp-pair > :last-child { margin-left: auto; }
+.rp-big { display: flex; flex-direction: column; padding-block: 6px; }
+.rp-big strong { font-size: 32px; line-height: 40px; font-weight: 700; letter-spacing: -0.03em; }
+/* The second large figure is the net change: the loudest line on the receipt. */
+.rp-big + .rp-big strong { font-size: 48px; line-height: 52px; letter-spacing: -0.05em; }
+.rp-heading { font-weight: 700; margin-top: 4px; }
+.rp-digest { display: flex; flex-direction: column; }
+.rp-digest span { margin-bottom: 4px; }
+.rp-digest code { font: inherit; white-space: pre-wrap; }
+
+.rp-dialog { box-sizing: border-box; width: min(880px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 20px; border: 1px solid var(--line, #dce3ec); border-radius: 8px; background: var(--paper, #fff); color: var(--ink, #0b0f19); overflow-x: hidden; overflow-y: auto; }
+.rp-dialog::backdrop { background: rgb(11 15 25 / 0.5); }
+.rp-dialog-bar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+
+@media (max-width: 760px) {
+  .rp-unit { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .rp-intro h2 { font-size: 30px; line-height: 34px; }
+  .rp-btn-main { width: 100%; }
+  .rp-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+}
+@media (max-width: 480px) {
+  /* 35 digest characters at 12px fit on one line at 360px. */
+  .rp-feed, .rp-stub { width: 90%; }
+  .rp-paper { padding-inline: 16px; font-size: 12px; line-height: 18px; }
+  .rp-title { font-size: 14px; }
+  .rp-big + .rp-big strong { font-size: 40px; line-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-feed { transition: none; }
+}
