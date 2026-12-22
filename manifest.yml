@@ -1,0 +1,45 @@
+modules:
+  jira:globalPage:
+    - key: rehearsal-probe-page
+      resource: probe-ui
+      resolver:
+        function: probeResolver
+      title: Rehearsal
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  confluence:globalPage:
+    - key: rehearsal-confluence-page
+      resource: probe-ui
+      resolver:
+        function: probeResolver
+      title: Rehearsal
+      route: rehearsal
+  confluence:contentBylineItem:
+    - key: rehearsal-byline
+      resource: probe-ui
+      resolver:
+        function: probeResolver
+      title: Rehearsal
+      tooltip: Rehearse a spending policy
+  function:
+    - key: probeResolver
+      handler: index.probeResolver
+resources:
+  - key: probe-ui
+    path: static/probe
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/61cb3d9c-49e4-4072-8f75-c5c442b275e7

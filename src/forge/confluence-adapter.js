@@ -1,0 +1,172 @@
+// Confluence v2 pages, read and written as the signed-in user.
+import { route } from '@forge/api';
+import { httpHint } from './http.js';
+
+// Visible paragraphs, because Confluence drops HTML comments from storage format.
+export const START_MARKER = '[Rehearsal receipt: start]';
+export const END_MARKER = '[Rehearsal receipt: end]';
+const markerPattern = (m) => new RegExp(`<p\\b[^>]*>\\s*${m.replace(/[[\]]/g, '\\$&')}\\s*</p>`, 'g');
+
+export class ConfluenceError extends Error {
+  constructor(code, message, status) {
+    super(message);
+    this.code = code;
+    this.status = status;
+  }
+}
+
+export function escapeXml(value) {
+  return String(value ?? '')
+    .replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
+    .replace(/\[Rehearsal receipt:/gi, '(Rehearsal receipt:')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+const ENTITIES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—',
+  rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', hellip: '…', euro: '€', pound: '£'
+};
+const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, e) => {
+  if (e[0] !== '#') return ENTITIES[e.toLowerCase()] ?? all;
+  const code = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+  return code <= 0x10ffff ? String.fromCodePoint(code) : all;
+});
+
+export function storageToText(storage) {
+  const strip = (xml) => decode(
+    xml.replace(/<ac:parameter\b[\s\S]*?<\/ac:parameter>/g, '')
+      .replace(/<br\s*\/?>|<\/(p|h[1-6]|li|tr|div|blockquote|pre|ac:plain-text-body|ac:task)>/g, '\n')
+      .replace(/<\/(td|th)>/g, ' ')
+      .replace(/<[^>]*>/g, '')
+  );
+  // CDATA content is literal text: neither stripped nor entity-decoded.
+  return String(storage || '')
+    .split(/<!\[CDATA\[([\s\S]*?)\]\]>/)
+    .map((part, i) => (i % 2 ? part : strip(part)))
+    .join('')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
+}
+
+const money = (n) => (typeof n === 'number' ? `$${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}` : 'unknown');
+const cell = (tag, v) => `<${tag}><p>${escapeXml(v)}</p></${tag}>`;
+const table = (head, rows) =>
+  `<table><tbody><tr>${head.map((h) => cell('th', h)).join('')}</tr>${
+    rows.map((r) => `<tr>${r.map((v) => cell('td', v)).join('')}</tr>`).join('')
+  }</tbody></table>`;
+
+export function renderReceiptStorage({ wording = '', result, requests = [], decisions = {}, source = '', label = '', receipt = {}, publication = {}, graph = '' }) {
+  const summary = result?.summary || {};
+  const byId = new Map(requests.map((r) => [r.id, r]));
+  const provenance = {};
+  for (const r of requests) provenance[r.teamProvenance] = (provenance[r.teamProvenance] || 0) + 1;
+  const undecided = (result?.traces || []).filter((t) => t.rehearsedOutcome === 'UNDECIDED');
+  return [
+    '<h2>Rehearsal receipt</h2>',
+    '<h3>Wording tested</h3>',
+    ...String(wording).split('\n').filter((l) => l.trim()).map((l) => `<p>${escapeXml(l)}</p>`),
+    '<h3>Outcomes</h3>',
+    table(['Outcome', 'Requests'], Object.entries(summary.byOutcome || {}).map(([k, v]) => [k, typeof v === 'object' ? v.count : v])),
+    '<h3>Changes by direction</h3>',
+    table(['Direction', 'Requests', 'Dollars'], Object.entries(summary.byDirection || {}).map(([k, v]) => [k, v.count, money(v.amount)])),
+    '<h3>Undecided cases and owner decisions</h3>',
+    undecided.length ? '<p>Owner decisions were entered by the person who published this page. They are not decisions made by a team.</p>' : '',
+    undecided.length
+      ? table(['Request', 'Amount', 'Missing facts', 'Owner decision'], undecided.map((t) => [
+        byId.get(t.requestId)?.key || t.requestId, money(t.amount), (t.missingFacts || []).join(', '), decisions[t.requestId] || 'none'
+      ]))
+      : '<p>No undecided cases.</p>',
+    '<h3>Data and provenance</h3>',
+    table(['Field', 'Value'], [
+      ['Data source', source],
+      ['Label', label],
+      ...(graph ? [['Team lookup', graph]] : []),
+      ...Object.entries(provenance).map(([k, v]) => [`Team provenance ${k}`, v])
+    ]),
+    '<h3>SHA-256 digest</h3>',
+    table(['Field', 'Value'], [
+      ['contentHash (rehearsal, without owner decisions)', receipt.contentHash],
+      ['receiptHash (rehearsal, without owner decisions)', receipt.receiptHash],
+      ['ownerDecisionsHash (owner decisions)', publication.ownerDecisionsHash],
+      ['publicationDigest (receiptHash and owner decisions)', publication.publicationDigest],
+      ['Created', receipt.timestamp]
+    ]),
+    '<p>A SHA-256 digest shows whether this record changed. It does not show who made it.</p>'
+  ].join('');
+}
+
+// Replaces the marked section, or appends one. Everything outside it is kept byte for byte.
+export function mergeSection(existing, section) {
+  const block = `<p>${START_MARKER}</p>${section}<p>${END_MARKER}</p>`;
+  const starts = [...existing.matchAll(markerPattern(START_MARKER))];
+  const ends = [...existing.matchAll(markerPattern(END_MARKER))];
+  if (!starts.length && !ends.length) return existing + block;
+  if (starts.length !== 1 || ends.length !== 1 || ends[0].index < starts[0].index) {
+    throw new ConfluenceError('MARKER_CONFLICT', 'The Rehearsal markers on this page are unbalanced or repeated. Nothing was changed.');
+  }
+  return existing.slice(0, starts[0].index) + block + existing.slice(ends[0].index + ends[0][0].length);
+}
+
+const numericId = (v, name) => {
+  if (!/^\d{1,20}$/.test(String(v ?? ''))) throw new ConfluenceError('BAD_INPUT', `${name} must be a numeric id.`);
+  return String(v);
+};
+
+export function createConfluenceAdapter({ requestConfluence }) {
+  async function call(url, init, what) {
+    const res = await requestConfluence(url, {
+      ...init,
+      headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}) }
+    });
+    if (res.status === 409) {
+      throw new ConfluenceError('CONFLICT', 'The page changed or a page with this title already exists. Nothing was overwritten.', 409);
+    }
+    if (!res.ok) throw new ConfluenceError('CONFLUENCE_FAILED', `Confluence ${what} failed with HTTP ${res.status}.${httpHint(res.status)}`, res.status);
+    return res.json();
+  }
+
+  async function read(id) {
+    const pageId = numericId(id, 'pageId');
+    const page = await call(route`/wiki/api/v2/pages/${pageId}?body-format=storage`, { method: 'GET' }, 'read');
+    if (typeof page?.body?.storage?.value !== 'string') {
+      throw new ConfluenceError('CONFLUENCE_FAILED', 'Confluence did not return the page body.');
+    }
+    return page;
+  }
+
+  async function getPage(id) {
+    const page = await read(id);
+    return {
+      pageId: page.id, title: page.title, spaceId: page.spaceId,
+      version: page.version.number, text: storageToText(page.body.storage.value)
+    };
+  }
+
+  const result = (page) => ({
+    pageId: page.id,
+    version: page.version?.number,
+    url: page._links?.base && page._links?.webui ? `${page._links.base}${page._links.webui}` : null
+  });
+
+  async function publish({ pageId, spaceId, parentId, title, section }) {
+    if (typeof section !== 'string' || !section) throw new ConfluenceError('BAD_INPUT', 'Nothing to publish.');
+    if (!pageId) {
+      const body = {
+        spaceId: numericId(spaceId, 'spaceId'), status: 'current', title,
+        body: { representation: 'storage', value: mergeSection('', section) }
+      };
+      if (parentId) body.parentId = numericId(parentId, 'parentId');
+      return result(await call(route`/wiki/api/v2/pages`, { method: 'POST', body: JSON.stringify(body) }, 'create'));
+    }
+    const id = numericId(pageId, 'pageId');
+    const page = await read(id);
+    const body = {
+      id: String(page.id), status: page.status || 'current', title: page.title,
+      body: { representation: 'storage', value: mergeSection(page.body.storage.value, section) },
+      version: { number: page.version.number + 1, message: 'Rehearsal receipt' }
+    };
+    return result(await call(route`/wiki/api/v2/pages/${id}`, { method: 'PUT', body: JSON.stringify(body) }, 'update'));
+  }
+
+  return { getPage, publish };
+}
