@@ -12,7 +12,7 @@
 .jx-title { margin: 0 0 6px; font-size: 18px; line-height: 26px; font-weight: 700; }
 .jx-text { margin: 0 0 10px; color: #334155; }
 .jx-jql { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 10px 0 14px; }
-.jx-jql span { font-size: 12px; font-weight: 650; color: var(--jx-muted); text-transform: uppercase; letter-spacing: .04em; }
+.jx-jql span { font-size: 12px; font-weight: 650; color: var(--jx-muted); }
 .jx-jql code { font-family: var(--mono); font-size: 12.5px; padding: 3px 8px; border-radius: 6px; background: #fff; border: 1px solid var(--jx-line); overflow-wrap: anywhere; }
 .jx-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .jx-notice .jx-actions { margin-top: 0; }

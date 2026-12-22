@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Select from '../ui/Select.jsx';
 
 export default function JiraTools({ r }) {
   const [jql, setJql] = useState('');
@@ -80,9 +81,8 @@ export default function JiraTools({ r }) {
         <div className="ws-confirm">
           <label className="ws-field">
             Project
-            <select value={projectKey} disabled={running} onChange={(e) => setProjectKey(e.target.value)}>
-              {projects.map((p) => <option key={p.id} value={p.key}>{p.name} ({p.key})</option>)}
-            </select>
+            <Select ariaLabel="Project" value={projectKey} disabled={running} onChange={setProjectKey}
+              options={projects.map((p) => ({ value: p.key, label: `${p.name} (${p.key})` }))} />
           </label>
           <p>Twelve labelled sample issues will be created in {projectKey}.</p>
           <button type="button" className="ws-button" disabled={running} onClick={create}>

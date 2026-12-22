@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import { Counter, Meter, Press, SPRING_UI, SPRING_VALUE, EASE_DRAW } from '../motion/index.js';
 import { currencyNote, dollarSegments, financeFlows, financeWords, flowWords, hasDollars, money, readiness, verdictWords } from './model.js';
 import Lanes from './Lanes.jsx';
+import Select from '../ui/Select.jsx';
+import WeeklyDriftPanel, { weekSummary } from './WeeklyDriftStrip.jsx';
 
 const ANSWERS = [['AUTO_APPROVED', 'Approve'], ['NEEDS_FINANCE', 'Finance'], ['NEEDS_VP', 'VP'], ['REFUSED', 'Refuse']];
 const INSTANT = { duration: 0 };
@@ -120,6 +122,12 @@ function Ring({ fraction, ready, children }) {
   );
 }
 
+function readyTitle(shown, done) {
+  if (shown.blocked) return 'Blocked';
+  if (shown.total) return `${shown.resolved} of ${shown.total} resolved`;
+  return done ? 'Ready' : 'Replaying';
+}
+
 function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, onPublish, onPrint }) {
   const [asked, setAsked] = useState(false);
   const spaces = asked ? r.spaces : null;
@@ -157,10 +165,7 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
     .forEach((t) => r.setOwnerDecision(t.requestId, 'NEEDS_FINANCE'));
 
   const ready = view.done && shown.ready;
-  let title = 'Ready';
-  if (shown.blocked) title = 'Blocked';
-  else if (shown.total) title = `${shown.resolved} of ${shown.total} resolved`;
-  else if (!view.done) title = 'Replaying';
+  const title = readyTitle(shown, view.done);
 
   return (
     <section className="ws-dial ws-ready" aria-labelledby="ws-ready-title">
@@ -225,12 +230,13 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
       )}
 
       {spaces && spaces.length > 0 && (
-        <label className="ws-field">
-          Announcement space
-          <select value={spaceId} onChange={(e) => r.chooseSpace(e.target.value)}>
-            {spaces.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.key})</option>)}
-          </select>
-        </label>
+        <div className="ws-field">
+          <span aria-hidden="true">Announcement space</span>
+          <Select
+            ariaLabel="Announcement space" value={spaceId} placeholder="Choose a space" onChange={(id) => r.chooseSpace(id)}
+            options={spaces.map((s) => ({ value: s.id, label: `${s.name} (${s.key})` }))}
+          />
+        </div>
       )}
       {spaces && !spaces.length && <p className="ws-small">There is no Confluence space you can publish to.</p>}
 
@@ -266,14 +272,69 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
   );
 }
 
-/* Region C. */
-export default function Instruments({ view, result, instant, ...rest }) {
+/* Region C: four figures in one row. Each opens its detail underneath, one at a time. */
+export default function Instruments({ view, result, instant, onRehearseFix, ...rest }) {
+  const { r, ast, requests } = rest;
+  const [open, setOpen] = useState(null);
+
+  const dollars = hasDollars(requests);
+  const { summary } = view;
+  const words = financeWords(view.finance);
+  const week = weekSummary(r);
+  const tiles = [
+    {
+      id: 'impact',
+      label: dollars ? 'Dollar impact' : 'Answers changed',
+      figure: <Counter value={dollars ? summary.flippedAmount : summary.flipped} format={dollars ? money : undefined} instant={instant} />,
+      line: dollars ? `${summary.flipped} ${summary.flipped === 1 ? 'answer changes' : 'answers change'}` : `of ${view.answered} replayed`,
+    },
+    {
+      id: 'queue',
+      label: `${r.firstReview} queue`,
+      figure: <>{view.finance.before} → <Counter value={view.finance.after} instant={instant} /></>,
+      line: words.change,
+    },
+    {
+      id: 'ready',
+      label: 'Publish readiness',
+      figure: readyTitle(readiness(ast, view.traces, r.ownerDecisions), view.done),
+      line: 'Review and publish',
+    },
+    week && { id: 'week', label: 'Weekly guard', figure: week.figure, line: week.line },
+  ].filter(Boolean);
+  const panel = (id) => ({ id: `ws-panel-${id}`, className: `ws-panel ws-panel-${id}`, hidden: open !== id });
+
   return (
-    <div className="ws-dials">
-      <FinanceQueue first={rest.r.firstReview} finance={view.finance} traces={view.traces} instant={instant} />
-      <DollarImpact summary={view.summary} finished={result.summary} instant={instant} dollars={hasDollars(rest.requests)} />
-      <Readiness view={view} result={result} {...rest} />
-      {view.done && <Lanes routing={result.routing} />}
+    <div className="ws-summary-strip">
+      <div className="ws-kpis" data-count={tiles.length}>
+        {tiles.map((tile) => (
+          <button
+            type="button" key={tile.id} className="ws-kpi" data-kpi={tile.id}
+            aria-expanded={open === tile.id} aria-controls={`ws-panel-${tile.id}`}
+            onClick={() => setOpen(open === tile.id ? null : tile.id)}
+          >
+            <span className="ws-kpi-label">{tile.label}</span>
+            <strong>{tile.figure}</strong>
+            <span className="ws-kpi-line">{tile.line}</span>
+            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
+          </button>
+        ))}
+      </div>
+      <div {...panel('impact')}>
+        <DollarImpact summary={summary} finished={result.summary} instant={instant} dollars={dollars} />
+      </div>
+      <div {...panel('queue')}>
+        <FinanceQueue first={r.firstReview} finance={view.finance} traces={view.traces} instant={instant} />
+        {view.done && <Lanes routing={result.routing} />}
+      </div>
+      <div {...panel('ready')}>
+        <Readiness view={view} result={result} {...rest} />
+      </div>
+      {week && (
+        <div {...panel('week')}>
+          <WeeklyDriftPanel r={r} onRehearseFix={onRehearseFix} />
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { SAMPLE_OVERLAY_WARNING } from '../../../src/forge/notices.js';
+import Select from '../ui/Select.jsx';
 
 /* What the Teamwork Graph decided: curated edges, each with live status,
    exact answers settled, and a "Remove this edge" switch that replays immediately. */
@@ -207,11 +208,13 @@ export default function GraphStrip({ r }) {
           {choosing && r.spaces?.length > 0 && (
             <label className="ws-field">
               Announcement space
-              <select value={r.spaceId} onChange={(e) => r.chooseSpace(e.target.value)} data-testid="space-select">
-                <option value="">Not chosen</option>
-                {r.spaceId && !r.spaces.some((s) => s.id === r.spaceId) && <option value={r.spaceId}>Current space</option>}
-                {r.spaces.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.key})</option>)}
-              </select>
+              <Select ariaLabel="Announcement space" value={r.spaceId} placeholder="Not chosen" testId="space-select"
+                onChange={(v) => r.chooseSpace(v)}
+                options={[
+                  { value: '', label: 'Not chosen' },
+                  ...(r.spaceId && !r.spaces.some((s) => s.id === r.spaceId) ? [{ value: r.spaceId, label: 'Current space' }] : []),
+                  ...r.spaces.map((s) => ({ value: s.id, label: `${s.name} (${s.key})` })),
+                ]} />
             </label>
           )}
           {choosing && r.spacesError && <p className="ws-small">Spaces could not be listed. {r.spacesError}</p>}

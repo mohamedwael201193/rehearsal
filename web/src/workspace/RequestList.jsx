@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Select from '../ui/Select.jsx';
 import { approverOf, fxLine, periodLine } from './cw33.js';
 import { fxNote } from '../../../src/engine/fx.js';
 import Value from './Value.jsx';
@@ -26,19 +27,17 @@ function Detail({ r, request, trace, teams }) {
       {needsTeam && id && (canAssign ? (
         <label className="ws-field">
           Team for {request.requester.displayName}
-          <select value="" onChange={(e) => { if (e.target.value) r.assignTeam(id, [e.target.value]); }}>
-            <option value="">Team unknown</option>
-            {teams.map((t) => <option key={t}>{t}</option>)}
-          </select>
+          <Select ariaLabel={`Team for ${request.requester.displayName}`} value="" placeholder="Team unknown"
+            options={teams.map((t) => ({ value: t, label: t }))}
+            onChange={(v) => { if (v) r.assignTeam(id, [v]); }} />
         </label>
       ) : <p className="ws-small">A Jira admin can set this person’s team.</p>)}
       {undecided && (
         <label className="ws-field">
           Your decision
-          <select value={r.ownerDecisions[request.id] ?? ''} onChange={(e) => r.setOwnerDecision(request.id, e.target.value || null)}>
-            <option value="">Not decided</option>
-            {['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED'].map((v) => <option key={v} value={v}>{verdictWords(v, r.firstReview)}</option>)}
-          </select>
+          <Select ariaLabel="Your decision" value={r.ownerDecisions[request.id] ?? ''} placeholder="Not decided"
+            options={[{ value: '', label: 'Not decided' }, ...['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED'].map((v) => ({ value: v, label: verdictWords(v, r.firstReview) }))]}
+            onChange={(v) => r.setOwnerDecision(request.id, v || null)} />
         </label>
       )}
     </div>

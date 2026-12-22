@@ -37,8 +37,8 @@
 .score .trail line { stroke: var(--tone); stroke-width: 1; opacity: .55; }
 .score .trail circle { fill: var(--paper); stroke: var(--tone); stroke-width: 1.25; }
 
-.score .score-caption { margin: 10px 0 0; min-height: 20px; font-size: 14px; line-height: 20px; color: var(--slate); }
+.score .score-caption { margin: 4px 0 0; min-height: 20px; font-size: 14px; line-height: 20px; color: var(--slate); }
 .score-caption strong { color: var(--ink); font-weight: 600; }
 .score-key { font-family: var(--mono); color: var(--ink); }
-.score-legend { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.score-legend { display: flex; flex-wrap: wrap; gap: 2px 10px; font-variant-numeric: tabular-nums; }
 .score-legend > span { display: inline-flex; align-items: center; gap: 6px; }

@@ -2,8 +2,6 @@ import { useMemo } from 'react';
 import { inKeyOrder } from '../workspace/model.js';
 import './play.css';
 
-const WORDS = { loosened: 'Loosened', tightened: 'Tightened', refused: 'Refused', undecided: 'Undecided' };
-
 export function tickKind(trace) {
   if (!trace) return 'same';
   if (trace.rehearsedOutcome === 'UNDECIDED') return 'undecided';
@@ -33,7 +31,6 @@ export default function PlaybackDeck({ playback, requests, result }) {
   const key = answered ? state?.request?.key : null;
   const action = playing ? 'pause' : total && answered >= total ? 'replay' : 'play';
   const label = { pause: 'Pause', play: 'Play', replay: 'Replay' }[action];
-  const counts = ticks.reduce((all, t) => ({ ...all, [t.kind]: (all[t.kind] ?? 0) + 1 }), {});
 
   return (
     <div className="deck" role="group" aria-label="Replay the past requests">
@@ -54,12 +51,6 @@ export default function PlaybackDeck({ playback, requests, result }) {
       <p className="deck-count">
         <strong>{answered} / {total}</strong>
         <span className="deck-key">{key ?? 'Not started'}</span>
-      </p>
-      <p className="deck-legend">
-        {Object.entries(WORDS).map(([kind, word]) => (
-          <span key={kind}><span className={`deck-tick is-${kind} is-lit`} aria-hidden="true"><i /></span>{word} {counts[kind] ?? 0}</span>
-        ))}
-        <span><span className="deck-tick is-same is-lit" aria-hidden="true"><i /></span>Unchanged {counts.same ?? 0}</span>
       </p>
     </div>
   );

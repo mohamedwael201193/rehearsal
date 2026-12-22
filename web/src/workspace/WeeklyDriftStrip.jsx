@@ -1,62 +1,89 @@
 import { money } from './model.js';
 import { countedLine, digestRows } from './cw33.js';
 
-const LOOP = ['Jira trigger', 'Issue check', 'Workflow gate', 'Weekly digest', 'Rovo agent', 'MCP server'];
-const Loop = () => (
-  <div className="ws-drift-loop" aria-label="Weekly operating loop">{LOOP.map((s) => <span key={s}>{s}</span>)}</div>
-);
-
-function Digest({ digest, unlinked }) {
+function Digest({ digest, unlinked, drift }) {
   const rows = digestRows(digest);
   const goals = unlinked?.checked ? unlinked.unlinked ?? [] : null;
-  if (!rows.length && !goals && !digest?.message) return null;
+  const counted = countedLine(drift?.counted);
   return (
-    <div className="ws-digest" data-testid="weekly-digest">
-      {digest?.sample && <p><strong>Sample data</strong>: 48 invented requests.</p>}
-      {digest?.sample && <p>Sending this digest to a Confluence page works in Jira only.</p>}
-      {!rows.length && digest?.message && <p>{digest.message}</p>}
-      <ul>
-        {rows.map((row) => <li key={row.id}>{row.label}: <strong>{row.count}</strong>{row.detail && ` (${row.detail})`}</li>)}
-        {goals && <li>Newly unlinked goals: <strong>{goals.length}</strong>{goals.length > 0 && ` (${goals.slice(0, 3).map((g) => g.issueKey).join(', ')})`}</li>}
-      </ul>
+    <div className="ws-guard-details" data-testid="weekly-digest">
+      <p className="ws-guard-week">
+        <strong>{drift.total} {drift.total === 1 ? 'request' : 'requests'} this week</strong>
+        {drift.differs > 0 ? `, ${drift.differs} drifted from your rule` : ', none drifted from your rule'}
+      </p>
+      {digest?.sample && <p className="ws-guard-note">Sample data: 48 invented requests.</p>}
+      {!rows.length && digest?.message && <p className="ws-guard-note">{digest.message}</p>}
+      <dl className="ws-guard-grid">
+        {rows.map((row) => (
+          <div key={row.id} className="ws-guard-item">
+            <dt>{row.label}</dt>
+            <dd><strong>{row.count}</strong>{row.detail && <span> · {row.detail}</span>}</dd>
+          </div>
+        ))}
+        {goals && (
+          <div className="ws-guard-item">
+            <dt>Newly unlinked goals</dt>
+            <dd><strong>{goals.length}</strong>{goals.length > 0 && <span> · {goals.slice(0, 3).map((g) => g.issueKey).join(', ')}</span>}</dd>
+          </div>
+        )}
+        {drift.waitingForGraph > 0 && (
+          <div className="ws-guard-item">
+            <dt>Waiting for team or goal</dt>
+            <dd><strong>{drift.waitingForGraph}</strong></dd>
+          </div>
+        )}
+      </dl>
+      {counted && <p className="ws-guard-note">{counted}</p>}
     </div>
   );
 }
 
-/* First-class weekly operating loop strip: shows how Business Teams use Rehearsal
-   every week via Jira triggers, issue rule checks, and the optional workflow gate. */
-export default function WeeklyDriftStrip({ r, onRehearseFix }) {
+const isSample = (r) => Boolean(
+  r.mode !== 'forge' || r.jiraFallback || r.weeklyDigest?.digest?.sample || r.weeklyDrift?.sample
+  || r.run?.mode === 'ledger' || r.run?.source === 'DEMO_LEDGER',
+);
+
+function exceptionCount(r) {
+  const exceptions = r.weeklyDigest?.digest?.exceptions;
+  return Array.isArray(exceptions) ? exceptions.length : r.weeklyDrift.differs;
+}
+
+/* What the weekly guard tile says. Null when there is no weekly data. */
+export function weekSummary(r) {
+  const drift = r.weeklyDrift;
+  if (!drift) return null;
+  if (!drift.hasActiveRule) return { figure: 'No rule published yet', line: 'Publish a rule to watch it' };
+  const count = exceptionCount(r);
+  const cash = Number(drift.dollarsAtRisk) > 0 ? money(drift.dollarsAtRisk) : '';
+  const when = isSample(r) ? 'Sample week' : 'Live, this week';
+  return {
+    figure: `${count} ${count === 1 ? 'exception' : 'exceptions'}`,
+    line: cash ? `${cash}, ${when.toLowerCase()}` : when,
+  };
+}
+
+/* The weekly guard's detail, under its summary tile. */
+export default function WeeklyDriftPanel({ r, onRehearseFix }) {
   const drift = r.weeklyDrift;
   if (!drift) return null;
 
   if (!drift.hasActiveRule) {
     return (
-      <div className="ws-drift" data-testid="weekly-drift">
-        <div className="ws-drift-copy">
-          <span className="ws-drift-tag">Weekly loop</span>
-          <span>No published policy yet. Publish a receipt, then each week use the drift check, issue check, workflow gate and Rovo agent.</span>
-        </div>
-        <div className="ws-drift-right">
-          <Loop />
-          <button
-            type="button"
-            className="ws-drift-btn"
-            onClick={() => document.querySelector('.ws-rule')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-          >
-            Rehearse a rule
-          </button>
-        </div>
-        <Digest digest={r.weeklyDigest} unlinked={r.unlinked} />
+      <div className="ws-guard" data-testid="weekly-drift">
+        <p className="ws-guard-metric">No published policy yet</p>
+        <button
+          type="button"
+          className="ws-drift-btn"
+          onClick={() => document.querySelector('.ws-rule')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+        >
+          Rehearse a rule
+        </button>
       </div>
     );
   }
 
-  const label = drift.demoLabel || 'Weekly loop · Live';
-  const reqWord = drift.total === 1 ? 'request' : 'requests';
-  const exposure = Number(drift.dollarsAtRisk) > 0 ? ` (${money(drift.dollarsAtRisk)} exposure)` : '';
-  const diffText = drift.differs === 0
-    ? '0 drifted from your published rule'
-    : `${drift.differs} drifted from your rule${exposure}`;
+  const count = exceptionCount(r);
+  const exposure = Number(drift.dollarsAtRisk) > 0 ? ` (${money(drift.dollarsAtRisk)})` : '';
 
   const rehearseThese = () => {
     if (r.mode === 'forge' && drift.issueKeys?.length) {
@@ -73,28 +100,19 @@ export default function WeeklyDriftStrip({ r, onRehearseFix }) {
   };
 
   return (
-    <div className={`ws-drift${drift.differs > 0 ? ' has-drift' : ''}`} data-testid="weekly-drift">
-      <div className="ws-drift-copy">
-        <span className="ws-drift-tag">{label}</span>
-        <strong>
-          {drift.total} {reqWord} this week · {diffText}.
-        </strong>
-        {countedLine(drift.counted) && <span className="ws-drift-note">{countedLine(drift.counted)}</span>}
-        {drift.waitingForGraph > 0 && (
-          <span className="ws-drift-note">
-            {drift.waitingForGraph} waiting for team or goal when opened.
-          </span>
-        )}
-      </div>
-      <div className="ws-drift-right">
-        <Loop />
+    <div className="ws-guard" data-testid="weekly-drift">
+      <div className="ws-guard-head">
+        <h3>Weekly guard{isSample(r) ? ', sample week' : ' · Live'}</h3>
+        <p className="ws-guard-metric" data-testid="weekly-guard-metric">
+          <strong>{count}</strong> {count === 1 ? 'exception' : 'exceptions'}{exposure}
+        </p>
         {drift.total > 0 && (
-          <button type="button" className="ws-drift-btn" onClick={rehearseThese} data-testid="rehearse-drift-btn">
-            Rehearse a fix for this week&apos;s drift
+          <button type="button" className="ws-drift-btn is-primary" onClick={rehearseThese} data-testid="rehearse-drift-btn">
+            Rehearse fix
           </button>
         )}
       </div>
-      <Digest digest={r.weeklyDigest} unlinked={r.unlinked} />
+      <Digest digest={r.weeklyDigest} unlinked={r.unlinked} drift={drift} />
     </div>
   );
 }

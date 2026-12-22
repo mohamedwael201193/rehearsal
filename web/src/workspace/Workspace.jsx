@@ -4,9 +4,8 @@ import { replay } from '../../../src/engine/replay-engine.js';
 import Score from '../score/Score.jsx';
 import PlaybackDeck from '../play/PlaybackDeck.jsx';
 import PackBar from './PackBar.jsx';
-import DraftBar from './DraftBar.jsx';
+import DraftBar, { History } from './DraftBar.jsx';
 import GraphStrip from './GraphStrip.jsx';
-import WeeklyDriftStrip from './WeeklyDriftStrip.jsx';
 import SmallestFixPanel from './SmallestFixPanel.jsx';
 import Instruments from './Instruments.jsx';
 import Inspector from './Inspector.jsx';
@@ -17,10 +16,46 @@ import AudienceGap from './AudienceGap.jsx';
 import JiraTools from './JiraTools.jsx';
 import { Empty, Loading } from './States.jsx';
 import { SAMPLE_OVERLAY_WARNING } from '../../../src/forge/notices.js';
-import { AmountNotice, JiraEmpty, jiraEmpty } from './JiraNotice.jsx';
+import { JiraEmpty, jiraEmpty } from './JiraNotice.jsx';
 import './jira-notice.css';
 import { clauseParts, currencyNote, hasDollars, largestChange, money, partialView, plural, teamNote } from './model.js';
 import './workspace.css';
+
+const LOWER = [['graph', 'Teamwork Graph'], ['audience', 'Who would miss it']];
+
+/* Both panels stay mounted, so their switches keep their state. */
+function LowerTabs({ r, result }) {
+  const [tab, setTab] = useState('graph');
+  const onKeyDown = (e) => {
+    const at = LOWER.findIndex(([id]) => id === tab);
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1 + LOWER.length, Home: 0, End: LOWER.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const [id] = LOWER[to % LOWER.length];
+    setTab(id);
+    e.currentTarget.querySelector(`#ws-tab-${id}`)?.focus();
+  };
+  return (
+    <div className="ws-lower">
+      <div className="ws-lower-tabs" role="tablist" aria-label="Graph and audience" onKeyDown={onKeyDown}>
+        {LOWER.map(([id, label]) => (
+          <button
+            key={id} id={`ws-tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls={`ws-tabpanel-${id}`}
+            tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div id="ws-tabpanel-graph" role="tabpanel" aria-labelledby="ws-tab-graph" hidden={tab !== 'graph'}>
+        <GraphStrip r={r} />
+      </div>
+      <div id="ws-tabpanel-audience" className="ws-audience" role="tabpanel" aria-labelledby="ws-tab-audience" hidden={tab !== 'audience'}>
+        <AudienceGap r={r} result={result} />
+      </div>
+    </div>
+  );
+}
 
 const TEAMS = ['Engineering', 'Finance', 'HR', 'Marketing', 'Operations', 'Sales', 'Support'];
 
@@ -104,17 +139,30 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
   const empty = !r.requests.length;
   const loading = r.status === 'loading';
   const { summary } = view;
+  const warnings = r.run?.warnings?.filter((w) => !(empty && w.code === 'TEAMS_INCOMPLETE')) ?? [];
+  const rehearseFix = () => {
+    setFixesOpen(true);
+    requestAnimationFrame(() => rootRef.current?.querySelector('[data-testid="smallest-fix"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  };
 
   return (
     <div ref={rootRef} className={`ws${openKey ? ' is-editing' : ''}`}>
       {r.mode === 'forge' && tools && <JiraTools r={r} />}
       {!empty && r.error && <p className="ws-banner is-error" role="alert">{r.error.message}</p>}
-      {r.run?.warnings?.filter((w) => !(empty && w.code === 'TEAMS_INCOMPLETE')).map((w) => <p key={w.code} className="ws-banner">{w.message}</p>)}
+      {warnings.length === 1 && <p className="ws-banner">{warnings[0].message}</p>}
+      {warnings.length > 1 && (
+        <div className="ws-banner ws-warnings">
+          <span>{warnings[0].message}</span>
+          <details>
+            <summary>{warnings.length - 1} more</summary>
+            {warnings.slice(1).map((w) => <p key={w.code}>{w.message}</p>)}
+          </details>
+        </div>
+      )}
       {!empty && loading && <p className="ws-banner" role="status">Loading requests. The figures below are from the last load.</p>}
 
       {empty ? (loading ? <Loading /> : jiraEmpty(r) && !r.error ? <JiraEmpty r={r} /> : <Empty r={r} />) : (
         <>
-        <AmountNotice r={r} onSeed={r.mode === 'forge' ? () => window.dispatchEvent(new CustomEvent('rehearsal:seed')) : null} />
           {r.jiraFallback && (
             <div className="ws-banner ws-fallback" role="status" data-testid="jira-fallback">
               <span>0 matching purchase issues in Jira — showing 48 Q4 sample requests</span>
@@ -126,28 +174,26 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
               </span>
             </div>
           )}
-          <WeeklyDriftStrip
-            r={r}
-            onRehearseFix={() => {
-              setFixesOpen(true);
-              rootRef.current?.querySelector('[data-testid="smallest-fix"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }}
-          />
-          <PackBar r={r} />
           {r.overlayActive && (
             <p className="ws-sample-warning" role="alert">{SAMPLE_OVERLAY_WARNING} Publishing and receipts are off until you clear them.</p>
           )}
-          <DraftBar r={r} />
+          <div className="ws-toolbar">
+            <PackBar r={r} />
+            <DraftBar r={r} />
+          </div>
           <PlaybackDeck playback={playback} requests={r.requests} result={result} />
           <Instruments
             r={r} ast={ast} view={view} result={result} preview={Boolean(preview)} instant={Boolean(preview) || playback.playing}
             requests={r.requests} onShow={show} onSkip={() => playback.seek(playback.total)} onPublish={onPublish} onPrint={onPrint}
+            onRehearseFix={rehearseFix}
           />
-          <GraphStrip r={r} />
 
           <div className="ws-desk">
             <div className="ws-cell ws-rule">
-              <h3 className="ws-title">The rule</h3>
+              <div className="ws-row-head">
+                <h3 className="ws-title">The rule</h3>
+                <History r={r} />
+              </div>
               <PolicyEditor r={r} ast={ast} decidingId={decidingId} openKey={openKey} onOpen={(key) => { onCommit(); setOpenKey(key); }} />
               <SmallestFixPanel r={r} onPreviewAst={setPreview} open={fixesOpen} onOpenChange={setFixesOpen} />
               <label className="ws-graph">
@@ -161,41 +207,40 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
               {graph === 'unavailable' && <p className="ws-small">The Teamwork Graph lookup failed, so teams are unknown.</p>}
               {graph === 'partial' && <p className="ws-small">Teamwork Graph returned teams for only some people.</p>}
               {note && <p className="ws-small" data-testid="team-note">{note}</p>}
-            </div>
-
-            <div className="ws-cell ws-head">
-              <h3 className="ws-title">The score</h3>
-              <p className="ws-result" data-testid="headline">
-                {summary.flipped} of {plural(view.answered, 'answer')} {summary.flipped === 1 ? 'changes' : 'change'}{hasDollars(r.requests) && `, ${money(summary.flippedAmount)} affected`}
-              </p>
-              {currencyNote(summary) && <p className="ws-small">{currencyNote(summary)}</p>}
-              {/* Announces settled results only, so dragging a slider or replaying stays quiet. */}
-              <p className="ws-sr" aria-live="polite">
-                {summary.flipped} of {view.answered} answers change.{hasDollars(r.requests) && ` ${money(summary.flippedAmount)} affected.`}
-              </p>
-              <Score
-                firstReview={r.firstReview}
-                result={result} requests={r.requests} playhead={view.done ? undefined : answered}
-                selectedId={r.selectedId} onSelect={r.select} onInspect={setInspect}
-              />
               <Inspector
                 heading={heading} first={r.firstReview} ast={ast} request={request} trace={trace} gap={result.audienceGap}
                 pending={request ? view.pending.has(request.id) : false}
                 ownerDecision={request ? r.ownerDecisions[request.id] : null}
               />
             </div>
+
+            <div className="ws-cell ws-side">
+              <div className="ws-head">
+                <div className="ws-row-head">
+                  <h3 className="ws-title">The score</h3>
+                  <p className="ws-result" data-testid="headline">
+                    {summary.flipped} of {plural(view.answered, 'answer')} {summary.flipped === 1 ? 'changes' : 'change'}{hasDollars(r.requests) && `, ${money(summary.flippedAmount)} affected`}
+                  </p>
+                </div>
+                {currencyNote(summary) && <p className="ws-small">{currencyNote(summary)}</p>}
+                {/* Announces settled results only, so dragging a slider or replaying stays quiet. */}
+                <p className="ws-sr" aria-live="polite">
+                  {summary.flipped} of {view.answered} answers change.{hasDollars(r.requests) && ` ${money(summary.flippedAmount)} affected.`}
+                </p>
+                <Score
+                  firstReview={r.firstReview}
+                  result={result} requests={r.requests} playhead={view.done ? undefined : answered}
+                  selectedId={r.selectedId} onSelect={r.select} onInspect={setInspect}
+                />
+              </div>
+              <div className="ws-requests">
+                <h3 className="ws-title">Requests</h3>
+                <RequestList r={r} result={result} view={view} teams={teams} />
+              </div>
+            </div>
           </div>
 
-          <div className="ws-lower">
-            <div className="ws-cell">
-              <h3 className="ws-title">Requests</h3>
-              <RequestList r={r} result={result} view={view} teams={teams} />
-            </div>
-            <div className="ws-cell">
-              <h3 className="ws-title">Who would miss it</h3>
-              <AudienceGap r={r} result={result} />
-            </div>
-          </div>
+          <LowerTabs r={r} result={result} />
         </>
       )}
 

@@ -14,6 +14,13 @@ export function amountDiagnostic(r) {
   return issues + ', but ' + them + ' no dollar amount or decision field yet. Rehearsal reads amounts like $1,250 from issue summaries, descriptions or custom fields.';
 }
 
+/* How many live Jira issues carry no amount or decision yet, for the quiet header badge. */
+export function missingAmountCount(r) {
+  if (r.run?.mode !== 'jira' || !r.requests.length) return 0;
+  const unmeasured = (q) => (!Number.isFinite(q.amount) || q.amount === 0) && !Number.isFinite(q.percent) && !Number.isFinite(q.days);
+  return r.requests.filter((q) => unmeasured(q) || !q.previousOutcome).length;
+}
+
 export function unresolvedCount(r) {
   const traces = r.result?.traces ?? [];
   return traces.filter((t) => t.rehearsedOutcome === 'UNDECIDED' && !r.ownerDecisions?.[t.requestId]).length;

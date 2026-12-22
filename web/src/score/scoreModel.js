@@ -13,12 +13,12 @@ export const PHONE_SLOT = 14;
   the plot to the right of that column, so a label can never share space with a note or stem.
   When narrow the slots are 14px and the plot (`width` in the result) scrolls.
 */
-export function scoreModel({ requests = [], traces = [], width = 960, playhead, compact = false, firstReview }) {
+export function scoreModel({ requests = [], traces = [], width = 960, playhead, firstReview }) {
   const narrow = width < NARROW_BELOW;
   const labelWidth = narrow ? 92 : 128;
-  const gap = narrow ? 38 : compact ? 36 : 46;
+  const gap = narrow ? 34 : 36;
   const pad = 8;
-  const top = 20;
+  const top = 16;
   const sorted = [...requests].sort(byKey);
   const count = sorted.length;
   const view = Math.max(1, width - labelWidth);

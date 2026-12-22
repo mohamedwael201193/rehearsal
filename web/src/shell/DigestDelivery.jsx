@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Select from '../ui/Select.jsx';
 
 const when = (at) => new Date(at).toLocaleString();
 
@@ -47,10 +48,9 @@ export default function DigestDelivery({ r }) {
           {choosing && spaces && (
             <label className="ws-field">
               Space
-              <select value={spaceId} disabled={busy} onChange={(e) => { setSpaceId(e.target.value); setConfirming(false); }}>
-                <option value="">Choose a space</option>
-                {spaces.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.key})</option>)}
-              </select>
+              <Select ariaLabel="Space" value={spaceId} disabled={busy} placeholder="Choose a space"
+                options={[{ value: '', label: 'Choose a space' }, ...spaces.map((s) => ({ value: s.id, label: `${s.name} (${s.key})` }))]}
+                onChange={(v) => { setSpaceId(v); setConfirming(false); }} />
             </label>
           )}
           {choosing && !confirming && <button type="button" className="ws-button" disabled={busy || !spaceId} onClick={() => setConfirming(true)}>Turn on</button>}

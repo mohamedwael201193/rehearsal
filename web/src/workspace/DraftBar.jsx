@@ -1,5 +1,4 @@
-import { motion } from 'framer-motion';
-import { SPRING_UI } from '../motion/tokens.js';
+import Select from '../ui/Select.jsx';
 
 export const EXAMPLE = [
   'Gift cards are always refused.',
@@ -24,23 +23,19 @@ export default function DraftBar({ r }) {
   };
 
   return (
-    <div className="ws-bar">
-      <div className="ws-drafts" role="group" aria-label="Policy draft">
-        {drafts.map((draft) => {
-          const on = draft.id === r.policyId;
-          return (
-            <button type="button" key={draft.id} aria-pressed={on} onClick={() => choose(draft.id)}>
-              {on && <motion.span className="ws-pill" layoutId="ws-draft-pill" transition={SPRING_UI} />}
-              <span>{draft.label}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="ws-history" role="group" aria-label="Edit history">
-        <button type="button" onClick={r.undo} disabled={!r.canUndo}>Undo</button>
-        <button type="button" onClick={r.redo} disabled={!r.canRedo}>Redo</button>
-        <button type="button" onClick={r.reset}>Reset</button>
-      </div>
+    <Select
+      variant="compact" prefix="Draft" ariaLabel="Policy draft" className="ws-draft"
+      value={r.policyId} options={drafts.map((d) => ({ value: d.id, label: d.label }))} onChange={choose}
+    />
+  );
+}
+
+export function History({ r }) {
+  return (
+    <div className="ws-history" role="group" aria-label="Edit history">
+      <button type="button" onClick={r.undo} disabled={!r.canUndo}>Undo</button>
+      <button type="button" onClick={r.redo} disabled={!r.canRedo}>Redo</button>
+      <button type="button" onClick={r.reset}>Reset</button>
     </div>
   );
 }

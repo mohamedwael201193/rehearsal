@@ -37,6 +37,7 @@ export default function SmallestFixPanel({ r, onPreviewAst, open: controlledOpen
       <button
         type="button"
         className="ws-fix-trigger"
+        title="Deterministic: the same rule and requests always give the same fixes"
         aria-expanded={open}
         onClick={() => {
           if (open) onPreviewAst(null);
@@ -44,7 +45,6 @@ export default function SmallestFixPanel({ r, onPreviewAst, open: controlledOpen
         }}
       >
         <span>{open ? 'Hide suggested fixes' : 'Suggest a fix'}</span>
-        <span className="ws-fix-hint">Deterministic</span>
       </button>
 
       {open && (

@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import AudienceGap from '../workspace/AudienceGap.jsx';
 import JiraTools from '../workspace/JiraTools.jsx';
 import DigestDelivery from './DigestDelivery.jsx';
+import Select from '../ui/Select.jsx';
 import ReceiptPrinter from '../printer/ReceiptPrinter.jsx';
 import { affectedCounts, hasDollars, money, plural } from '../workspace/model.js';
 import { AmountNotice, JiraEmpty, jiraEmpty, publishAction } from '../workspace/JiraNotice.jsx';
+import { missingAmountCount } from '../workspace/jiraNoticeModel.js';
 import WorkflowGate from './WorkflowGate.jsx';
 import './forge-shell.css';
 import '../workspace/jira-notice.css';
@@ -20,6 +22,8 @@ export const TABS = [
   { id: 'receipt', label: 'Receipt & Proof', hint: 'Print and publish the tamper-evident receipt' },
   { id: 'setup', label: 'Jira & Setup', hint: 'Choose the requests and check the connections' },
 ];
+
+const MISSING_ABOUT = 'These Jira issues have no dollar amount or decision field yet. Rehearsal reads amounts like $1,250 from issue summaries, descriptions or custom fields.';
 
 const ICONS = {
   workspace: 'M2.5 3.5h11v9h-11zM2.5 6.5h11M6 6.5v6',
@@ -168,10 +172,9 @@ function TeamsView({ r }) {
                   <small>{plural(p.requests, 'request')}{counts[p.accountId] ? ' · ' + counts[p.accountId] + ' affected' : ''}</small>
                 </span>
                 {canAssign ? (
-                  <select aria-label={'Team for ' + p.displayName} value="" onChange={(e) => { if (e.target.value) r.assignTeam(p.accountId, [e.target.value]); }}>
-                    <option value="">Set team</option>
-                    {choices.map((t) => <option key={t}>{t}</option>)}
-                  </select>
+                  <Select variant="compact" ariaLabel={'Team for ' + p.displayName} value="" placeholder="Set team"
+                    options={choices.map((t) => ({ value: t, label: t }))}
+                    onChange={(v) => { if (v) r.assignTeam(p.accountId, [v]); }} />
                 ) : <small>A Jira admin can set this team.</small>}
               </li>
             ))}
@@ -273,37 +276,45 @@ export default function ForgeShell({ r, dashboard, onPrint }) {
   }, [tab, seedTick]);
 
   const action = publishAction(r);
-  const goReady = () => {
+  // The readiness card sits in a panel that may be closed; open it before looking inside.
+  const withReadyPanel = (run) => {
     setTab('workspace');
     requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.querySelector('.fs-panel [data-kpi="ready"][aria-expanded="false"]')?.click();
+      requestAnimationFrame(run);
+    }));
+  };
+  const goReady = () => {
+    withReadyPanel(() => {
       // Finish the replay first, so the readiness card lists the same undecided requests.
       const skip = [...document.querySelectorAll('.fs-panel .ws-ready button')].find((b) => /Skip to the end/.test(b.textContent));
       skip?.click();
       requestAnimationFrame(() => {
-      const card = document.querySelector('.fs-panel .ws-ready');
-      card?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      card?.querySelector('.ws-open button, .ws-open select')?.focus({ preventScroll: true });
+        const card = document.querySelector('.fs-panel .ws-ready');
+        card?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        card?.querySelector('.ws-open button, .ws-open [role="combobox"]')?.focus({ preventScroll: true });
       });
-    }));
+    });
   };
   const topAction = () => (action.kind === 'publish' ? publish() : goReady());
 
   const publish = () => {
-    setTab('workspace');
     // The readiness card owns the Confluence space choice and the publish guards.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
+    withReadyPanel(() => {
       // Finish the replay first, so the readiness card lists the same undecided requests.
       const skip = [...document.querySelectorAll('.fs-panel .ws-ready button')].find((b) => /Skip to the end/.test(b.textContent));
       skip?.click();
       requestAnimationFrame(() => {
-      const card = document.querySelector('.fs-panel .ws-ready');
-      card?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      const button = card?.querySelector('.ws-button.is-primary');
-      if (button && !button.disabled) button.click();
-      else button?.focus({ preventScroll: true });
+        const card = document.querySelector('.fs-panel .ws-ready');
+        card?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        const button = card?.querySelector('.ws-button.is-primary');
+        if (button && !button.disabled) button.click();
+        else button?.focus({ preventScroll: true });
       });
-    }));
+    });
   };
+
+  const missing = missingAmountCount(r);
 
   return (
     <div className="fs fs-shell" data-tab={tab}>
@@ -335,9 +346,27 @@ export default function ForgeShell({ r, dashboard, onPrint }) {
         <header className="fs-top">
           <div className="fs-top-title">
             <h1>{active.label}</h1>
-            <span className="fs-policy" title={r.title}>{r.title.replace(/\s*\(draft\)$/i, '')}</span>
+            {tab !== 'workspace' && <span className="fs-policy" title={r.title}>{r.title.replace(/\s*\(draft\)$/i, '')}</span>}
           </div>
-          {total > 0 && (
+          {tab === 'workspace' && (
+            <div className="fs-source" role="group" aria-label="Requests come from" data-testid="source-switch">
+              <button type="button" aria-pressed={r.run?.mode === 'jira'} disabled={r.status === 'loading'} onClick={() => r.loadFromJira()}>
+                Jira live{r.run?.mode === 'jira' && total > 0 ? ' (' + total + ')' : ''}
+              </button>
+              <button type="button" aria-pressed={r.run?.mode !== 'jira'} disabled={r.status === 'loading'} onClick={() => r.useSample()}>
+                48 Q4 sample
+              </button>
+            </div>
+          )}
+          {missing > 0 && (
+            <>
+              <button type="button" className="fs-missing" data-testid="missing-amount" aria-describedby="fs-missing-about" title={MISSING_ABOUT} onClick={() => setTab('setup')}>
+                {missing} without an amount
+              </button>
+              <span id="fs-missing-about" hidden>{MISSING_ABOUT} Opens Jira &amp; Setup.</span>
+            </>
+          )}
+          {total > 0 && tab !== 'workspace' && (
             <p className="fs-impact"><b>{changed}/{total}</b> changed{hasDollars(r.requests) && <> <span aria-hidden="true">·</span> <b>{money(summary?.flippedAmount ?? 0)}</b></>}</p>
           )}
           <div className="fs-top-actions">

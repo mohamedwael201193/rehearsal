@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Select from '../ui/Select.jsx';
 import { jiraEmpty, amountDiagnostic, unresolvedCount, publishAction } from './jiraNoticeModel.js';
 
 export { jiraEmpty, amountDiagnostic, unresolvedCount, publishAction };
@@ -64,9 +65,8 @@ export function JiraEmpty({ r, onSeed }) {
         <div className="jx-form">
           <label>
             Project
-            <select value={projectKey} disabled={running} onChange={(e) => setProjectKey(e.target.value)}>
-              {projects.map((p) => <option key={p.id} value={p.key}>{p.name} ({p.key})</option>)}
-            </select>
+            <Select ariaLabel="Project" value={projectKey} disabled={running} onChange={setProjectKey}
+              options={projects.map((p) => ({ value: p.key, label: `${p.name} (${p.key})` }))} />
           </label>
           <p className="jx-text">Twelve labelled sample purchase requests will be created in {projectKey}.</p>
           <button type="button" className="jx-btn is-primary" disabled={running} onClick={create}>{running ? 'Creating issues' : 'Create twelve issues'}</button>

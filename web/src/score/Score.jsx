@@ -4,6 +4,7 @@ import { SPRING_VALUE } from '../motion/tokens.js';
 import { valueWords } from '../workspace/model.js';
 import { scoreModel, nearestNote, describeScore, followScroll } from './scoreModel.js';
 import { verdictLabel } from '../format.js';
+import { tickKind } from '../play/PlaybackDeck.jsx';
 import './score.css';
 
 const LEGEND = [['Loosened', 'loosened', 'circle'], ['Tightened', 'tightened', 'diamond'],
@@ -90,6 +91,11 @@ export function Score({ firstReview, result, requests, playhead, selectedId = nu
   const activeId = hoverId ?? focusId;
   const shown = notes.find((n) => n.id === (activeId ?? selectedId));
   const transition = last.current.quick ? INSTANT : SPRING_VALUE;
+  // Counted on the whole result, the same way the replay deck colours its ticks.
+  const totals = (result?.traces ?? []).reduce((all, t) => {
+    const kind = tickKind(t);
+    return { ...all, [kind]: (all[kind] ?? 0) + 1 };
+  }, {});
 
   const inform = useRef(onInspect);
   inform.current = onInspect;
@@ -227,9 +233,15 @@ export function Score({ firstReview, result, requests, playhead, selectedId = nu
                   <svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true">
                     <g className={`note note-${kind} shape-${shape} is-changed`}><Mark shape={shape} size={10} dot={3} /></g>
                   </svg>
-                  {label}
+                  {label} {totals[kind === 'newly_blocked' ? 'refused' : kind] ?? 0}
                 </span>
               ))}
+              <span>
+                <svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true">
+                  <g className="note note-unchanged is-changed"><circle className="mark" r="3" /></g>
+                </svg>
+                Unchanged {totals.same ?? 0}
+              </span>
             </span>
           )}
         </p>
