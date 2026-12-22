@@ -7,7 +7,7 @@
   <img alt="Runs on Atlassian: Eligible" src="https://img.shields.io/badge/Runs_on_Atlassian-Eligible-059669?style=for-the-badge&labelColor=0F172A">
   <img alt="0 external hosts" src="https://img.shields.io/badge/External_hosts-0-2563EB?style=for-the-badge&labelColor=0F172A">
   <img alt="Jira, Confluence and Teamwork Graph" src="https://img.shields.io/badge/Jira_%2B_Confluence-Teamwork_Graph-2563EB?style=for-the-badge&labelColor=0F172A">
-  <img alt="Tests: 339 of 339 passing" src="https://img.shields.io/badge/Tests-339%2F339-059669?style=for-the-badge&labelColor=0F172A">
+  <img alt="Tests: 346 of 346 passing" src="https://img.shields.io/badge/Tests-346%2F346-059669?style=for-the-badge&labelColor=0F172A">
   <img alt="Verify: 16 of 16 checks passing" src="https://img.shields.io/badge/Verify-16%2F16-059669?style=for-the-badge&labelColor=0F172A">
   <img alt="Teamwork Graph: 4 curated queries" src="https://img.shields.io/badge/Teamwork_Graph-4_queries-2563EB?style=for-the-badge&labelColor=0F172A">
 </p>
@@ -26,6 +26,8 @@
 > Rehearsal runs entirely inside Atlassian Forge. The manifest declares no external egress, and `forge deploy` confirmed **Eligible — Runs on Atlassian**. The replay engine is deterministic: the same rule and the same requests always give the same answers, with no model call and no model spend. When a fact is missing, a request stays **undecided** instead of being guessed.
 
 > [!TIP]
+> **Install in Jira and Confluence (production):** [judge installation link](https://developer.atlassian.com/console/install/61cb3d9c-49e4-4072-8f75-c5c442b275e7?signature=AYABeAhdgAMM8h9Ggiulv%2F2851cAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB2YKVmKwjG%2BFGpQxjcz6mVgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDAzeP9pzST5r7mm%2FRgIBEIA7l1WgmN%2FoOgtV%2BLOYt7aAVippcrcRPO23rYMQddyI3fOLi%2Fv4dQZAaVi0wSVHiytxOzhfcAUDwUMahXYAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH1iZg5t7qtk7ILwF3nZCz2AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMa9RduWvOxY%2BKJEifAgEQgDviaZhYicx2TXfI6%2FY%2FObM9a6QqW4NGK6RzOcU704nXwiIIlWRSwIgcA%2F444iMbDBi4L5%2FXfM3wDfuSbAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbZ8zGERrBG8fAELUwd1s0EAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAy0OsxFSI4IL2qEzjUCARCAOwsqHNO81HLAJU9kCCXoTiIWyLj56PybTj5%2FhP9v77nVg2jHtmpAcUsCHDYlCh%2FygKOVUiwdYtMOu4tiAgAAAAAMAAAQAAAAAAAAAAAAAAAAAG%2FtrwL2i4GLl%2BBcxHoQkML%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIqH%2Bq9uPMqwaqbb7rtHX8pJEu8ygUK16aLdgNZCH1FzYPS3Y7BcUqOa%2FX20qgVMabtw5atf2jZLeD6KUfoPYt6qwI%3D&product=jira&product=confluence)
+
 > Try it without installing anything: open the [live web demo](https://rehearsal-policy.vercel.app), pick the **Q1 2027 spending policy** draft, and watch past requests move to new answers. To verify the engine locally: `npm ci && npm test && npm run verify`.
 
 **See it** &nbsp; [The problem](#the-problem) · [How it works](#how-it-works) · [Tour of the product](#tour-of-the-product) · [Live run](#live-run-on-the-sample-quarter)
@@ -65,7 +67,7 @@ Rehearsal fills that gap: it compiles the draft rule, replays it on past purchas
 
 ## Tour of the product
 
-Screenshots are from the interface build just before the graph, drift and fix work (desktop at 1440 px, phone at 390 px, Forge shell at 1280 px), running on the 48-request sample quarter. The hero screenshots show an earlier test count (308/308); the current suite is **339 of 339**, as recorded in `web/src/proof.json`.
+Screenshots are from the current interface build (desktop at 1440 px, phone at 390 px, Forge shell at 1280 px), running on the 48-request sample quarter. The hero screenshots show the current suite, **346 of 346**, as recorded in `web/src/proof.json`.
 
 ### 1 · Open mid-replay
 
@@ -167,7 +169,6 @@ All four curated queries, "Remove this edge", the issue Rule check with the "Thi
 | [Hosted web demo](https://rehearsal-policy.vercel.app) serving the built interface | |
 
 ### Not proven live
-- The production install link for judges is not published yet.
 - Live goal and space edges on a site with real goals and teams.
 
 ### Not done yet
@@ -181,9 +182,9 @@ All four curated queries, "Remove this edge", the issue Rule check with the "Thi
 <details>
 <summary><b>Test suite and verifier</b></summary>
 
-- `npm test`: **339 of 339 tests passed** (Node test runner).
+- `npm test`: **346 of 346 tests passed** (Node test runner).
 - `npm run verify`: **16 of 16 checks passed**, including the four sample drafts above, receipt verification, pinned content hash, tamper detection on one amount and one policy character, and the Teamwork Graph off-switch leaving team-dependent requests undecided.
-- `web/src/proof.json`, which the interface reads for its proof wall, records `tests: 339/339`, `verify: 16/16`, `externalHosts: 0` and `runsOnAtlassian: true`, generated by `node scripts/proof.mjs --runs-on-atlassian`.
+- `web/src/proof.json`, which the interface reads for its proof wall, records `tests: 346/346`, `verify: 16/16`, `externalHosts: 0` and `runsOnAtlassian: true`, generated by `node scripts/proof.mjs --runs-on-atlassian`.
 
 </details>
 
@@ -249,7 +250,6 @@ New Teamwork Graph scopes need `forge install --upgrade` and approval by an orga
 
 ## Roadmap
 
-- Publish the production install link for judges.
 - Record the demo video.
 
 ## Links
