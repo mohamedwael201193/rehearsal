@@ -1,0 +1,670 @@
+// Deterministic purchasing-policy compiler. Pure and browser-safe.
+// Principle: every word of a clause must be understood, otherwise it is reported, never guessed.
+
+const VERDICTS = ['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED'];
+
+const TEAMS = ['Marketing', 'Engineering', 'Support', 'Finance', 'HR', 'Sales', 'Legal', 'Operations', 'People', 'Design', 'IT', 'Product', 'Customer Success'];
+const TEAM_ALIASES = { 'human resources': 'HR', ops: 'Operations' };
+
+const CATEGORIES = [
+  ['gift_cards', /gift[ -]?cards?/],
+  ['office', /office (?:supplies|furniture|equipment)|furniture/],
+  ['software', /saas|software|subscriptions?/],
+  ['hardware', /hardware|equipment|laptops?/],
+  ['travel', /travel|flights?|hotels?/],
+  ['events', /events?|conferences?|sponsorships?/],
+  ['contractors', /contractors?|freelancers?|agency|agencies/],
+  ['training', /training|courses?/],
+];
+
+const AUX = String.raw`(?:(?:is|are|will be|must be|shall be|be|must|will|shall)\s+)?`;
+const VP = String.raw`(?:(?:a|the)\s+)?(?:vp|vice[ -]president)(?:['’]s)?`;
+const FIN = String.raw`finance(?:['’]s)?`;
+const SIGN = String.raw`(?:approval|review|sign[ -]?off)`;
+// Declining Finance (or unnamed) approval means auto-approval. Declining VP approval does not: Finance may still apply.
+const NO_SIGN = String.raw`(?:finance(?:['’]s)?\s+)?${SIGN}(?:\s+(?:from|by)\s+finance)?`;
+const gated = (who) => [
+  String.raw`(?:needs?|requires?)\s+${who}\s+${SIGN}`,
+  String.raw`(?:needs?|requires?)\s+${SIGN}\s+(?:from|by)\s+${who}`,
+  String.raw`(?:go|goes)\s+to\s+${who}(?:\s+for\s+${SIGN})?`,
+  String.raw`(?:(?:needs?|requires?)\s+to\s+)?be\s+(?:reviewed|approved)\s+by\s+${who}`,
+  String.raw`${who}\s+${SIGN}(?:\s+is)?\s+(?:required|needed)`,
+];
+const VERDICT_PATTERNS = [
+  ['AUTO_APPROVED', [
+    String.raw`(?:do(?:es)?\s+not|do(?:es)?n['’]t)\s+(?:need|require)\s+(?:any\s+|a\s+)?${NO_SIGN}`,
+    String.raw`never\s+(?:needs?|requires?)\s+(?:any\s+)?approval`,
+    String.raw`(?:(?:needs?|requires?)\s+)?no\s+${NO_SIGN}(?:(?:\s+is)?\s+(?:required|needed))?`,
+    String.raw`(?:auto[ -]?|automatically\s+|pre[ -]?)approved`,
+    String.raw`(?:may|can)\s+spend`,
+  ]],
+  ['REFUSED', [
+    String.raw`(?:refused|prohibited|declined|forbidden|banned)`,
+    String.raw`not\s+(?:be\s+)?(?:allowed|permitted|reimbursed|reimbursable|approved)(?!\s+by)`,
+    String.raw`never\s+(?:be\s+)?(?:allowed|permitted|reimbursed|reimbursable|approved)(?!\s+by)`,
+    String.raw`cannot\s+be\s+(?:approved|reimbursed|purchased)(?!\s+by)`,
+  ]],
+  ['NEEDS_FINANCE', gated(FIN)],
+  ['NEEDS_VP', gated(VP)],
+].flatMap(([verdict, list]) => list.map((p) => [verdict, new RegExp(String.raw`(?<![\p{L}\p{N}-])${AUX}(?:${p})(?![\p{L}\p{N}-])`, 'giu')]));
+
+const NUM = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[km](?![\p{L}]))?`;
+const UNIT = String.raw`(?!\s*(?:%|(?:business\s+)?(?:days?|weeks?|months?|years?|hours?|people|units?|seats?|items?)(?![\p{L}])))`;
+const MONEY = String.raw`(?:\$\s?)?(?<![\d.,])${NUM}(?![\d]|[.,]\d)${UNIT}`;
+const RANGE_RE = new RegExp(String.raw`(?<![\p{L}])(?:(between)\s+(${MONEY})\s+and\s+(${MONEY})|(from)\s+(${MONEY})\s*(?:-|–|to)\s*(${MONEY})|(?=\$)(${MONEY})\s*(?:-|–|to(?![\p{L}]))\s*(${MONEY}))`, 'giud');
+const PREFIXES = {
+  'up to': ['max', true], 'at most': ['max', true], 'no more than': ['max', true], 'not more than': ['max', true],
+  'under or equal to': ['max', true], 'under or equal': ['max', true], '<=': ['max', true],
+  'less than or equal to': ['max', true], 'no greater than': ['max', true], 'not exceeding': ['max', true],
+  'greater than or equal to': ['min', true], 'more than or equal to': ['min', true],
+  'greater than': ['min', false], exceeding: ['min', false],
+  under: ['max', false], below: ['max', false], 'less than': ['max', false], '<': ['max', false],
+  over: ['min', false], above: ['min', false], 'more than': ['min', false], '>': ['min', false],
+  'at least': ['min', true], 'no less than': ['min', true], from: ['min', true], '>=': ['min', true],
+};
+const PREFIX_WORDS = Object.keys(PREFIXES).sort((a, b) => b.length - a.length).map((p) => p.replaceAll(' ', String.raw`\s+`)).join('|');
+const PREFIX_RE = new RegExp(String.raw`(?<![\p{L}])(${PREFIX_WORDS})\s*(${MONEY})`, 'giud');
+const SUFFIX_RE = new RegExp(String.raw`(?=\$)(${MONEY})\s+(or\s+more|or\s+over|or\s+above|and\s+above|and\s+over|or\s+less|or\s+under|or\s+below)(?![\p{L}])`, 'giud');
+const THAT_RE = /(?<![\p{L}])(above|over|more than|below|under|less than)\s+(?:that|this)(?:\s+amount)?(?![\p{L}])/giu;
+
+const AMBIGUOUS_RE = /(?<![\p{L}])(?:reasonabl[ey]|significant(?:ly)?|large|small|usually|appropriate(?:ly)?|as needed|should consider|may require)(?![\p{L}])/iu;
+const FALLBACK_RE = /(?<![\p{L}])(?:everything else|all other(?:\s+(?:purchases|requests|spending|spend|orders|expenses))?|all others|anything else|otherwise)(?![\p{L}])/giu;
+const SUBJECT_RE = /(?<![\p{L}])(?:purchases?|requests?|orders?|spend|spending|expenses?|anything|everything|items?)(?![\p{L}])/iu;
+const VENDOR_RE = /(?<![\p{L}\p{N}-])(new|unverified|approved|existing)\s+(?:vendors?|suppliers?)(?![\p{L}])/giu;
+
+const FILLER = new Set(`a an the all any every each purchase purchases purchasing request requests order orders spend spending
+buy buying expense expenses cost costs costing item items of for from by to on in with is are be will shall must
+and or but then also still always never regardless team teams group department vendor vendors supplier suppliers
+amount value total price priced worth valued that those this these it they them their who which anything everything
+made submitted raised placed if when where dollars usd services service related staff member members
+please size type category involving at paid`.split(/\s+/));
+
+const blank = (s, start, end) => s.slice(0, start) + '\u0001'.repeat(end - start) + s.slice(end);
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+const emptyConditions = () => ({ amount: null, teams: [], vendorStatus: [], categories: [], recurring: null, emergency: null });
+const hasConditions = (c) => Boolean(c.amount || c.teams.length || c.vendorStatus.length || c.categories.length || c.recurring || c.emergency);
+
+function parseMoney(raw) {
+  const s = raw.replace(/[$,\s]/g, '').toLowerCase();
+  const scale = s.endsWith('k') ? 1e3 : s.endsWith('m') ? 1e6 : 1;
+  return Math.round(parseFloat(s) * scale * 100) / 100;
+}
+
+const formatMoney = (n) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+
+// ---------- splitting ----------
+
+function splitSegments(text) {
+  const segments = [];
+  const push = (start, end) => {
+    const marker = /^\s*(?:(?:[-*•‣◦–—]|\d{1,3}[.)]|\(?[a-zA-Z]\))(?=\s)\s*)?/u.exec(text.slice(start, end));
+    start += marker[0].length;
+    while (end > start && /\s/.test(text[end - 1])) end--;
+    const body = text.slice(start, end);
+    if (!/[\p{L}\p{N}]/u.test(body)) return;
+    segments.push({ start, end });
+  };
+  let lineStart = 0;
+  for (const line of text.split('\n')) {
+    const lineEnd = lineStart + line.length;
+    // Markdown headings are not policy sentences.
+    if (!/^\s*#{1,6}\s/.test(line)) {
+      let from = lineStart;
+      for (let i = lineStart; i < lineEnd; i++) {
+        const ch = text[i];
+        if (ch !== ';' && ch !== '.' && ch !== '!' && ch !== '?') continue;
+        if (ch !== ';') {
+          if (i + 1 < lineEnd && !/\s/.test(text[i + 1])) continue;
+          const before = text.slice(Math.max(from, i - 12), i);
+          if (ch === '.') {
+            if (/(?:^|[^\p{L}])(?:e\.g|i\.e|vs|approx|inc|ltd|no|Q[1-4])$/iu.test(before)) continue;
+            if (/^\s*(?:\d{1,3}|[a-zA-Z])$/.test(text.slice(from, Math.min(i, from + 12))) && i - from < 12) continue;
+          }
+        }
+        push(from, i + 1);
+        from = i + 1;
+      }
+      push(from, lineEnd);
+    }
+    lineStart = lineEnd + 1;
+  }
+  return segments;
+}
+
+// ---------- lexing ----------
+
+function teamMatcher(knownTeams) {
+  const names = new Map();
+  for (const t of [...TEAMS, ...knownTeams]) if (!names.has(t.toLowerCase())) names.set(t.toLowerCase(), t);
+  for (const [alias, t] of Object.entries(TEAM_ALIASES)) if (!names.has(alias)) names.set(alias, t);
+  const alternation = [...names.keys()].sort((a, b) => b.length - a.length).map((n) => escapeRe(n).replaceAll(' ', String.raw`\s+`)).join('|');
+  const re = new RegExp(String.raw`(?<![\p{L}\p{N}_-])(${alternation})(\s+(?:team|department)s?)?(?![\p{L}\p{N}_])`, 'giu');
+  return { re, names };
+}
+
+/** Finds all tokens in one segment. `masked` has every understood stretch blanked out. */
+function lex(raw, teams) {
+  let masked = raw;
+  const tokens = [];
+  const phrases = [];
+  const take = (start, end) => { phrases.push({ start, end }); masked = blank(masked, start, end); };
+  const add = (type, value, start, end, extra) => tokens.push({ type, value, start, end, ...extra });
+  const each = (re, fn) => { for (const m of [...masked.matchAll(re)]) fn(m, m.index, m.index + m[0].length); };
+
+  each(VENDOR_RE, (m, s, e) => {
+    const word = m[1].toLowerCase();
+    add('vendor', word === 'existing' ? 'approved' : word, s, e);
+    take(s, e);
+  });
+
+  // "per purchase" is what every limit means; "per month" or "per person" stays unknown.
+  each(/(?<![\p{L}])per\s+(?:purchase|request|order|transaction)(?![\p{L}])/giu, (m, s, e) => take(s, e));
+
+  let unclear = false;
+  for (const [verdict, re] of VERDICT_PATTERNS) {
+    each(re, (m, s, e) => {
+      if (/(?:(?<![\p{L}])(?:not|never|no longer|cannot)|n['’]t)\s+(?:(?:be|yet|been|automatically)\s+)?$/iu.test(raw.slice(Math.max(0, s - 30), s))) unclear = true;
+      // "no Finance approval" says nothing about a VP, so it cannot sit beside a VP mention or be absolute.
+      if (verdict === 'AUTO_APPROVED' && /finance/i.test(m[0]) && /(?<![\p{L}])(?:vp|vice[ -]president|never|always|regardless)(?![\p{L}])/iu.test(raw)) unclear = true;
+      add('verdict', verdict, s, e);
+      take(s, e);
+    });
+  }
+
+  const amount = (field, inclusive, [s, e]) => add('amount', parseMoney(raw.slice(s, e)), s, e, { field, inclusive });
+  each(RANGE_RE, (m, s, e) => {
+    const g = m[1] ? 2 : m[4] ? 5 : 7;
+    amount('min', true, m.indices[g]);
+    amount('max', true, m.indices[g + 1]);
+    take(s, e);
+  });
+  each(SUFFIX_RE, (m, s, e) => {
+    amount(/more|over|above/i.test(m[2]) ? 'min' : 'max', true, m.indices[1]);
+    take(s, e);
+  });
+  each(PREFIX_RE, (m, s, e) => {
+    const [field, inclusive] = PREFIXES[m[1].toLowerCase().replace(/\s+/g, ' ')];
+    amount(field, inclusive, m.indices[2]);
+    take(s, e);
+  });
+  const anaphora = [];
+  each(THAT_RE, (m, s, e) => {
+    anaphora.push({ side: /above|over|more/i.test(m[1]) ? 'min' : 'max', start: s });
+    take(s, e);
+  });
+
+  for (const [value, pattern] of CATEGORIES) {
+    each(new RegExp(String.raw`(?<![\p{L}\p{N}-])(?:${pattern.source})(?![\p{L}\p{N}])`, 'giu'), (m, s, e) => {
+      add('category', value, s, e);
+      if (/^subscription/i.test(m[0])) add('category', true, s, e, { field: 'recurring' });
+      take(s, e);
+    });
+  }
+
+  each(teams.re, (m, s, e) => {
+    const name = m[1];
+    const team = teams.names.get(name.toLowerCase().replace(/\s+/g, ' '));
+    if (team === 'IT' && name !== 'IT') return;
+    if (team === 'People' && !m[2]) {
+      // "people" as an ordinary noun is not a team.
+      if (name[0] !== 'P' || /^\s+(?:who|whose|in|from|on|at|with)(?![\p{L}])/iu.test(raw.slice(e))) return;
+    }
+    add('team', team, s, s + name.length);
+    take(s, e);
+  });
+
+  each(/(?<![\p{L}-])recurring(?![\p{L}])/giu, (m, s, e) => { add('category', true, s, e, { field: 'recurring' }); take(s, e); });
+  each(/(?<![\p{L}-])emergenc(?:y|ies)(?![\p{L}])/giu, (m, s, e) => { add('category', true, s, e, { field: 'emergency' }); take(s, e); });
+
+  tokens.sort((a, b) => a.start - b.start);
+  return { raw, masked, tokens, phrases, anaphora, unclear };
+}
+
+function conditionsFrom(tokens) {
+  const c = emptyConditions();
+  let ok = true;
+  const uniq = (list, v) => { if (!list.includes(v)) list.push(v); };
+  for (const t of tokens) {
+    if (t.type === 'team') uniq(c.teams, t.value);
+    else if (t.type === 'vendor') uniq(c.vendorStatus, t.value);
+    else if (t.type === 'category') {
+      if (t.field) c[t.field] = true;
+      else uniq(c.categories, t.value);
+    } else if (t.type === 'amount') {
+      c.amount ??= { min: null, max: null, minInclusive: true, maxInclusive: true };
+      if (c.amount[t.field] !== null) ok = false;
+      c.amount[t.field] = t.value;
+      c.amount[`${t.field}Inclusive`] = t.inclusive;
+    }
+  }
+  return { conditions: c, ok };
+}
+
+// A list such as "new vendors or over $500" means "either", which one clause cannot express.
+function hasDisjunction(lexed, tokens) {
+  const kind = (t) => t.field === 'recurring' || t.field === 'emergency' ? t.field : t.type;
+  for (let i = 1; i < tokens.length; i++) {
+    const a = tokens[i - 1];
+    const b = tokens[i];
+    if (a.type === 'verdict' || b.type === 'verdict') continue;
+    const between = lexed.masked.slice(a.end, b.start);
+    if (/(?<![\p{L}])or(?![\p{L}])/iu.test(between) && (kind(a) !== kind(b) || a.type === 'amount')) return true;
+    if (/(?<![\p{L}])(?:and|or)\s+(?:(?:all|any)\s+)?(?:purchases?|requests?|orders?|anything)(?![\p{L}])/iu.test(between)) return true;
+  }
+  return false;
+}
+
+// ---------- parsing one sentence ----------
+
+function residueOk(masked) {
+  const words = masked.match(/[\p{L}\p{N}$€£¥%<>=]+/gu) ?? [];
+  return words.every((w) => FILLER.has(w.toLowerCase()));
+}
+
+/** Splits a part of a sentence into its main condition text and its exceptions. */
+function findExceptions(lexed) {
+  const marks = [...lexed.masked.matchAll(/(?<![\p{L}])(?:except(?:\s+for)?|unless|other than)(?![\p{L}])/giu)];
+  const verdicts = lexed.tokens.filter((t) => t.type === 'verdict');
+  return marks.map((m, i) => {
+    const start = m.index;
+    let end = marks[i + 1]?.index ?? lexed.raw.length;
+    const verdict = verdicts.find((v) => v.start >= start);
+    if (verdict && verdict.start < end) {
+      const before = lexed.masked.slice(0, verdict.start);
+      const leads = !/[\p{L}\p{N}\u0001]/u.test(lexed.masked.slice(0, start));
+      const comma = leads ? before.indexOf(',', start) : before.lastIndexOf(',');
+      end = comma > start ? comma : verdict.start;
+    }
+    while (end > start && /[\s,.!?;]/.test(lexed.raw[end - 1])) end--;
+    return { start, bodyStart: start + m[0].length, end };
+  });
+}
+
+/** Returns a parsed clause body, or null when any part is not understood. */
+function parsePart(lexed, previous) {
+  const verdicts = lexed.tokens.filter((t) => t.type === 'verdict');
+  if (verdicts.length !== 1 || lexed.unclear) return null;
+  const exceptionSpans = findExceptions(lexed);
+  const inException = (t) => exceptionSpans.some((x) => t.start >= x.start && t.start < x.end);
+  let residue = lexed.masked;
+  const exceptions = [];
+
+  for (const x of exceptionSpans) {
+    // "except gift cards or new vendors" is two independent exceptions.
+    const body = lexed.masked.slice(x.bodyStart, x.end);
+    const cuts = [...body.matchAll(/(?<![\p{L}])(?:and|or)(?![\p{L}])|,/giu)].map((m) => x.bodyStart + m.index);
+    let from = x.bodyStart;
+    for (const to of [...cuts, x.end]) {
+      const tokens = lexed.tokens.filter((t) => t.start >= from && t.start < to);
+      from = to;
+      if (!tokens.length) continue;
+      const { conditions, ok } = conditionsFrom(tokens);
+      if (!ok || !hasConditions(conditions)) return null;
+      exceptions.push({ conditions, start: x.start, end: x.end });
+    }
+    if (!lexed.tokens.some((t) => t.start >= x.bodyStart && t.start < x.end)) return null;
+    if (!residueOk(residue.slice(x.bodyStart, x.end))) return null;
+    residue = blank(residue, x.start, x.end);
+  }
+
+  const main = lexed.tokens.filter((t) => !inException(t));
+  if (hasDisjunction(lexed, main)) {
+    lexed.disjunction = true;
+    return null;
+  }
+  if (!main.includes(verdicts[0])) return null;
+  const { conditions, ok } = conditionsFrom(main);
+  if (!ok) return null;
+
+  let inherited = false;
+  if (lexed.anaphora.length) {
+    const side = lexed.anaphora[0].side;
+    const other = side === 'min' ? 'max' : 'min';
+    const prior = previous?.conditions.amount;
+    if (lexed.anaphora.length > 1 || !prior || prior[other] === null || conditions.amount) return null;
+    conditions.amount = { min: null, max: null, minInclusive: true, maxInclusive: true };
+    conditions.amount[side] = prior[other];
+    conditions.amount[`${side}Inclusive`] = !prior[`${other}Inclusive`];
+    inherited = true;
+  }
+
+  const fallbackMatch = [...residue.matchAll(FALLBACK_RE)][0];
+  if (fallbackMatch) residue = blank(residue, fallbackMatch.index, fallbackMatch.index + fallbackMatch[0].length);
+  if (!residueOk(residue)) return null;
+
+  const fallback = Boolean(fallbackMatch) && !hasConditions(conditions);
+  if (previous) {
+    const scoped = ['teams', 'vendorStatus', 'categories'].some((k) => previous.conditions[k].length)
+      || previous.conditions.recurring || previous.conditions.emergency;
+    // "otherwise" after a narrow clause in one sentence is not a policy-wide fallback.
+    if (fallbackMatch && scoped) return null;
+    if (!fallback) {
+      if (!hasConditions(conditions)) return null;
+      for (const k of ['teams', 'vendorStatus', 'categories']) {
+        if (!conditions[k].length) conditions[k] = [...previous.conditions[k]];
+      }
+      conditions.recurring ??= previous.conditions.recurring;
+      conditions.emergency ??= previous.conditions.emergency;
+    }
+  } else if (!fallback && !hasConditions(conditions) && !exceptions.length && !SUBJECT_RE.test(lexed.raw)) {
+    return null;
+  }
+
+  return {
+    kind: fallback ? 'fallback' : 'rule',
+    verdict: verdicts[0].value,
+    absolute: verdicts[0].value === 'REFUSED' || /(?<![\p{L}])(?:always|never|regardless)(?![\p{L}])/iu.test(lexed.raw),
+    conditions,
+    exceptions,
+    tokens: lexed.tokens.map((t) => (inException(t) ? { ...t, scope: 'exception' } : t)),
+    inherited,
+  };
+}
+
+function sentenceParts(source, segment, teams) {
+  const raw = source.slice(segment.start, segment.end);
+  const whole = lex(raw, teams);
+  const verdicts = whole.tokens.filter((t) => t.type === 'verdict');
+  if (verdicts.length < 2) return [{ ...segment, lexed: whole }];
+  if (verdicts.some((v) => v.value === 'AUTO_APPROVED' && /finance/i.test(raw.slice(v.start, v.end)))) return null;
+  if (/(?<![\p{L}])(?:except|unless|other than)(?![\p{L}])/iu.test(raw)) return null;
+  const parts = [];
+  let from = 0;
+  for (let i = 0; i < verdicts.length - 1; i++) {
+    const gapStart = verdicts[i].end;
+    const gap = whole.masked.slice(gapStart, verdicts[i + 1].start);
+    const cut = /,\s*(?:(?:and|but|then|while|whereas)(?![\p{L}])\s*)?/iu.exec(gap)
+      ?? /\s+(?:and|but|while|whereas)\s+/iu.exec(gap);
+    if (!cut) return null;
+    parts.push([from, gapStart + cut.index]);
+    from = gapStart + cut.index + cut[0].length;
+  }
+  parts.push([from, raw.length]);
+  return parts.map(([s, e]) => ({ start: segment.start + s, end: segment.start + e, lexed: lex(raw.slice(s, e), teams) }));
+}
+
+// ---------- ordering and analysis ----------
+
+const specificity = (c) => [c.teams.length, c.vendorStatus.length, c.categories.length, c.recurring, c.emergency].filter(Boolean).length;
+const tier = (cl) => (cl.kind === 'fallback' ? 2 : cl.absolute ? 0 : 1);
+
+/** Enabled rule clauses (then the fallback) in evaluation order. */
+export function clausePriority(ast) {
+  return ast.clauses
+    .filter((c) => c.enabled && c.kind !== 'unparsed')
+    .sort((a, b) => tier(a) - tier(b)
+      || (tier(a) === 1 ? specificity(b.conditions) - specificity(a.conditions) : 0)
+      || a.index - b.index);
+}
+
+const bounds = (a) => a ?? { min: null, max: null, minInclusive: true, maxInclusive: true };
+const emptyRange = (a) => a.min !== null && a.max !== null && (a.min > a.max || (a.min === a.max && !(a.minInclusive && a.maxInclusive)));
+
+function intersectAmount(x, y) {
+  const a = bounds(x);
+  const b = bounds(y);
+  const pick = (side, better) => {
+    const inc = `${side}Inclusive`;
+    if (a[side] === null) return [b[side], b[inc]];
+    if (b[side] === null) return [a[side], a[inc]];
+    if (a[side] === b[side]) return [a[side], a[inc] && b[inc]];
+    return better(a[side], b[side]) ? [a[side], a[inc]] : [b[side], b[inc]];
+  };
+  const [min, minInclusive] = pick('min', (p, q) => p > q);
+  const [max, maxInclusive] = pick('max', (p, q) => p < q);
+  return { min, max, minInclusive, maxInclusive };
+}
+
+function amountContains(outer, inner) {
+  if (!outer) return true;
+  const both = intersectAmount(outer, inner);
+  const i = bounds(inner);
+  return ['min', 'max', 'minInclusive', 'maxInclusive'].every((k) => (k.endsWith('Inclusive') && i[k.slice(0, 3)] === null) || both[k] === i[k]);
+}
+
+const LISTS = ['teams', 'vendorStatus', 'categories'];
+const contains = (outer, inner) => amountContains(outer.amount, inner.amount)
+  && LISTS.every((k) => !outer[k].length || (inner[k].length > 0 && inner[k].every((v) => outer[k].includes(v))))
+  && (!outer.recurring || Boolean(inner.recurring))
+  && (!outer.emergency || Boolean(inner.emergency));
+
+function intersect(a, b) {
+  const amount = intersectAmount(a.amount, b.amount);
+  if (emptyRange(amount)) return null;
+  const out = { ...emptyConditions(), amount, recurring: a.recurring || b.recurring, emergency: a.emergency || b.emergency };
+  for (const k of LISTS) {
+    out[k] = !a[k].length ? b[k] : !b[k].length ? a[k] : a[k].filter((v) => b[k].includes(v));
+    if (!out[k].length && a[k].length && b[k].length) return null;
+  }
+  return out;
+}
+
+function analyse(clauses, parseDiagnostics) {
+  const diagnostics = [...parseDiagnostics];
+  const report = (code, severity, message, list, span) => diagnostics.push({ code, severity, message, clauseIds: list.map((c) => c.id), span: span ? { ...span } : null });
+  const order = clausePriority({ clauses });
+  for (const c of order) {
+    if (c.conditions.amount && emptyRange(c.conditions.amount)) {
+      report('INVALID_RANGE', 'error', `The amount range in ${c.id} is empty or inverted, so it can never match.`, [c], c.span);
+    }
+  }
+  const valid = order.filter((c) => !(c.conditions.amount && emptyRange(c.conditions.amount)));
+  const shadowedBy = new Map();
+  valid.forEach((c, i) => {
+    const winner = valid.slice(0, i).find((e) => !e.exceptions.length && contains(e.conditions, c.conditions));
+    if (!winner) return;
+    shadowedBy.set(c.id, winner.id);
+    report('SHADOWED_CLAUSE', 'warning', `${c.id} can never decide a request: ${winner.id} is checked first and covers it.`, [c, winner], c.span);
+  });
+  const rules = valid.filter((c) => c.kind === 'rule').sort((a, b) => a.index - b.index);
+  rules.forEach((b, i) => {
+    const a = rules.slice(0, i).find((x) => {
+      if (x.verdict === b.verdict || x.absolute !== b.absolute) return false;
+      if (!x.absolute && specificity(x.conditions) !== specificity(b.conditions)) return false;
+      if (shadowedBy.get(b.id) === x.id) return false;
+      const both = intersect(x.conditions, b.conditions);
+      return both !== null && ![...x.exceptions, ...b.exceptions].some((e) => contains(e.conditions, both));
+    });
+    if (a) report('OVERLAPPING_RANGES', 'warning', `${a.id} and ${b.id} can both match and give different verdicts; only their order in the text decides.`, [a, b], b.span);
+  });
+  if (!clauses.some((c) => c.enabled && c.kind === 'fallback')) {
+    report('MISSING_FALLBACK', 'warning', 'No fallback such as "Everything else needs Finance approval".', [], null);
+  }
+  return diagnostics;
+}
+
+// ---------- compile ----------
+
+export function compilePolicy(text, { knownTeams = [] } = {}) {
+  if (typeof text !== 'string') throw new TypeError('Policy text must be a string');
+  if (!Array.isArray(knownTeams) || knownTeams.some((t) => typeof t !== 'string')) throw new TypeError('knownTeams must be an array of strings');
+  const extra = knownTeams.map((t) => t.trim()).filter(Boolean);
+  const teams = teamMatcher(extra);
+  const clauses = [];
+  const parseDiagnostics = [];
+
+  const addClause = (start, end, body) => {
+    const index = clauses.length;
+    const clause = {
+      id: `c${index + 1}`, index, enabled: true, kind: body.kind, absolute: body.absolute,
+      rawText: text.slice(start, end), span: { start, end },
+      conditions: body.conditions,
+      exceptions: body.exceptions.map((x) => ({
+        conditions: x.conditions,
+        rawText: text.slice(start + x.start, start + x.end),
+        span: { start: start + x.start, end: start + x.end },
+      })),
+      verdict: body.verdict,
+      tokens: body.tokens.map(({ inclusive, ...t }) => ({
+        ...t, start: start + t.start, end: start + t.end, rawText: text.slice(start + t.start, start + t.end),
+      })),
+    };
+    if (body.inherited) clause.inheritsAmountFrom = `c${index}`;
+    clauses.push(clause);
+    return clause;
+  };
+  const unparsed = (segment) => ({
+    kind: 'unparsed', absolute: false, verdict: null, conditions: emptyConditions(), exceptions: [], tokens: [], start: segment.start, end: segment.end,
+  });
+  const diagnose = (code, severity, message, clause) => parseDiagnostics.push({ code, severity, message, clauseIds: [clause.id], span: { ...clause.span } });
+
+  const ignored = (start, end) => parseDiagnostics.push({
+    code: 'IGNORED_HEADING', severity: 'info', clauseIds: [], span: { start, end },
+    message: `Read as a heading, not a rule: "${text.slice(start, end)}"`,
+  });
+  for (const heading of text.matchAll(/^[ \t]*#{1,6}[ \t][^\r\n]*/gm)) ignored(heading.index, heading.index + heading[0].length);
+
+  for (const segment of splitSegments(text)) {
+    const raw = text.slice(segment.start, segment.end);
+    const ambiguous = AMBIGUOUS_RE.exec(raw);
+    let parts = null;
+    let bodies = null;
+    if (!ambiguous) {
+      parts = sentenceParts(text, segment, teams);
+      if (parts) {
+        bodies = [];
+        for (const part of parts) {
+          const body = parsePart(part.lexed, bodies.at(-1));
+          if (!body) { bodies = null; break; }
+          bodies.push(body);
+        }
+      }
+    }
+    if (bodies) {
+      bodies.forEach((body, i) => addClause(parts[i].start, parts[i].end, body));
+      continue;
+    }
+    // A short label such as "Purchasing rules:" is a heading. A label that names a condition
+    // ("Marketing:") would change what the lines under it mean, so that one is an error.
+    if (/:$/.test(raw) && !/[\d$]/.test(raw) && raw.length <= 60 && !lex(raw, teams).tokens.length) {
+      ignored(segment.start, segment.end);
+      continue;
+    }
+    const clause = addClause(segment.start, segment.end, unparsed(segment));
+    if (ambiguous) diagnose('AMBIGUOUS_WORDING', 'warning', `"${ambiguous[0]}" has no precise meaning. State an exact amount or condition.`, clause);
+    diagnose('UNPARSED_CLAUSE', 'error', parts?.some((part) => part.lexed.disjunction)
+      ? 'This sentence joins different conditions with "or", so it is not applied. Write one sentence for each alternative, for example one for new vendors and one for purchases over $500.'
+      : 'This sentence was not understood, so it is not applied.', clause);
+  }
+
+  const ast = { version: 1, source: text, clauses, diagnostics: analyse(clauses, parseDiagnostics) };
+  if (extra.length) ast.knownTeams = extra;
+  return ast;
+}
+
+// ---------- mutations ----------
+
+function findClause(ast, clauseId) {
+  const clause = ast?.clauses?.find((c) => c.id === clauseId);
+  if (!clause) throw new TypeError(`Unknown clause: ${clauseId}`);
+  return clause;
+}
+
+const withClauses = (ast, clauses) => ({
+  ...ast,
+  clauses,
+  diagnostics: analyse(clauses, ast.diagnostics.filter((d) => ['UNPARSED_CLAUSE', 'AMBIGUOUS_WORDING', 'IGNORED_HEADING'].includes(d.code))),
+});
+
+function editSource(ast, token, replacement) {
+  const source = ast.source.slice(0, token.start) + replacement + ast.source.slice(token.end);
+  const next = compilePolicy(source, { knownTeams: ast.knownTeams ?? [] });
+  const clauses = next.clauses.map((c, i) => ({ ...c, enabled: ast.clauses[i]?.enabled ?? true }));
+  return withClauses(next, clauses);
+}
+
+export function patchClauseThreshold(ast, clauseId, field, value) {
+  const clause = findClause(ast, clauseId);
+  if (field !== 'min' && field !== 'max') throw new TypeError(`Unknown field: ${field} (use "min" or "max")`);
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new TypeError('Threshold must be a non-negative number');
+  const own = (c, side) => c.tokens.find((t) => t.type === 'amount' && t.field === side && !t.scope);
+  let token = own(clause, field);
+  // "above that" shares its boundary with the clause before it.
+  if (!token && clause.inheritsAmountFrom && clause.conditions.amount[field] !== null) {
+    token = own(findClause(ast, clause.inheritsAmountFrom), field === 'min' ? 'max' : 'min');
+  }
+  if (!token) throw new TypeError(`Clause ${clauseId} has no "${field}" amount`);
+  return editSource(ast, token, formatMoney(value));
+}
+
+export function patchClauseTeam(ast, clauseId, oldTeam, newTeam) {
+  const clause = findClause(ast, clauseId);
+  const token = clause.tokens.find((t) => t.type === 'team' && t.value.toLowerCase() === String(oldTeam).toLowerCase());
+  if (!token) throw new TypeError(`Clause ${clauseId} does not name the team ${oldTeam}`);
+  const names = teamMatcher(ast.knownTeams ?? []).names;
+  const name = typeof newTeam === 'string' ? names.get(newTeam.trim().toLowerCase()) : undefined;
+  if (!name) throw new TypeError(`Unknown team: ${newTeam}`);
+  return editSource(ast, token, name);
+}
+
+export function patchClauseVerdict(ast, clauseId, verdict) {
+  const clause = findClause(ast, clauseId);
+  if (!VERDICTS.includes(verdict)) throw new TypeError(`Unknown verdict: ${verdict}`);
+  const token = clause.tokens.find((t) => t.type === 'verdict');
+  if (!token) throw new TypeError(`Clause ${clauseId} has no verdict to change`);
+  const plural = /^(?:are|need|require|go|do)\s/i.test(token.rawText);
+  const phrase = {
+    AUTO_APPROVED: plural ? 'need no approval' : 'needs no approval',
+    NEEDS_FINANCE: plural ? 'need Finance approval' : 'needs Finance approval',
+    NEEDS_VP: plural ? 'need VP approval' : 'needs VP approval',
+    REFUSED: plural ? 'are refused' : 'is refused',
+  }[verdict];
+  const capital = /^\p{Lu}/u.test(token.rawText) && !/^(?:VP|Finance)/.test(token.rawText);
+  return editSource(ast, token, capital ? phrase[0].toUpperCase() + phrase.slice(1) : phrase);
+}
+
+export function toggleClause(ast, clauseId, enabled) {
+  const clause = findClause(ast, clauseId);
+  if (enabled !== undefined && typeof enabled !== 'boolean') throw new TypeError('enabled must be a boolean');
+  const value = enabled ?? !clause.enabled;
+  return withClauses(ast, ast.clauses.map((c) => (c === clause ? { ...c, enabled: value } : c)));
+}
+
+export function renderPolicyText(ast) {
+  let out = ast.source;
+  for (const c of [...ast.clauses].reverse()) {
+    if (c.enabled) continue;
+    let { start, end } = c.span;
+    const lineStart = out.lastIndexOf('\n', start - 1) + 1;
+    const newline = out.indexOf('\n', end);
+    const lineEnd = newline === -1 ? out.length : newline + 1;
+    const lead = start === 0 ? '' : out.slice(lineStart, start);
+    if (/^\s*(?:[-*•‣◦–—]|\d{1,3}[.)]|\(?[a-zA-Z]\))?\s*$/u.test(lead) && /^[\s.;]*$/.test(out.slice(end, lineEnd))) {
+      [start, end] = [lineStart, lineEnd];
+    } else {
+      while (out[end] === ' ') end++;
+    }
+    out = out.slice(0, start) + out.slice(end);
+  }
+  // A later clause can lean on a disabled one ("above that ..."). Never publish text that reads differently.
+  const meaning = (clauses) => JSON.stringify(clauses.map((c) => [c.kind, c.verdict, c.absolute, c.conditions, c.exceptions.map((x) => x.conditions)]));
+  const enabled = ast.clauses.filter((c) => c.enabled);
+  if (enabled.length !== ast.clauses.length
+    && meaning(compilePolicy(out, { knownTeams: ast.knownTeams ?? [] }).clauses) !== meaning(enabled)) {
+    throw new TypeError('The enabled rules cannot be written out on their own, because one of them depends on a disabled part of the same sentence. Put each rule in its own sentence, or disable both.');
+  }
+  return out;
+}
+
+export function createHistory(ast) {
+  const past = [ast];
+  let at = 0;
+  return {
+    get current() { return past[at]; },
+    get canUndo() { return at > 0; },
+    get canRedo() { return at < past.length - 1; },
+    push(next) {
+      past.splice(at + 1, past.length, next);
+      at += 1;
+      return next;
+    },
+    undo() {
+      if (at > 0) at -= 1;
+      return past[at];
+    },
+    redo() {
+      if (at < past.length - 1) at += 1;
+      return past[at];
+    },
+  };
+}
