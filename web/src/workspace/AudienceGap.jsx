@@ -32,7 +32,8 @@ export default function AudienceGap({ r, result = r.result }) {
 
   return (
     <section className="ws-gap" aria-label="Who has not been told">
-      <h2>{headline}</h2>
+      <p className="ws-gap-head">{headline}</p>
+      <div className="ws-people" tabIndex={0} role="group" aria-label="People to check">
       {n > 0 && <ul>{gap.missing.map((p) => person(p, teamOf(p.accountId) ?? 'Another team'))}</ul>}
       {gap.unknown.length > 0 && (
         <>
@@ -40,6 +41,7 @@ export default function AudienceGap({ r, result = r.result }) {
           <ul>{gap.unknown.map((p) => person(p, 'Team unknown'))}</ul>
         </>
       )}
+      </div>
     </section>
   );
 }

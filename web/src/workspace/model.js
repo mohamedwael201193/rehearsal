@@ -1,6 +1,7 @@
 // Pure helpers for the workspace. No React, no DOM.
+import { replay } from '../../../src/engine/replay-engine.js';
 export const money = (n) => (Number.isFinite(n)
-  ? `$${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}` : 'No amount');
+  ? `$${n.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}` : 'No amount');
 
 export const VERDICT_WORDS = {
   AUTO_APPROVED: 'Approved', NEEDS_FINANCE: 'Finance', NEEDS_VP: 'VP', REFUSED: 'Refused', UNDECIDED: 'Undecided',
@@ -88,4 +89,142 @@ export function affectedCounts(requests, traces) {
     }
   }
   return counts;
+}
+
+const byKey = (a, b) => String(a.key).localeCompare(String(b.key), 'en', { numeric: true });
+export const inKeyOrder = (requests) => [...requests].sort(byKey);
+
+/*
+  The console at a playhead of `answered` requests. Totals come from the engine replaying only the
+  answered ones, with the draft on screen; the rest still hold their old answer.
+*/
+export function partialView({ ast, requests, result, answered }) {
+  const ordered = inKeyOrder(requests);
+  const done = answered >= ordered.length;
+  const part = done ? result : replay({ draft: ast, requests: ordered.slice(0, Math.max(0, answered)) });
+  return {
+    done,
+    answered: Math.max(0, Math.min(answered, ordered.length)),
+    traces: part.traces,
+    summary: part.summary,
+    pending: new Set(ordered.slice(Math.max(0, answered)).map((q) => q.id)),
+    finance: {
+      before: result.finance.before,
+      after: done ? result.finance.after : result.finance.before - part.finance.before + part.finance.after,
+      undecided: part.finance.undecided,
+    },
+  };
+}
+
+export function financeWords({ before, after }) {
+  const head = `${before} to ${after} ${after === 1 ? 'review' : 'reviews'}`;
+  if (before === after) return { head, change: 'No change' };
+  const way = after < before ? 'fewer' : 'more';
+  const percent = before ? `${(Math.round((Math.abs(after - before) / before) * 1000) / 10).toLocaleString('en-US')}% ` : `${after - before} `;
+  return { head, change: `${percent}${way}` };
+}
+
+/* The four parts of the dollar bar. `whole` is the finished total, so a replay grows into the bar. */
+export function dollarSegments(summary, finished = summary) {
+  const parts = (s) => [
+    ['loosened', 'Loosened', s.byDirection.LOOSENED.amount],
+    ['tightened', 'Tightened', s.byDirection.TIGHTENED.amount],
+    ['refused', 'Refused', s.byDirection.NEWLY_BLOCKED.amount],
+    ['undecided', 'Undecided', s.undecidedAmount],
+  ];
+  const sum = (list) => list.reduce((total, part) => total + Math.round(part[2] * 100), 0);
+  const whole = Math.max(sum(parts(finished)), sum(parts(summary)));
+  let at = 0;
+  return parts(summary).map(([kind, label, amount]) => {
+    const share = whole ? Math.round(amount * 100) / whole : 0;
+    const segment = { kind, label, amount, start: at, share };
+    at += share;
+    return segment;
+  });
+}
+
+/*
+  What stands between this draft and publishing. The ring counts owner decisions over the requests
+  that are still undecided; anything decided by a new fact simply leaves the count.
+*/
+export function readiness(ast, traces, ownerDecisions = {}) {
+  const open = traces.filter((t) => t.rehearsedOutcome === 'UNDECIDED');
+  const resolved = open.filter((t) => ownerDecisions[t.requestId]).length;
+  const unparsed = ast.clauses.filter((c) => c.enabled && c.kind === 'unparsed');
+  const invalid = ast.diagnostics.filter((d) => d.code === 'INVALID_RANGE');
+  const blocked = unparsed.length + invalid.length > 0;
+  const ready = !blocked && resolved === open.length;
+  let fraction = open.length ? resolved / open.length : 1;
+  if (blocked) fraction *= 0.75;
+  return { open, resolved, total: open.length, unparsed, invalid, blocked, ready, fraction };
+}
+
+export const TEAM_SOURCE_WORDS = {
+  TEAMWORK_GRAPH_LIVE: 'read from Teamwork Graph', MANUAL_OVERRIDE: 'set by hand', DEMO_LEDGER: 'from the sample data', UNKNOWN: 'source unknown',
+};
+
+/* Whether one person on a request would hear the announcement, in words. Unknown stays unknown. */
+export function announcementWords(person, gap, trace) {
+  if (!person) return 'none recorded';
+  if (!gap || !gap.announcementTeam) return 'unknown, no announcement team chosen';
+  const has = (list) => list.some((p) => p.accountId === person.accountId);
+  if (has(gap.missing)) return `will not hear it, not in ${gap.announcementTeam}`;
+  if (has(gap.unknown)) return 'unknown whether they hear it';
+  if (has(gap.covered)) return `hears it, in ${gap.announcementTeam}`;
+  if (trace?.rehearsedOutcome === 'UNDECIDED') return 'unknown until this has an answer';
+  return 'not checked, this answer does not change';
+}
+
+/* The changed request with the largest US dollar amount among these traces; the first in key order on a tie. */
+export function largestChange(requests, traces) {
+  const changed = new Set(traces.filter((t) => t.flipped).map((t) => t.requestId));
+  const size = (q) => (q.currency === 'USD' && Number.isFinite(q.amount) ? q.amount : 0);
+  return inKeyOrder(requests).filter((q) => changed.has(q.id))
+    .reduce((best, q) => (!best || size(q) > size(best) ? q : best), null);
+}
+
+/*
+  Who leaves the Finance queue and who joins it, counted as the engine counts the queue: a request
+  that cannot be decided is in neither total, and is reported apart as `held` if Finance had it.
+*/
+export function financeFlows(traces) {
+  const left = { AUTO_APPROVED: 0, NEEDS_VP: 0, REFUSED: 0 };
+  const joined = { AUTO_APPROVED: 0, NEEDS_VP: 0, REFUSED: 0, NONE: 0 };
+  let held = 0;
+  for (const { previousOutcome: was, rehearsedOutcome: now, flipDirection } of traces) {
+    if (flipDirection === 'UNRESOLVED' || now === 'UNDECIDED') {
+      if (was === 'NEEDS_FINANCE') held += 1;
+    } else if (was === 'NEEDS_FINANCE' && now !== was) left[now] += 1;
+    else if (now === 'NEEDS_FINANCE' && was !== now) joined[was in joined ? was : 'NONE'] += 1;
+  }
+  const total = (counts) => Object.values(counts).reduce((sum, n) => sum + n, 0);
+  return { left, joined, leftTotal: total(left), joinedTotal: total(joined), held };
+}
+
+export function flowWords({ left, joined, joinedTotal }) {
+  const from = [['Approved', joined.AUTO_APPROVED], ['VP', joined.NEEDS_VP], ['Refused', joined.REFUSED], ['no earlier answer', joined.NONE]]
+    .filter(([, n]) => n).map(([name, n]) => `${name} (${n})`);
+  return [
+    `${left.AUTO_APPROVED} now approved without review`,
+    `${left.NEEDS_VP} now ${left.NEEDS_VP === 1 ? 'goes' : 'go'} to the VP, ${left.REFUSED} now refused`,
+    joinedTotal ? `${joinedTotal} ${joinedTotal === 1 ? 'joins' : 'join'} from ${from.join(', ')}` : 'None join the queue',
+  ];
+}
+
+/*
+  What to say under the empty-graph switch. `base` are the traces of the same draft with the switch off,
+  so that only requests the switch itself leaves open are called "no longer" decidable.
+*/
+export function teamNote(traces, base, simulating) {
+  const lost = (list) => list.filter((t) => t.missingFacts.includes('team_membership')).map((t) => t.requestId);
+  const now = lost(traces);
+  const before = new Set(simulating ? lost(base) : now);
+  const newly = now.filter((id) => !before.has(id)).length;
+  if (newly) {
+    const already = now.length - newly;
+    return `${plural(newly, 'request')} can no longer be decided because the team is unknown.`
+      + (already ? ` ${already} more could not be decided before the switch.` : '');
+  }
+  if (now.length) return `${plural(now.length, 'request')} cannot be decided because the requester's team is unknown.`;
+  return simulating ? 'Teams are unknown. No answer in this draft depends on them.' : null;
 }

@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { toggleClause } from '../../../src/engine/policy-compiler.js';
+import { SPRING_UI } from '../motion/tokens.js';
 import { clauseParts, plural } from './model.js';
 
-const EXAMPLE = [
-  'Gift cards are always refused.',
-  'Purchases over $500 from unverified vendors are refused.',
-  'Marketing requests under $2,000 from approved vendors are auto-approved.',
-  'Purchases over $5,000 need VP approval.',
-  'Everything else needs Finance approval.',
-].join('\n');
+/* A wash that fades whenever `value` changes, never on the first paint. */
+function Flash({ value }) {
+  const last = useRef(value);
+  const count = useRef(0);
+  if (last.current !== value) {
+    last.current = value;
+    count.current += 1;
+  }
+  if (!count.current) return null;
+  return <motion.i key={count.current} className="ws-flash" aria-hidden="true" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 1.4, delay: 0.3 }} />;
+}
 
 function CustomText({ source, ast, onText }) {
   const [draft, setDraft] = useState(source);
@@ -37,7 +43,7 @@ function CustomText({ source, ast, onText }) {
   return (
     <div className="ws-custom">
       <textarea
-        aria-label="Policy text, one rule in each sentence" rows={7} value={draft} maxLength={20000}
+        aria-label="Policy text, one rule in each sentence" rows={6} value={draft} maxLength={20000}
         onChange={(e) => change(e.target.value)}
         // Leaving the box keeps the last keystrokes, even when the next click changes tab.
         onBlur={() => {
@@ -47,7 +53,7 @@ function CustomText({ source, ast, onText }) {
       />
       <p className="ws-small" aria-live="polite">
         {draft.trim() ? `${plural(understood, 'sentence')} understood.` : 'Write a rule, for example: Purchases over $500 need Finance approval.'}
-        {lost.length > 0 && ` Not understood: ${lost.map((c) => `“${c.rawText}”`).join(', ')}.`}
+        {lost.length > 0 && <span className="ws-diag"> Not understood: {lost.map((c) => `“${c.rawText}”`).join(', ')}.</span>}
       </p>
     </div>
   );
@@ -59,24 +65,14 @@ export default function PolicyEditor({ r, ast, decidingId, openKey, onOpen }) {
 
   return (
     <div className="ws-policy">
-      <div className="ws-tabs" role="group" aria-label="Policy draft">
-        {r.policies.filter((p) => p.id !== 'custom').map((p) => (
-          <button type="button" key={p.id} aria-pressed={p.id === r.policyId} onClick={() => r.selectPolicy(p.id)}>
-            {p.title.replace(/\s*\(draft\)$/i, '')}
-          </button>
-        ))}
-        <button type="button" aria-pressed={custom} onClick={() => { if (custom) return; if (r.hasCustom) r.selectPolicy('custom'); else r.setCustomText(EXAMPLE); }}>
-          Write your own
-        </button>
-      </div>
-
       {custom && <CustomText source={r.ast.source} ast={r.ast} onText={r.setCustomText} />}
 
       <ol className="ws-clauses">
         {ast.clauses.map((clause) => (
-          <li
-            key={clause.id} data-clause={clause.id} tabIndex={-1}
-            className={`ws-clause${clause.id === decidingId ? ' is-deciding' : ''}${clause.enabled ? '' : ' is-off'}`}
+          <motion.li
+            layout="position" transition={SPRING_UI}
+            key={`${r.policyId}-${clause.id}`} data-clause={clause.id} tabIndex={-1}
+            className={`ws-clause${clause.id === decidingId ? ' is-deciding' : ''}${clause.enabled ? '' : ' is-off'}${clause.kind === 'unparsed' ? ' is-lost' : ''}`}
           >
             <p>
               {clauseParts(clause).map((part) => {
@@ -87,29 +83,26 @@ export default function PolicyEditor({ r, ast, decidingId, openKey, onOpen }) {
                     type="button" key={key} data-token={key} className="ws-token" disabled={!clause.enabled}
                     aria-haspopup="dialog" aria-expanded={openKey === key}
                     onClick={() => onOpen(openKey === key ? null : key)}
-                  >{part.text}</button>
+                  >{part.text}<Flash value={part.text} /></button>
                 );
               })}
-              {clause.id === decidingId && <span className="ws-sr"> Decides the selected request.</span>}
+              {clause.id === decidingId && <span className="ws-sr"> Decides the inspected request.</span>}
             </p>
             <label className="ws-toggle">
-              <input type="checkbox" role="switch" checked={clause.enabled} onChange={() => r.setAst(toggleClause(r.ast, clause.id))} />
+              <span className="ws-switch">
+                <input type="checkbox" role="switch" checked={clause.enabled} onChange={() => r.setAst(toggleClause(r.ast, clause.id))} />
+                <i aria-hidden="true" />
+              </span>
               <span className="ws-sr">Use sentence {clause.index + 1}</span>
             </label>
             {ast.diagnostics.filter((d) => d.clauseIds.at(0) === clause.id && d.severity !== 'info').map((d) => (
               <p key={d.code + d.message} className="ws-diag">{d.message.replace(/\bc(\d+)\b/g, 'sentence $1')}</p>
             ))}
-          </li>
+          </motion.li>
         ))}
       </ol>
       {!ast.clauses.length && <p className="ws-small">There are no rules yet.</p>}
       {loose.map((d) => <p key={d.code} className="ws-diag">{d.message}</p>)}
-
-      <div className="ws-history">
-        <button type="button" className="ws-link" onClick={r.undo} disabled={!r.canUndo}>Undo</button>
-        <button type="button" className="ws-link" onClick={r.redo} disabled={!r.canRedo}>Redo</button>
-        <button type="button" className="ws-link" onClick={r.reset}>Reset</button>
-      </div>
     </div>
   );
 }

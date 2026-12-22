@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scoreModel, nearestNote, describeScore } from '../web/src/score/scoreModel.js';
+import { scoreModel, nearestNote, describeScore, followScroll } from '../web/src/score/scoreModel.js';
 import { compilePolicy } from '../src/engine/policy-compiler.js';
 import { replay } from '../src/engine/replay-engine.js';
 import { Q4_FINANCE_LEDGER as requests, SAMPLE_POLICIES } from '../src/data/q4-finance-ledger.js';
@@ -43,17 +43,38 @@ test('playhead 0, fractional, full and back again', () => {
   assert.deepEqual(model({ playhead: 10.5 }), part);
 });
 
-test('all 48 notes fit a 350px phone score', () => {
-  const m = model({ width: 350 });
-  assert.equal(m.width, 350);
-  assert.ok(m.notes.every((n) => n.x > 0 && n.x < 350));
+test('phone widths keep a fixed name column outside a scrolling plot of 14px slots', () => {
+  for (const width of [278, 310, 350, 390, 519, 599]) {
+    const m = model({ width });
+    assert.equal(m.labelWidth, 92);
+    assert.equal(m.viewWidth, width - 92);
+    assert.equal(m.slot, 14);
+    assert.equal(m.width, Math.max(width - 92, 8 * 2 + 14 * 48));
+    // Every note and stem is in plot coordinates, clear of the plot's own left edge.
+    for (const n of m.notes) assert.ok(n.x - m.size * 0.95 >= 0 && n.x + m.size * 0.95 <= m.width, `${n.key} at ${width}`);
+    for (let i = 1; i < m.notes.length; i += 1) assert.ok(m.notes[i].x - m.notes[i - 1].x >= m.size * 1.2);
+  }
+});
+
+test('a wide score fits every request beside its names', () => {
+  const m = model({ width: 700 });
+  assert.equal(m.labelWidth, 128);
+  assert.equal(m.width, m.viewWidth);
+});
+
+test('the plot follows a point only when it leaves view, within its own range', () => {
+  assert.equal(followScroll(100, 0, 258, 688), null);
+  assert.equal(followScroll(400, 0, 258, 688), 271);
+  assert.equal(followScroll(685, 0, 258, 688), 430);
+  assert.equal(followScroll(8, 430, 258, 688), 0);
+  assert.equal(followScroll(400, 0, 700, 700), null);
 });
 
 test('300 requests without a previous outcome scroll inside the score', () => {
   const many = Array.from({ length: 300 }, (_, i) => ({ id: `A-${i}`, key: `A-${i}`, previousOutcome: null }));
   const m = scoreModel({ requests: many, traces: [], width: 350 });
   assert.equal(m.notes.length, 300);
-  assert.ok(m.width >= 1500);
+  assert.ok(m.width >= 4200);
   assert.ok(m.notes.every((n) => n.fromY === null));
 });
 

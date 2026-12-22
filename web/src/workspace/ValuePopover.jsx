@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { SPRING_UI } from '../motion/tokens.js';
 import { money, parseAmount, sliderSpec } from './model.js';
 
-const PHONE = '(max-width: 600px)';
+const PHONE = '(max-width: 720px)';
 
 // Anchored under its token on wide screens, a bottom sheet on phones. The token is looked up by key
 // each time, so re-rendering the sentence never loses the anchor or the focus target.
@@ -69,6 +71,7 @@ export default function ValuePopover({ anchorKey, rootRef, kind, value, teams, s
 
   return (
     <div ref={ref} className="ws-pop" role="dialog" aria-label={kind === 'amount' ? 'Change amount' : 'Change team'}>
+      <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING_UI}>
       <p className="ws-pop-sentence">{sentence}</p>
       {kind === 'amount' ? (
         <>
@@ -103,6 +106,7 @@ export default function ValuePopover({ anchorKey, rootRef, kind, value, teams, s
         </ul>
       )}
       <button type="button" className="ws-link ws-pop-done" onClick={() => close(true)}>Done</button>
+      </motion.div>
     </div>
   );
 }

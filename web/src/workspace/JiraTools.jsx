@@ -10,6 +10,9 @@ export default function JiraTools({ r }) {
   const [problem, setProblem] = useState('');
   const busy = running || r.status === 'loading' || r.status === 'working';
   const jira = r.run?.mode === 'jira';
+  // A label such as "Live Jira: 6 purchase requests" already names its source.
+  const label = r.sourceLabel || 'nothing loaded yet';
+  const source = label.includes(':') ? label : `Source: ${label}`;
 
   const openSeed = async () => {
     setProblem('');
@@ -44,7 +47,7 @@ export default function JiraTools({ r }) {
         <button type="button" aria-pressed={!jira} disabled={busy} onClick={() => r.useSample()}>Sample data</button>
       </div>
       <p className="ws-small" aria-live="polite">
-        {r.status === 'loading' ? 'Loading requests.' : `Source: ${r.sourceLabel || 'nothing loaded yet'}`}
+        {r.status === 'loading' ? 'Loading requests.' : source}
         {r.run?.truncated && ' Only the first matching issues were read.'}
         {r.run?.skipped > 0 && ` ${r.run.skipped} issues could not be read as purchase requests.`}
       </p>

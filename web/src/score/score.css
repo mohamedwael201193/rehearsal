@@ -1,42 +1,44 @@
 .score { width: 100%; min-width: 0; }
-.score-scroll { width: 100%; overflow-x: auto; overflow-y: hidden; }
+.score-frame { display: flex; min-width: 0; }
+.score .score-labels { flex: none; position: relative; list-style: none; margin: 0; padding: 0; }
+.score-labels li { position: absolute; left: 0; right: 8px; display: flex; justify-content: space-between; gap: 4px; font-size: 14px; line-height: 20px; white-space: nowrap; }
+.score-narrow .score-labels li { font-size: 13px; right: 6px; }
+.score-label { font-weight: 600; color: var(--ink); }
+.score-count { font-weight: 500; color: var(--slate); font-variant-numeric: tabular-nums; }
+.score-scroll { flex: 1 1 0; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+.score-scroll::-webkit-scrollbar { display: none; }
+/* A mask fades the plot where there is more to scroll to. */
+.score-scroll.fade-left { mask-image: linear-gradient(to right, transparent, #000 20px); }
+.score-scroll.fade-right { mask-image: linear-gradient(to left, transparent, #000 20px); }
+.score-scroll.fade-left.fade-right { mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent); }
 .score-scroll svg { display: block; touch-action: manipulation; cursor: pointer; }
+.score-compact .score-scroll svg { cursor: default; }
 .score .staff { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; }
 .score .staff-dashed { stroke-dasharray: 4 4; }
-.score .column { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; }
+.score .column { stroke: var(--slate); stroke-width: 1; shape-rendering: crispEdges; opacity: .4; }
 .score .playhead { stroke: var(--cobalt); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }
-.score .label { font: 600 14px/20px var(--font); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; pointer-events: none; }
-/* Narrow scores put labels above their line: lift them clear of the notes. */
-@media (max-width: 599px) {
-  .score .label { translate: 0 -2px; stroke-width: 3px; }
-}
-.score .label-count { font-weight: 500; fill: var(--slate); font-variant-numeric: tabular-nums; }
 
 .note-unchanged { --tone: var(--ink); }
 .note-loosened { --tone: var(--emerald); }
 .note-tightened { --tone: var(--cobalt); }
 .note-newly_blocked { --tone: var(--crimson); }
 .note-undecided { --tone: var(--ink); }
-.score .note .mark, .score-legend .mark { fill: var(--tone); }
+.score .note .mark, .score .chosen .mark, .score-legend .mark { fill: var(--tone); }
 .score .note:not(.is-changed) .mark { opacity: .5; }
-.score .note.shape-question .mark, .score-legend .shape-question .mark { fill: var(--paper); stroke: var(--ink); stroke-width: 1.25; opacity: 1; }
-.note .query { font-family: var(--font); font-weight: 700; text-anchor: middle; fill: var(--ink); }
+.score .note.shape-question .mark, .score .chosen.shape-question .mark, .score-legend .shape-question .mark { fill: var(--paper); stroke: var(--ink); stroke-width: 1.25; opacity: 1; }
+.note .query { fill: none; stroke: var(--ink); stroke-width: 1.3; stroke-linecap: round; }
+.note .query-dot { fill: var(--ink); }
 .score .note.is-pending { opacity: .25; }
 .score .note:focus { outline: none; }
-.score .note .halo { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+.score .chosen { pointer-events: none; }
+.score .chosen .halo { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
 .score .note:focus-visible .mark { stroke: var(--cobalt); stroke-width: 3; paint-order: stroke; opacity: 1; }
 .score .note.is-selected .mark { opacity: 1; }
 .score .trail line { stroke: var(--tone); stroke-width: 1; opacity: .55; }
 .score .trail circle { fill: var(--paper); stroke: var(--tone); stroke-width: 1.25; }
 
-.score-live .note { transition: transform var(--move) var(--ease) var(--delay, 0ms); }
-
-.score-caption { margin: 12px 0 0; min-height: 40px; font-size: 14px; line-height: 20px; color: var(--slate); }
+.score .score-caption { margin: 10px 0 0; min-height: 20px; font-size: 14px; line-height: 20px; color: var(--slate); }
 .score-caption strong { color: var(--ink); font-weight: 600; }
 .score-key { font-family: var(--mono); color: var(--ink); }
 .score-legend { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .score-legend > span { display: inline-flex; align-items: center; gap: 6px; }
-
-@media (prefers-reduced-motion: reduce) {
-  .score-live .note { transition: none; }
-}

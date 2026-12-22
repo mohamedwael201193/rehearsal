@@ -1,78 +1,27 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { patchClauseTeam, patchClauseThreshold } from '../../../src/engine/policy-compiler.js';
 import { replay } from '../../../src/engine/replay-engine.js';
 import Score from '../score/Score.jsx';
+import PlaybackDeck from '../play/PlaybackDeck.jsx';
+import DraftBar from './DraftBar.jsx';
+import Instruments from './Instruments.jsx';
+import Inspector from './Inspector.jsx';
 import PolicyEditor from './PolicyEditor.jsx';
 import ValuePopover from './ValuePopover.jsx';
 import RequestList from './RequestList.jsx';
 import AudienceGap from './AudienceGap.jsx';
 import JiraTools from './JiraTools.jsx';
-import { clauseParts, money, plural, publishBlockers } from './model.js';
+import { Empty, Loading } from './States.jsx';
+import { clauseParts, largestChange, money, partialView, plural, teamNote } from './model.js';
 import './workspace.css';
 
 const TEAMS = ['Engineering', 'Finance', 'HR', 'Marketing', 'Operations', 'Sales', 'Support'];
 
-function Publish({ r, blocker, onGo, onPublish, onPrint }) {
-  const [spaces, setSpaces] = useState(null);
-  const [spaceId, setSpaceId] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState('');
-  const forge = r.mode === 'forge';
-
-  const publish = async (event) => {
-    const opener = event?.currentTarget;
-    setBusy(true);
-    setNote('');
-    const response = await r.publish({ spaceId: forge ? spaceId : 'demo', title: r.title });
-    setBusy(false);
-    if (!response.ok) setNote(response.error.message);
-    // The button was disabled while working; focus it again so the dialog can return there.
-    else requestAnimationFrame(() => { opener?.focus(); onPublish?.(response.data); });
-  };
-  const start = async (event) => {
-    if (!forge) return publish(event);
-    setNote('');
-    setBusy(true);
-    const response = await r.listSpaces();
-    setBusy(false);
-    if (!response.ok) return setNote(response.error.message);
-    setSpaces(response.data.spaces);
-    setSpaceId(response.data.spaces[0]?.id ?? '');
-  };
-  const disabled = busy || Boolean(blocker) || r.status === 'loading';
-
-  return (
-    <div className="ws-publish">
-      {spaces && spaces.length > 0 && (
-        <label className="ws-field">
-          Confluence space
-          <select value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>
-            {spaces.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.key})</option>)}
-          </select>
-        </label>
-      )}
-      {spaces && !spaces.length && <p className="ws-small">There is no Confluence space you can publish to.</p>}
-      <div className="ws-actions">
-        <button type="button" className="ws-button is-primary" disabled={disabled || (spaces !== null && !spaceId)} onClick={spaces ? publish : start}>
-          {busy ? 'Working' : 'Publish with proof'}
-        </button>
-        <button type="button" className="ws-button" onClick={onPrint}>Print receipt</button>
-      </div>
-      {blocker && (
-        <p className="ws-small">
-          {blocker.reason} <button type="button" className="ws-link" onClick={onGo}>Show the first one</button>
-        </p>
-      )}
-      {!forge && <p className="ws-small">Publishing here is a simulation. Nothing is sent to Confluence.</p>}
-      {note && <p className="ws-diag" role="alert">{note}</p>}
-    </div>
-  );
-}
-
-export default function Workspace({ r, onPublish, onPrint }) {
+export default function Workspace({ r, playback, onPublish, onPrint }) {
   const rootRef = useRef(null);
   const [openKey, setOpenKey] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [inspectId, setInspect] = useState(null);
   const pending = useRef(null);
   const latest = useRef(r);
   latest.current = r;
@@ -81,6 +30,11 @@ export default function Workspace({ r, onPublish, onPrint }) {
   const result = useMemo(
     () => (preview ? replay({ draft: preview, requests: r.requests, announcementTeam: r.announcementTeam }) : r.result),
     [preview, r.requests, r.result, r.announcementTeam],
+  );
+  const { answered } = playback;
+  const view = useMemo(
+    () => partialView({ ast, requests: r.requests, result, answered }),
+    [ast, r.requests, result, answered],
   );
   const teams = useMemo(
     () => [...new Set([...TEAMS, ...(r.knownTeams ?? [])])].sort(),
@@ -114,76 +68,103 @@ export default function Workspace({ r, onPublish, onPrint }) {
     setPreview(null);
   };
 
-  const trace = result.traces.find((t) => t.requestId === r.selectedId);
-  const blocker = publishBlockers(ast, result, r.ownerDecisions);
-  const go = () => {
-    if (blocker.requestId) r.select(blocker.requestId);
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      const el = rootRef.current?.querySelector(blocker.requestId ? `[data-row="${blocker.requestId}"] button` : `[data-clause="${blocker.clauseId}"]`);
-      el?.scrollIntoView({ block: 'center' });
-      el?.focus({ preventScroll: true });
-    }));
-  };
+  const show = useCallback((id) => {
+    const el = rootRef.current?.querySelector(`[data-clause="${id}"]`) ?? rootRef.current?.querySelector('.ws-custom textarea');
+    el?.scrollIntoView({ block: 'center' });
+    el?.focus({ preventScroll: true });
+  }, []);
 
-  const { summary, finance } = result;
-  const unknownTeams = result.traces.filter((t) => t.missingFacts.includes('team_membership')).length;
+  // The note under the pointer or focus, else the chosen request, else the largest change so far.
+  const traceFor = (id) => result.traces.find((t) => t.requestId === id);
+  const focusId = inspectId ?? r.selectedId;
+  const largest = focusId ? null : largestChange(r.requests, view.traces);
+  const request = focusId ? r.requests.find((q) => q.id === focusId) : largest;
+  const trace = request ? traceFor(request.id) : null;
+  let heading = view.done ? 'Largest change' : 'Largest change so far';
+  if (focusId) heading = focusId === r.selectedId && !inspectId ? 'Selected request' : 'This request';
+  // The sentence marked in the rule follows the focus, else where the replay is.
+  const replayingId = !view.done && answered ? playback.state?.request?.id : null;
+  const marked = focusId ?? replayingId;
+  const decidingId = marked && !view.pending.has(marked) ? traceFor(marked)?.matchedClauseId ?? null : null;
+
+  const baseTraces = useMemo(
+    () => (r.simulateEmpty ? replay({ draft: ast, requests: r.baseRequests }).traces : null),
+    [r.simulateEmpty, r.baseRequests, ast],
+  );
+  const note = teamNote(result.traces, baseTraces ?? result.traces, r.simulateEmpty);
   const graph = r.mode === 'forge' && r.run?.mode === 'jira' && !r.simulateEmpty ? r.run.graph?.status : null;
   const empty = !r.requests.length;
+  const loading = r.status === 'loading';
+  const { summary } = view;
 
   return (
     <div ref={rootRef} className={`ws${openKey ? ' is-editing' : ''}`}>
       {r.mode === 'forge' && <JiraTools r={r} />}
-      {r.error && <p className="ws-diag" role="alert">{r.error.message}</p>}
-      {r.run?.warnings?.map((w) => <p key={w.code} className="ws-small">{w.message}</p>)}
+      {!empty && r.error && <p className="ws-banner is-error" role="alert">{r.error.message}</p>}
+      {r.run?.warnings?.map((w) => <p key={w.code} className="ws-banner">{w.message}</p>)}
+      {!empty && loading && <p className="ws-banner" role="status">Loading requests. The figures below are from the last load.</p>}
 
-      <div className="ws-columns">
-        <div className="ws-left">
-          <PolicyEditor r={r} ast={ast} decidingId={trace?.matchedClauseId} openKey={openKey} onOpen={(key) => { onCommit(); setOpenKey(key); }} />
-          <label className="ws-graph">
-            <input type="checkbox" role="switch" checked={r.simulateEmpty} onChange={(e) => r.setSimulateEmpty(e.target.checked)} />
-            Simulate empty Teamwork Graph
-          </label>
-          {graph === 'empty' && <p className="ws-small">Teamwork Graph returned no teams for these people.</p>}
-          {graph === 'unavailable' && <p className="ws-small">The Teamwork Graph lookup failed, so teams are unknown.</p>}
-          {graph === 'partial' && <p className="ws-small">Teamwork Graph returned teams for only some people.</p>}
-          {(r.simulateEmpty || unknownTeams > 0) && (
-            <p className="ws-small">
-              {unknownTeams
-                ? `${plural(unknownTeams, 'request')} can no longer be decided because the team is unknown.`
-                : 'Teams are unknown. No answer in this draft depends on them.'}
-            </p>
-          )}
-        </div>
+      {empty ? (loading ? <Loading /> : <Empty r={r} />) : (
+        <>
+          <DraftBar r={r} />
+          <PlaybackDeck playback={playback} requests={r.requests} result={result} />
+          <Instruments
+            r={r} ast={ast} view={view} result={result} preview={Boolean(preview)} instant={Boolean(preview) || playback.playing}
+            requests={r.requests} onShow={show} onSkip={() => playback.seek(playback.total)} onPublish={onPublish} onPrint={onPrint}
+          />
 
-        <div className="ws-right">
-          {empty ? (
-            <p>{r.status === 'loading' ? 'Loading requests.' : 'No requests are loaded. Choose a source to rehearse against.'}</p>
-          ) : (
-            <>
-              <div className="ws-head">
-                <p className="ws-result">
-                  {summary.flipped} of {plural(summary.total, 'answer')} {summary.flipped === 1 ? 'changes' : 'change'}. {money(summary.flippedAmount)} affected.
-                </p>
-                {/* Announces settled results only, so dragging a slider stays quiet. */}
-                <p className="ws-sr" aria-live="polite">
-                  {r.result.summary.flipped} of {r.result.summary.total} answers change. {money(r.result.summary.flippedAmount)} affected.
-                </p>
-                <Score result={result} requests={r.requests} selectedId={r.selectedId} onSelect={r.select} />
-              </div>
-              <p className="ws-finance">
-                Finance reviews {plural(finance.after, 'request')} {finance.after === finance.before ? 'as before' : `instead of ${finance.before}`}.
-                {finance.undecided > 0 && ` ${finance.undecided} undecided ${finance.undecided === 1 ? 'is' : 'are'} not counted.`}
+          <div className="ws-desk">
+            <div className="ws-cell ws-rule">
+              <h3 className="ws-title">The rule</h3>
+              <PolicyEditor r={r} ast={ast} decidingId={decidingId} openKey={openKey} onOpen={(key) => { onCommit(); setOpenKey(key); }} />
+              <label className="ws-graph">
+                <span className="ws-switch">
+                  <input type="checkbox" role="switch" checked={r.simulateEmpty} onChange={(e) => r.setSimulateEmpty(e.target.checked)} />
+                  <i aria-hidden="true" />
+                </span>
+                Simulate empty Teamwork Graph
+              </label>
+              {graph === 'empty' && <p className="ws-small">Teamwork Graph returned no teams for these people.</p>}
+              {graph === 'unavailable' && <p className="ws-small">The Teamwork Graph lookup failed, so teams are unknown.</p>}
+              {graph === 'partial' && <p className="ws-small">Teamwork Graph returned teams for only some people.</p>}
+              {note && <p className="ws-small" data-testid="team-note">{note}</p>}
+            </div>
+
+            <div className="ws-cell ws-head">
+              <h3 className="ws-title">The score</h3>
+              <p className="ws-result" data-testid="headline">
+                {summary.flipped} of {plural(view.answered, 'answer')} {summary.flipped === 1 ? 'changes' : 'change'}, {money(summary.flippedAmount)} affected
               </p>
-              <Publish r={r} blocker={blocker} onGo={go} onPublish={onPublish} onPrint={onPrint} />
-              <RequestList r={r} result={result} teams={teams} />
-            </>
-          )}
-        </div>
-      </div>
+              {/* Announces settled results only, so dragging a slider or replaying stays quiet. */}
+              <p className="ws-sr" aria-live="polite">
+                {r.result.summary.flipped} of {r.result.summary.total} answers change. {money(r.result.summary.flippedAmount)} affected.
+              </p>
+              <Score
+                result={result} requests={r.requests} playhead={view.done ? undefined : answered}
+                selectedId={r.selectedId} onSelect={r.select} onInspect={setInspect}
+              />
+              <Inspector
+                heading={heading} ast={ast} request={request} trace={trace} gap={result.audienceGap}
+                pending={request ? view.pending.has(request.id) : false}
+                ownerDecision={request ? r.ownerDecisions[request.id] : null}
+              />
+            </div>
+          </div>
 
-      {!empty && <AudienceGap r={r} />}
+          <div className="ws-lower">
+            <div className="ws-cell">
+              <h3 className="ws-title">Requests</h3>
+              <RequestList r={r} result={result} view={view} teams={teams} />
+            </div>
+            <div className="ws-cell">
+              <h3 className="ws-title">Who would miss it</h3>
+              <AudienceGap r={r} result={result} />
+            </div>
+          </div>
+        </>
+      )}
 
-      {editing && (
+      {editing && !empty && (
         <ValuePopover
           key={openKey} anchorKey={openKey} rootRef={rootRef} kind={token.type} value={token.value} teams={teams}
           sentence={clauseParts(clause).map((part) => (part.index === Number(tokenIndex)

@@ -4,21 +4,30 @@ const SHAPES = { LOOSENED: 'circle', TIGHTENED: 'diamond', NEWLY_BLOCKED: 'squar
 const byKey = (a, b) => String(a.key).localeCompare(String(b.key), 'en', { numeric: true });
 const crisp = (value) => Math.round(value) + 0.5;
 
-/* Pure layout: one column per request in key order. A note is answered once the playhead reaches its centre. */
+export const NARROW_BELOW = 600;
+export const PHONE_SLOT = 14;
+
+/*
+  Pure layout: one column per request in key order. A note is answered once the playhead reaches its centre.
+  `width` is the whole score. Answer names and counts take `labelWidth` of it; every x below is inside
+  the plot to the right of that column, so a label can never share space with a note or stem.
+  When narrow the slots are 14px and the plot (`width` in the result) scrolls.
+*/
 export function scoreModel({ requests = [], traces = [], width = 960, playhead, compact = false }) {
-  const narrow = width < 560;
-  const gap = narrow ? 34 : compact ? 36 : 44;
-  const left = narrow ? 2 : 128;
-  const right = narrow ? 2 : 8;
-  const top = narrow ? 30 : 22;
+  const narrow = width < NARROW_BELOW;
+  const labelWidth = narrow ? 92 : 128;
+  const gap = narrow ? 38 : compact ? 36 : 46;
+  const pad = 8;
+  const top = 20;
   const sorted = [...requests].sort(byKey);
   const count = sorted.length;
-  const room = Math.max(1, width - left - right);
-  const slot = count ? Math.max(5, room / count) : room;
-  const fullWidth = Math.max(width, Math.ceil(left + right + slot * count - 0.001));
+  const view = Math.max(1, width - labelWidth);
+  const fit = count ? Math.max(1, view - pad * 2) / count : view;
+  const slot = Math.max(narrow ? PHONE_SLOT : 5, fit);
+  const plotWidth = Math.max(view, Math.ceil(pad * 2 + slot * count - 0.001));
   const head = playhead === undefined || playhead === null ? count : Math.min(count, Math.max(0, playhead));
   // The dashed line sits apart from the four answers.
-  const ys = VERDICTS.map((v, i) => crisp(top + i * gap + (v === 'UNDECIDED' ? gap * 0.35 : 0)));
+  const ys = VERDICTS.map((v, i) => crisp(top + i * gap + (v === 'UNDECIDED' ? gap * 0.3 : 0)));
   const yOf = Object.fromEntries(VERDICTS.map((v, i) => [v, ys[i]]));
   const traceOf = new Map(traces.map((t) => [t.requestId, t]));
   const totals = Object.fromEntries(VERDICTS.map((v) => [v, 0]));
@@ -37,22 +46,30 @@ export function scoreModel({ requests = [], traces = [], width = 960, playhead, 
     totals[line] += 1;
     return {
       id: request.id, key: request.key, summary: request.summary ?? '', amount: request.amount, currency: request.currency,
-      index, x: left + slot * (index + 0.5), y: yOf[line], line, outcome, previous, answered, changed, direction,
+      index, x: pad + slot * (index + 0.5), y: yOf[line], line, outcome, previous, answered, changed, direction,
       shape: SHAPES[direction] ?? 'dot',
       fromY: changed && known ? yOf[previous] : null, pending: !answered && !known,
     };
   });
 
   return {
-    narrow, gap, left, right, slot,
-    width: fullWidth,
+    narrow, gap, slot, labelWidth,
+    viewWidth: view,
+    width: plotWidth,
     height: Math.round(yOf.UNDECIDED + 18),
-    size: Math.max(8, Math.min(13, slot + 2)),
+    size: Math.max(8, Math.min(narrow ? 11 : 13, slot + 2)),
     dot: Math.max(1.75, Math.min(3, slot * 0.3)),
-    playheadX: head < count ? crisp(left + slot * head) : null,
+    playheadX: head < count ? crisp(pad + slot * head) : null,
     lines: VERDICTS.map((v) => ({ verdict: v, label: VERDICT_LABEL[v], y: yOf[v], count: totals[v], dashed: v === 'UNDECIDED' })),
     notes,
   };
+}
+
+/* Where the plot should scroll so that x is comfortably in view. Null means leave it alone. */
+export function followScroll(x, scrollLeft, view, plotWidth, margin = 42) {
+  if (plotWidth <= view) return null;
+  if (x >= scrollLeft + margin && x <= scrollLeft + view - margin) return null;
+  return Math.round(Math.max(0, Math.min(plotWidth - view, x - view / 2)));
 }
 
 /* The note nearest to a point: the column counts most, then the height, with changed notes slightly favoured. */
