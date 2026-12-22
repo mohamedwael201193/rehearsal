@@ -1,0 +1,4662 @@
+{
+ "title": "PASS Purchase Orders, District of Columbia: first 600 rows of March 2025",
+ "label": "Public records, not a customer",
+ "publisher": "Office of Contracting and Procurement, District of Columbia",
+ "licence": "CC BY 4.0",
+ "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+ "source": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Government_Operations/MapServer/16",
+ "query": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Government_Operations/MapServer/16/query?where=ORDEREDDATE+%3E%3D+TIMESTAMP+%272025-03-01+00%3A00%3A00%27+AND+ORDEREDDATE+%3C+TIMESTAMP+%272025-04-01+00%3A00%3A00%27&outFields=PONUMBER%2CAGENCY_NAME%2CSTATUS%2CCOMMODITYNAME%2CORDEREDDATE%2CPOTOTAL%2COBJECT_ID&orderByFields=ORDEREDDATE%2CPONUMBER%2COBJECT_ID&resultOffset=0&resultRecordCount=600&f=json",
+ "changes": "Rows grouped by order number. Commodity codes removed from names. Requester, supplier and title left out.",
+ "rows": 600,
+ "recordsSha256": "d7b9941d1164678000de3ed0e6a3acf767b831a82ef6438dda37b465332c38eb",
+ "records": [
+  {
+   "order": "PO681762-V3",
+   "amount": 3796531.27,
+   "agency": "District Department of Transportation",
+   "commodity": "TRAFFIC AND TRANSPORTATION ENGINEERING",
+   "ordered": "2025-03-07",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO684783-V3",
+   "amount": 3777145.2199999997,
+   "agency": "Department of General Services",
+   "commodity": "Construction Management Services",
+   "ordered": "2025-03-11",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO685443-V3",
+   "amount": 2127625.74,
+   "agency": "District Department of Transportation",
+   "commodity": "Construction Management Services",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO701104-V2",
+   "amount": 1089827.24,
+   "agency": "Department of General Services",
+   "commodity": "Construction Equipment Maintenance and Repair (Not Otherwise Listed)",
+   "ordered": "2025-03-08",
+   "status": "Received"
+  },
+  {
+   "order": "PO705930-V2",
+   "amount": 0,
+   "agency": "District Department of Transportation",
+   "commodity": "EDUCATIONAL/TRAINING",
+   "ordered": "2025-03-11",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO705931-V2",
+   "amount": 0,
+   "agency": "District Department of Transportation",
+   "commodity": "EDUCATIONAL/TRAINING",
+   "ordered": "2025-03-11",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO714209-V2",
+   "amount": 100000,
+   "agency": "Health Benefit Exchange Authority",
+   "commodity": "CONSULTING SERVICES (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-08",
+   "status": "Received"
+  },
+  {
+   "order": "PO714309-V2",
+   "amount": 25428.26,
+   "agency": "Department of Energy and Environment",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO714325-V2",
+   "amount": 42480,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO714340-V3",
+   "amount": 13640,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-08",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO714343-V2",
+   "amount": 33375,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO714349-V2",
+   "amount": 19500,
+   "agency": "Health Benefit Exchange Authority",
+   "commodity": "OFFICE SUPPLIES, GENERAL (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO714374-V2",
+   "amount": 43650,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO714378-V2",
+   "amount": 35204.19,
+   "agency": "Department of Energy and Environment",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO714383-V2",
+   "amount": 60128.64,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO714428-V3",
+   "amount": 24085.62,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-08",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO714438-V3",
+   "amount": 305705.22,
+   "agency": "Department of Housing and Community Development",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO714439-V2",
+   "amount": 55280.5,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO714443-V2",
+   "amount": 46090,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO714445-V3",
+   "amount": 52473.12,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO714454-V2",
+   "amount": 25675,
+   "agency": "Department of Energy and Environment",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO714497-V5",
+   "amount": 871080,
+   "agency": "Child and Family Services Agency",
+   "commodity": "LABOR, MISCELLANEOUS",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO714514-V2",
+   "amount": 37890.06,
+   "agency": "Department of Energy and Environment",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO714788-V2",
+   "amount": 8000,
+   "agency": "Health Benefit Exchange Authority",
+   "commodity": "SUBSCRIPTIONS, PROFESSIONAL DOCUMENT AND PUBLICATIONS",
+   "ordered": "2025-03-08",
+   "status": "Received"
+  },
+  {
+   "order": "PO714902-V2",
+   "amount": 100200,
+   "agency": "District Department of Transportation",
+   "commodity": "EDUCATIONAL/TRAINING",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO714952-V2",
+   "amount": 60000,
+   "agency": "DC Public Library",
+   "commodity": "Books, All Types (Library, School, etc.)",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO715025-V2",
+   "amount": 44093.92,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715027-V4",
+   "amount": 69636.3,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715028-V2",
+   "amount": 49327,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715029-V2",
+   "amount": 57836.25,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715057-V2",
+   "amount": 54600,
+   "agency": "District Department of Transportation",
+   "commodity": "CONSULTANT SERVICES, COMPUTER SYSTEMS/NETWORKING",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715120-V2",
+   "amount": 172000,
+   "agency": "Office of the Attorney General",
+   "commodity": "EDUCATIONAL TRAINING CONSULTANT SERVICES",
+   "ordered": "2025-03-07",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO715158-V3",
+   "amount": 1326.9,
+   "agency": "Office of Cable Television, Film, Music and Entertainment",
+   "commodity": "PARTS AND ACCESSORIES, AUDIO VISUAL EQUIPMENT",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO715230-V2",
+   "amount": 50643,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "PERSONNEL SERVICES, TEMPORARY",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO715299-V2",
+   "amount": 68833.2,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "PERSONNEL SERVICES, TEMPORARY",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO715343-V2",
+   "amount": 53774.96,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715345-V2",
+   "amount": 57836.25,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715347-V3",
+   "amount": 59469,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715348-V2",
+   "amount": 44370,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715349-V2",
+   "amount": 54735.75,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715350-V2",
+   "amount": 67890.56,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715351-V2",
+   "amount": 62952,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715352-V2",
+   "amount": 70537.61,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715357-V3",
+   "amount": 330577.94,
+   "agency": "Homeland Security and Emergency Management Agency",
+   "commodity": "PERSONNEL SERVICES, DEPARTMENT OF INFORMATION RESOURCES STAFFING (DIR IT)",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO715362-V2",
+   "amount": 74488,
+   "agency": "Public Service Commission",
+   "commodity": "PERSONNEL SERVICES, TEMPORARY",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO715457-V2",
+   "amount": 41760,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715459-V2",
+   "amount": 72900,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715460-V2",
+   "amount": 34960.92,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715476-V2",
+   "amount": 0,
+   "agency": "Office of the Attorney General",
+   "commodity": "DEPOSITIONS AND EXPERT WITNESS TESTIMONY (OCC USE ONLY)",
+   "ordered": "2025-03-11",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO715521-V2",
+   "amount": 65239.8,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715543-V2",
+   "amount": 32820.48,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715546-V2",
+   "amount": 47124,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715562-V2",
+   "amount": 90000,
+   "agency": "Department of Corrections",
+   "commodity": "PLUMBING SUPPLIES (BRAND LISTED OR EQUAL)",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO715570-V2",
+   "amount": 7129186.75,
+   "agency": "Department of Human Services",
+   "commodity": "Homelessness Prevention Services",
+   "ordered": "2025-03-10",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO715571-V2",
+   "amount": 55876.66,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715572-V2",
+   "amount": 60264,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715573-V2",
+   "amount": 67289.9,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715574-V2",
+   "amount": 62040,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715575-V2",
+   "amount": 69264.72,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715590-V2",
+   "amount": 36801.6,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715593-V2",
+   "amount": 57265.4,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715596-V3",
+   "amount": 51371.52,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715597-V4",
+   "amount": 58320,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715600-V2",
+   "amount": 38777.25,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715682-V2",
+   "amount": 65610,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715683-V2",
+   "amount": 35546.04,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715684-V2",
+   "amount": 35546.04,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715685-V3",
+   "amount": 45150,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715690-V2",
+   "amount": 23700.87,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715694-V2",
+   "amount": 70018.02,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715695-V2",
+   "amount": 75330,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715697-V2",
+   "amount": 72483.4,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715706-V2",
+   "amount": 70470,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715707-V2",
+   "amount": 59884.92,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715709-V2",
+   "amount": 55000,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715710-V2",
+   "amount": 70265.88,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715711-V2",
+   "amount": 82421.54,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715712-V2",
+   "amount": 76480,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715713-V2",
+   "amount": 76480,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715714-V2",
+   "amount": 82512.36,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715715-V2",
+   "amount": 73889.75,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715716-V2",
+   "amount": 71163.6,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715717-V2",
+   "amount": 81360,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715718-V2",
+   "amount": 81624,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715719-V2",
+   "amount": 69264.72,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715720-V2",
+   "amount": 66358.44,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715721-V3",
+   "amount": 60502.14,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715722-V2",
+   "amount": 60348.55,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715723-V2",
+   "amount": 56142.72,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715724-V2",
+   "amount": 56296,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715725-V2",
+   "amount": 55661.76,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715726-V2",
+   "amount": 58553.28,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715727-V2",
+   "amount": 66672.95,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715728-V2",
+   "amount": 52047.36,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715729-V2",
+   "amount": 64249.2,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715730-V2",
+   "amount": 65711.84,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715731-V2",
+   "amount": 67660.92,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715732-V2",
+   "amount": 54702.46,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715733-V3",
+   "amount": 47700,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715736-V3",
+   "amount": 48500,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715737-V4",
+   "amount": 32133.9,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715738-V2",
+   "amount": 54809.95,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715739-V3",
+   "amount": 54602.1,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715740-V3",
+   "amount": 40370,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715741-V2",
+   "amount": 11166.48,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715743-V2",
+   "amount": 39948.16,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715744-V2",
+   "amount": 21696,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715746-V2",
+   "amount": 42073.75,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715747-V2",
+   "amount": 41900.25,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715748-V2",
+   "amount": 47049.85,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715749-V2",
+   "amount": 67491.2,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715750-V2",
+   "amount": 50295,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715778-V2",
+   "amount": 74950.92,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715779-V2",
+   "amount": 43132.5,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715780-V2",
+   "amount": 50196.88,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715786-V2",
+   "amount": 19710,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715838-V2",
+   "amount": 58320,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715839-V2",
+   "amount": 68040,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715840-V2",
+   "amount": 83893.32,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715841-V2",
+   "amount": 59860.26,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715873-V2",
+   "amount": 76302,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715874-V2",
+   "amount": 74950.92,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715900-V5",
+   "amount": 143619,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715945-V3",
+   "amount": 18018,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-08",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO715972-V2",
+   "amount": 195177.94,
+   "agency": "Office of the People?s Counsel for the District of Columbia",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-10",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO715985-V2",
+   "amount": 350000,
+   "agency": "Office of Contracting and Procurement",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-12",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO715995-V2",
+   "amount": 18944,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "SUBSCRIPTIONS, SOFTWARE LICENSING, CLOUD BASED",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO716001-V2",
+   "amount": 65196.9,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716002-V2",
+   "amount": 52687.26,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716003-V2",
+   "amount": 90891.72,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716005-V2",
+   "amount": 61780.32,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716008-V3",
+   "amount": 63296.64,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716009-V3",
+   "amount": 76320,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716054-V2",
+   "amount": 160000,
+   "agency": "Department of Behavioral Health",
+   "commodity": "Mental Health Management Services, Including Operations, Facilities Maintenance, Nursing, Food Service, etc. 24/7",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO716059-V2",
+   "amount": 58750,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716073-V3",
+   "amount": 221811.12,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-07",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716088-V2",
+   "amount": 66270.4,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716089-V3",
+   "amount": 66270.4,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716162-V3",
+   "amount": 565039.77,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO716180-V2",
+   "amount": 47670.65,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716228-V2",
+   "amount": 201275,
+   "agency": "Department of Housing and Community Development",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-07",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO716235-V2",
+   "amount": 156050.07,
+   "agency": "Department of Housing and Community Development",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-10",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO716287-V3",
+   "amount": 96165.72,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-08",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716313-V2",
+   "amount": 273300.6,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-07",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716373-V3",
+   "amount": 74984,
+   "agency": "Department of Corrections",
+   "commodity": "MAINTENANCE AND INSPECTION OF INTEGRATED FIRE ALARM AND ACCESS CONTROL/SECURITY SYSTEMS",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO716441-V3",
+   "amount": 47580,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716443-V3",
+   "amount": 40945,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716444-V3",
+   "amount": 77976.36,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716445-V3",
+   "amount": 63349.34,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716446-V4",
+   "amount": 155940.54,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-07",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716462-V3",
+   "amount": 53358.87,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716536-V2",
+   "amount": 77760,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716537-V2",
+   "amount": 71456,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716538-V2",
+   "amount": 75336,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716539-V2",
+   "amount": 87480,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716540-V2",
+   "amount": 75952.08,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716541-V2",
+   "amount": 76480,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716542-V2",
+   "amount": 77760,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716547-V2",
+   "amount": 72483.4,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716561-V2",
+   "amount": 72900,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716562-V2",
+   "amount": 66358.44,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716566-V2",
+   "amount": 62010,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716585-V2",
+   "amount": 65658.6,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716586-V2",
+   "amount": 53460,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716590-V2",
+   "amount": 62930,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716591-V2",
+   "amount": 67748.4,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716592-V2",
+   "amount": 74950.92,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716593-V2",
+   "amount": 57902.04,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716594-V2",
+   "amount": 77760,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716595-V2",
+   "amount": 90891.72,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716596-V2",
+   "amount": 88736,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716600-V2",
+   "amount": 68832,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716607-V2",
+   "amount": 68292.72,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716674-V3",
+   "amount": 38930,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716677-V3",
+   "amount": 155940.54,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-07",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716678-V3",
+   "amount": 155940.54,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-07",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716681-V4",
+   "amount": 155940.54,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-07",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716685-V4",
+   "amount": 155940.54,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-07",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716716-V3",
+   "amount": 316400.16,
+   "agency": "Office of Neighborhood Safety and Engagement",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-04",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO716753-V2",
+   "amount": 9222440.37,
+   "agency": "Department of Corrections",
+   "commodity": "MEDICAL (PHYSICAL) EXAMINATION SERVICES, COMPREHENSIVE. THIS SERVICE SHALL INCLUDE ALL TESTING, REPEATS, PHYSICAL EXAM, INTERPRETATIONS, USE OF FACILITY, AND OTHER RELATED COSTS.",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO716770-V2",
+   "amount": 20000,
+   "agency": "Department of Forensic Sciences",
+   "commodity": "INTERPRETER, SIGN LANGUAGE",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO716779-V2",
+   "amount": 87480,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716825-V2",
+   "amount": 256592,
+   "agency": null,
+   "commodity": "Youth Care Services",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO716862-V2",
+   "amount": 190000,
+   "agency": "Department of Behavioral Health",
+   "commodity": "Mental Health Management Services, Including Operations, Facilities Maintenance, Nursing, Food Service, etc. 24/7",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO716872-V2",
+   "amount": 70400,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO716929-V2",
+   "amount": 9800,
+   "agency": null,
+   "commodity": "Youth Care Services",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO716972-V2",
+   "amount": 25500,
+   "agency": "Department of Buildings",
+   "commodity": "SUBSCRIPTIONS, SOFTWARE LICENSING, CLOUD BASED",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO717040-V2",
+   "amount": 5566.8,
+   "agency": "Office of the Attorney General",
+   "commodity": "DEPOSITIONS AND EXPERT WITNESS TESTIMONY (OCC USE ONLY)",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO717077-V2",
+   "amount": 77760,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO717088-V4",
+   "amount": 9744,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-08",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO717091-V2",
+   "amount": 11250,
+   "agency": null,
+   "commodity": "Youth Care Services",
+   "ordered": "2025-03-11",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO717141-V2",
+   "amount": 31469.75,
+   "agency": "Office of Contracting and Procurement",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-03",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO717142-V2",
+   "amount": 0,
+   "agency": "Office of Contracting and Procurement",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO717250-V2",
+   "amount": 115641.6,
+   "agency": "Department of Buildings",
+   "commodity": "Construction Equipment Maintenance and Repair (Not Otherwise Listed)",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO717363-V2",
+   "amount": 126420.4,
+   "agency": "Department of Behavioral Health",
+   "commodity": "RENTAL, LINENS AND TOWELS",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO717479-V3",
+   "amount": 85000,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "Maintenance and Repair, Other Infrastructure",
+   "ordered": "2025-03-04",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO717497-V2",
+   "amount": 4056.36,
+   "agency": "Office of Disability Rights",
+   "commodity": "RENTAL OR LEASE, MULTI-FUNCTION OFFICE MACHINES, FAX-COPIER-SCANNER-PRINTER, INCLUDING ADD ON ACCESSORIES",
+   "ordered": "2025-03-11",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO717731-V4",
+   "amount": 7247.63,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO717820-V2",
+   "amount": 99247.2,
+   "agency": "Office of the State Superintendent of Education",
+   "commodity": "EDUCATIONAL TRAINING CONSULTANT SERVICES",
+   "ordered": "2025-03-04",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO717987-V2",
+   "amount": 120000,
+   "agency": "Department of Behavioral Health",
+   "commodity": "Mental Health Management Services, Including Operations, Facilities Maintenance, Nursing, Food Service, etc. 24/7",
+   "ordered": "2025-03-11",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO718196-V2",
+   "amount": 98750,
+   "agency": "Office of the State Superintendent of Education",
+   "commodity": "EDUCATIONAL TRAINING CONSULTANT SERVICES",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO718213-V2",
+   "amount": 55200,
+   "agency": null,
+   "commodity": "Youth Care Services",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO718408-V2",
+   "amount": 0,
+   "agency": "Office of the Attorney General",
+   "commodity": "DEPOSITIONS AND EXPERT WITNESS TESTIMONY (OCC USE ONLY)",
+   "ordered": "2025-03-07",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO718452-V2",
+   "amount": 32320000,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-07",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO718618-V2",
+   "amount": 0,
+   "agency": "Office of the Inspector General",
+   "commodity": "EDUCATIONAL/TRAINING",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO718809-V2",
+   "amount": 34245.2,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "PERSONNEL SERVICES, TEMPORARY",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO718852-V2",
+   "amount": 498,
+   "agency": "DC Public Library",
+   "commodity": "MAINTENANCE AND LICENSE AGREEMENT SERVICES, MICROCOMPUTER SOFTWARE",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO718907-V2",
+   "amount": 142026,
+   "agency": "Department of Parks and Recreation",
+   "commodity": "Instructors, Classes for the Public",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO719049-V2",
+   "amount": 500270,
+   "agency": "Department of Public Works",
+   "commodity": "RADIOS, MOTOROLA, DIGITAL, SPECTRA, MOBILE, REMOTE, SOFTWARE CONVENTIONAL SYSTEM,  ASTRO READY OPERATION ANALOG",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO719121-V2",
+   "amount": 90000,
+   "agency": "Department of Corrections",
+   "commodity": "ACCESSORIES AND SUPPLIES, CONVEYORS",
+   "ordered": "2025-03-12",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO719270-V2",
+   "amount": 8000,
+   "agency": "Office of the State Superintendent of Education",
+   "commodity": "TRANSLATION SERVICES, MULTIPLE LANGUAGES",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO719406-V3",
+   "amount": 6418.89,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO719730-V2",
+   "amount": 158502.4,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO719755-V2",
+   "amount": 44519.04,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO719767-V2",
+   "amount": 119248.32,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO719982-V2",
+   "amount": 181485,
+   "agency": "Department of Forensic Sciences",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-08",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO720040-V2",
+   "amount": 158502.4,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-08",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO720080-V2",
+   "amount": 570037,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "SOFTWARE, MICROCOMPUTER, FOR SECURITY MANAGEMENT SYSTEMS, LATEST RELEASE OR VERSION LISTED",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO720129-V2",
+   "amount": 5580,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO720237-V2",
+   "amount": 96233.92,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-08",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO720241-V2",
+   "amount": 21777.42,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SUBSCRIPTIONS, SOFTWARE LICENSING, CLOUD BASED",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO720454-V3",
+   "amount": 23490,
+   "agency": "Homeland Security and Emergency Management Agency",
+   "commodity": "Telephone Line Monitoring Systems",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO720483-V2",
+   "amount": 256195.31,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-08",
+   "status": "Received"
+  },
+  {
+   "order": "PO720574-V3",
+   "amount": 7680,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-08",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO720577-V2",
+   "amount": 91459.44,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-08",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO720580-V2",
+   "amount": 99120,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-08",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO720586-V2",
+   "amount": 163800,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO720603-V2",
+   "amount": 163425.6,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-07",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO720614-V2",
+   "amount": 139065.36,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-08",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO720677-V2",
+   "amount": 115782.03,
+   "agency": "Office of the Attorney General",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO720821-V2",
+   "amount": 31000,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "ADMINISTRATIVE SUPPORT, CONSULTING SERVICES",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO720971-V3",
+   "amount": 9970,
+   "agency": "DC Public Library",
+   "commodity": "SERVICES, AUDIO/VIDEO, PUBLIC ADDRESS SYSTEM",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO721035-V2",
+   "amount": 0,
+   "agency": "DC Public Library",
+   "commodity": "Computer Instructional Aids and Training Devices",
+   "ordered": "2025-03-06",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO721089-V2",
+   "amount": 43791.15,
+   "agency": "Office of the Attorney General",
+   "commodity": "Educational Research Services",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO721202-V3",
+   "amount": 2016,
+   "agency": "District of Columbia National Guard",
+   "commodity": "For Credit Classes, Seminars, Workshops, etc.",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO721217-V2",
+   "amount": 1104.75,
+   "agency": "Office of the Attorney General",
+   "commodity": "DEPOSITIONS AND EXPERT WITNESS TESTIMONY (OCC USE ONLY)",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO721246-V2",
+   "amount": 200000,
+   "agency": "Department of Forensic Sciences",
+   "commodity": "Forensic Services",
+   "ordered": "2025-03-12",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO721473-V2",
+   "amount": 37183000,
+   "agency": "Department of Corrections",
+   "commodity": "MEDICAL (PHYSICAL) EXAMINATION SERVICES, COMPREHENSIVE. THIS SERVICE SHALL INCLUDE ALL TESTING, REPEATS, PHYSICAL EXAM, INTERPRETATIONS, USE OF FACILITY, AND OTHER RELATED COSTS.",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO721594-V2",
+   "amount": 0,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO721615-V2",
+   "amount": 37250,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "TUTORING SERVICES",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO721784-V2",
+   "amount": 49920,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO721832-V2",
+   "amount": 44660,
+   "agency": "Department of Forensic Sciences",
+   "commodity": "Forensic Services",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO721944-V2",
+   "amount": 3171.85,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SUPPLIES, SCHOOL, VARIOUS (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO722164-V2",
+   "amount": 26880,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO722199",
+   "amount": 10000,
+   "agency": "Department of Behavioral Health",
+   "commodity": "WIPES, GYM EQUIPMENT",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO722215-V2",
+   "amount": 0,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SUPPLIES, SCHOOL, VARIOUS (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-05",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO722222-V2",
+   "amount": 38033,
+   "agency": "Office of the State Superintendent of Education",
+   "commodity": "PROFESSIONAL DEVELOPMENT",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO722286-V2",
+   "amount": 0,
+   "agency": "Office of the Attorney General",
+   "commodity": "TRANSCRIPTION SERVICES, LEGAL",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO722316-V2",
+   "amount": 0,
+   "agency": "Office of the Deputy Mayor for Education",
+   "commodity": "Educational Research Services",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO722322-V3",
+   "amount": 26209.36,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO722323-V2",
+   "amount": 18480,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO722447-V2",
+   "amount": 41001.92,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO722449-V2",
+   "amount": 42499.2,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO722489-V2",
+   "amount": 0,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SUPPLIES, SCHOOL, VARIOUS (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-03",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO722664",
+   "amount": 183725.74,
+   "agency": "Department of General Services",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722667-V2",
+   "amount": 30721,
+   "agency": "Department of Behavioral Health",
+   "commodity": "PROFESSIONAL ORGANIZATION",
+   "ordered": "2025-03-10",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722668-V2",
+   "amount": 100000,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "Contracted Services, Research Subject",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO722690",
+   "amount": 216600,
+   "agency": "Department of General Services",
+   "commodity": "Buildings - Architectural Design",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722710",
+   "amount": 573285.6,
+   "agency": "Department of General Services",
+   "commodity": "Construction Equipment Maintenance and Repair (Not Otherwise Listed)",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722729-V2",
+   "amount": 0,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "PERSONNEL SERVICES, TEMPORARY",
+   "ordered": "2025-03-04",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO722751",
+   "amount": 7943.15,
+   "agency": "Department of Forensic Sciences",
+   "commodity": "Medical Supplies and Pharmaceuticals (Not Otherwise Classified), CBRNE",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO722763-V2",
+   "amount": 150000,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "ADMINISTRATIVE SUPPORT, CONSULTING SERVICES",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722765",
+   "amount": 5000,
+   "agency": "DC Public Library",
+   "commodity": "LICENSE, COMPUTER-AIDED DESIGN SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO722858-V2",
+   "amount": 516,
+   "agency": "District of Columbia National Guard",
+   "commodity": "For Credit Classes, Seminars, Workshops, etc.",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO722891-V2",
+   "amount": 250994.52,
+   "agency": "Department of General Services",
+   "commodity": "Construction Equipment Maintenance and Repair (Not Otherwise Listed)",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722896",
+   "amount": 30000,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "FOOD SERVICE CONSULTING",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722902",
+   "amount": 3899.35,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "PAPER FOR COLOR PRINT PROCESSING (KODAK EKTACHROME COPY PAPER OR EQUAL)",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722904",
+   "amount": 1039.25,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "CRACKERS, VARIETY SNACK",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722905",
+   "amount": 12000,
+   "agency": "Office of the State Superintendent of Education",
+   "commodity": "PARTS & ACCESSORIES, SAFETY VEST",
+   "ordered": "2025-03-03",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722913",
+   "amount": 7000,
+   "agency": null,
+   "commodity": "LABOR, MISCELLANEOUS",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722914",
+   "amount": 9600,
+   "agency": "Department of Small and Local Business Development",
+   "commodity": "EDUCATIONAL/TRAINING",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722933-V2",
+   "amount": 1670,
+   "agency": "District of Columbia National Guard",
+   "commodity": "For Credit Classes, Seminars, Workshops, etc.",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722941",
+   "amount": 26800,
+   "agency": "Commission on the Arts and Humanities",
+   "commodity": "Arts Services (Cultural, Design, Visual, etc.)",
+   "ordered": "2025-03-03",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722958",
+   "amount": 58425.76,
+   "agency": "DC Health",
+   "commodity": "PROFESSIONAL DEVELOPMENT",
+   "ordered": "2025-03-03",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722959",
+   "amount": 3450.48,
+   "agency": "DC Public Library",
+   "commodity": "FURNITURE, LIBRARY",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO722961",
+   "amount": 425000,
+   "agency": "Department of General Services",
+   "commodity": "MAINTENANCE AND INSPECTION OF GENERATORS, PREVENTATIVE",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722962",
+   "amount": 630215.81,
+   "agency": "Department of Employment Services",
+   "commodity": "MAINTENANCE AND SUPPORT, SOFTWARE, MAINFRAME",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722963",
+   "amount": 100000,
+   "agency": "Department of General Services",
+   "commodity": "Construction Equipment Maintenance and Repair (Not Otherwise Listed)",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO722964",
+   "amount": 540316.8,
+   "agency": "Department of General Services",
+   "commodity": "Personnel/Employment Consulting",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722967",
+   "amount": 200000,
+   "agency": "Department of General Services",
+   "commodity": "HVAC System Testing, Balancing and Troubleshooting Services",
+   "ordered": "2025-03-03",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722968",
+   "amount": 14999.75,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Contracted Services, Travel, Hotel",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722969",
+   "amount": 9899.78,
+   "agency": "Department of Insurance Securities and Banking",
+   "commodity": "ON-LINE SUBSCRIPTIONS",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722970",
+   "amount": 36670,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Contracted Services, Curriculum Development",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722971",
+   "amount": 2478.85,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SUPPLIES, SCHOOL, VARIOUS (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722972",
+   "amount": 10400,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "PROFESSIONAL DEVELOPMENT",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722973",
+   "amount": 668.55,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Recycled Office Furniture: File Cabinets, Storage Cabinets and Lockers, Partitions, Modular Furniture, Racks, Shelving",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722974",
+   "amount": 492480,
+   "agency": "Department of General Services",
+   "commodity": "POSITION ANALYSIS SERVICES",
+   "ordered": "2025-03-03",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722975",
+   "amount": 435.47,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "CLIPBOARDS, PLASTIC",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722976",
+   "amount": 695.43,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SNACKS, COMBINATION",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722977",
+   "amount": 6919.71,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "CHAIRS, GUEST/SIDE, METAL, SLED BASE",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722978",
+   "amount": 24000,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Other Services Contracts, Power Plant",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722979",
+   "amount": 13300,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722980",
+   "amount": 16663.21,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "CHEMISTRY SUPPLIES",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722981-V2",
+   "amount": 450000,
+   "agency": "Department of Corrections",
+   "commodity": "Clothing, Including Uniforms, Maintenance and Repair",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO722982",
+   "amount": 10000,
+   "agency": "Department of Corrections",
+   "commodity": "Barber/Beautician Services",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722983",
+   "amount": 100000,
+   "agency": "Fire and Emergency Medical Services",
+   "commodity": "MAINTENANCE AND REPAIR OF FIRE TRUCKS AND FIRE APPARATUS",
+   "ordered": "2025-03-03",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722984",
+   "amount": 100000,
+   "agency": "Department of General Services",
+   "commodity": "Playground Equipment Maintenance and Repair, Including Installation and Removal",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722985",
+   "amount": 27362.41,
+   "agency": "Department of Forensic Sciences",
+   "commodity": "Medical Supplies and Pharmaceuticals (Not Otherwise Classified), CBRNE",
+   "ordered": "2025-03-03",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722986",
+   "amount": 9225,
+   "agency": "Department of Housing and Community Development",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO722990",
+   "amount": 10000,
+   "agency": "Department of Housing and Community Development",
+   "commodity": "Construction Management Services",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722991",
+   "amount": 17937.74,
+   "agency": "District Department of Transportation",
+   "commodity": "Construction Consulting",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722992",
+   "amount": 30549.24,
+   "agency": "District Department of Transportation",
+   "commodity": "Construction Consulting",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722993",
+   "amount": 33125,
+   "agency": "District Department of Transportation",
+   "commodity": "Construction Consulting",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722994",
+   "amount": 6480581.3,
+   "agency": "Department of General Services",
+   "commodity": "Construction Management Services",
+   "ordered": "2025-03-03",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722995",
+   "amount": 42497,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "PROFESSIONAL DEVELOPMENT",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722996",
+   "amount": 6128.22,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "MUSICAL INSTRUMENTS ACCESSORIES",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO722997",
+   "amount": 196751.2,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "PERSONNEL SERVICES, TEMPORARY",
+   "ordered": "2025-03-03",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO722998",
+   "amount": 13620,
+   "agency": "Public Service Commission",
+   "commodity": "PROFESSIONAL DEVELOPMENT",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO722999",
+   "amount": 6564,
+   "agency": "Department of Energy and Environment",
+   "commodity": "LABELING AND MAILING SERVICES, INCLUDING AFFIXING LABELS TO SELF-MAILERS OR ENVELOPES AND MAILING (LABELS AND ENVELOPES TO BE FURNISHED BY THE AGENCY/DEPT.) COST OF POSTAGE TO BE PAID DIRECT TO THE POST OFFICE BY AGENCY",
+   "ordered": "2025-03-03",
+   "status": "Received"
+  },
+  {
+   "order": "PO723001",
+   "amount": 22000,
+   "agency": "Commission on the Arts and Humanities",
+   "commodity": "Arts Services (Cultural, Design, Visual, etc.)",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723002",
+   "amount": 2500,
+   "agency": "Office of Cable Television, Film, Music and Entertainment",
+   "commodity": "Sponsorships, All Types",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723003",
+   "amount": 303693,
+   "agency": "Department of General Services",
+   "commodity": "Building Construction, Commercial and Institutional",
+   "ordered": "2025-03-04",
+   "status": "Canceled"
+  },
+  {
+   "order": "PO723004",
+   "amount": 7408.72,
+   "agency": "DC Public Library",
+   "commodity": "Construction Management Services",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723005",
+   "amount": 99998,
+   "agency": "Department of Corrections",
+   "commodity": "MAINTENANCE AND REPAIR OF ELECTRIC MACHINERY ELECTRIC MOTORS",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723007",
+   "amount": 900000,
+   "agency": "Department of Aging and Community Living",
+   "commodity": "MEALS, DELIVERED",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723008",
+   "amount": 40020,
+   "agency": "Department of Employment Services",
+   "commodity": "EMPLOYMENT AGENCY SERVICES FOR THE HIRING OF TEMPORARY PERSONNEL",
+   "ordered": "2025-03-04",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723009",
+   "amount": 3199,
+   "agency": "DC Public Library",
+   "commodity": "Books, All Types (Library, School, etc.)",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723012",
+   "amount": 10000,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "PIANO TUNING SERVICES",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723013",
+   "amount": 2703.03,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "BANDAGES, ELASTIC, ADHESIVE",
+   "ordered": "2025-03-04",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723014",
+   "amount": 3490.31,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "MAPS, NATIONAL AND WORLD",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723021",
+   "amount": 3000,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "CATERING SERVICES",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723022",
+   "amount": 1929.9,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Microcomputers, Handheld, Laptop, and Notebook, Environmentally Certified Products",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723023",
+   "amount": 10000,
+   "agency": "Department of General Services",
+   "commodity": "JANITORIAL/CUSTODIAL SERVICES",
+   "ordered": "2025-03-04",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723026",
+   "amount": 275800,
+   "agency": "Department of General Services",
+   "commodity": "Construction Equipment Maintenance and Repair (Not Otherwise Listed)",
+   "ordered": "2025-03-04",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723027",
+   "amount": 1451.2,
+   "agency": "Office of the Inspector General",
+   "commodity": "Support Services, Management",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723028",
+   "amount": 87751,
+   "agency": "Homeland Security and Emergency Management Agency",
+   "commodity": "SUBSCRIPTIONS, SOFTWARE LICENSING, CLOUD BASED",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723030",
+   "amount": 1531.2,
+   "agency": "Office of the Attorney General",
+   "commodity": "TRANSCRIPTION SERVICES, LEGAL",
+   "ordered": "2025-03-04",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723031",
+   "amount": 950,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Participant Costs, Fees",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723033",
+   "amount": 70188,
+   "agency": "Department of Corrections",
+   "commodity": "MAINTENANCE AND REPAIR OF ELECTRIC MACHINERY ELECTRIC MOTORS",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723035",
+   "amount": 2752.7,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "SOFTWARE, MICROCOMPUTER, SUBSCRIPTIONS",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723037",
+   "amount": 8670,
+   "agency": "Department of Forensic Sciences",
+   "commodity": "Medical Supplies and Pharmaceuticals (Not Otherwise Classified), CBRNE",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723038",
+   "amount": 9995,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723039",
+   "amount": 41780,
+   "agency": "Department of General Services",
+   "commodity": "TRAINING, ON-SITE, INSTRUCTOR LED",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723041-V2",
+   "amount": 0.01,
+   "agency": "Office of the State Superintendent of Education",
+   "commodity": "EDUCATIONAL TRAINING CONSULTANT SERVICES",
+   "ordered": "2025-03-06",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO723042",
+   "amount": 13900,
+   "agency": "Department of Forensic Sciences",
+   "commodity": "TRAINING, ON-SITE, INSTRUCTOR LED",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723044",
+   "amount": 1820.2,
+   "agency": "Department of Behavioral Health",
+   "commodity": "CONSULTANT SERVICES, COMPUTER SYSTEMS/NETWORKING",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723045",
+   "amount": 109702.5,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "MAINTENANCE, NETWORKING SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO723046",
+   "amount": 9994.8,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "ADMINISTRATIVE SUPPORT, CONSULTING SERVICES",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723047",
+   "amount": 15000,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "ADMINISTRATIVE SUPPORT, CONSULTING SERVICES",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723048",
+   "amount": 2425,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "RENOVATION SERVICES, HAT",
+   "ordered": "2025-03-04",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723049",
+   "amount": 3196,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "ON-LINE SUBSCRIPTIONS",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723050",
+   "amount": 55000,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "MAINTENANCE, NETWORKING SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723052",
+   "amount": 219510,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "PERSONNEL SERVICES, TEMPORARY",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723053",
+   "amount": 55440,
+   "agency": "District Department of Transportation",
+   "commodity": "DEVELOPMENT SERVICES, INTELLIGENT TRANSPORTATION SYSTEM SOFTWARE",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723054",
+   "amount": 9360,
+   "agency": "Fire and Emergency Medical Services",
+   "commodity": "RENTAL OF PARKING SPACES",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723056",
+   "amount": 10000,
+   "agency": "Department of Behavioral Health",
+   "commodity": "Door Automatic Operator Installation, Maintenance and Repair",
+   "ordered": "2025-03-04",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723057",
+   "amount": 5000,
+   "agency": "Office of the State Superintendent of Education",
+   "commodity": "TRAINING, PROFESSIONAL DEVELOPMENT",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723060",
+   "amount": 1200,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "EDUCATIONAL TRAINING CONSULTANT SERVICES",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723061",
+   "amount": 950,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Participant Costs, Fees",
+   "ordered": "2025-03-04",
+   "status": "Received"
+  },
+  {
+   "order": "PO723062",
+   "amount": 4800,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "TRAINING, FIRST AID AND CARDIOPULMNARY RESUSCITATION",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723063",
+   "amount": 1866.25,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SWEATERS, 80% ACRYLIC, 15% NYLON, PULLOVER, V-NECK AND CREWNECK STYLES, LONG SLEEVES",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723064",
+   "amount": 1253,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "TARGETS, ARCHERY, TOURNAMENT QUALITY, MADE OF COMPRESSED STRAW SECURELY COVERED BY BURLAP, WITH TARGET FACES TO BE ATTACHED BY DRAWSTRINGS OR SIMILAR METHOD BUT NOT SEWN ON (TARGET ONLY, FACE NOT INCLUDED)",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723066",
+   "amount": 7881.9,
+   "agency": "Office of the Attorney General",
+   "commodity": "CLAIMS PROCESSING SERVICES",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723067",
+   "amount": 14360,
+   "agency": "District Department of Transportation",
+   "commodity": "EDUCATIONAL/TRAINING",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723069",
+   "amount": 42955.12,
+   "agency": "Metropolitan Police Department",
+   "commodity": "MAINTENANCE AND SUPPORT, SOFTWARE, MAINFRAME",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723070",
+   "amount": 30000,
+   "agency": "District Department of Transportation",
+   "commodity": "EDUCATIONAL/TRAINING",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723071",
+   "amount": 10000,
+   "agency": "Department of Motor Vehicles",
+   "commodity": "UNIFORMS, BUSINESS AND WORK (VARIOUS), MEN AND WOMEN",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723072",
+   "amount": 206000,
+   "agency": "Office of the State Superintendent of Education",
+   "commodity": "ON-LINE SUBSCRIPTIONS",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723074",
+   "amount": 25000,
+   "agency": "DC Public Library",
+   "commodity": "Books, All Types (Library, School, etc.)",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723075",
+   "amount": 784167.03,
+   "agency": "Department of Health Care Finance",
+   "commodity": "LICENSE, APPLICATION SOFTWARE (MICROCOMPUTER)",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723076",
+   "amount": 9947,
+   "agency": "Department of Energy and Environment",
+   "commodity": "LABELING AND MAILING SERVICES, INCLUDING AFFIXING LABELS TO SELF-MAILERS OR ENVELOPES AND MAILING (LABELS AND ENVELOPES TO BE FURNISHED BY THE AGENCY/DEPT.) COST OF POSTAGE TO BE PAID DIRECT TO THE POST OFFICE BY AGENCY",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723077",
+   "amount": 67000,
+   "agency": "Office of Human Rights",
+   "commodity": "LEGAL SERVICES, ATTORNEYS",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723078",
+   "amount": 69750,
+   "agency": "District Department of Transportation",
+   "commodity": "EDUCATIONAL/TRAINING",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723082",
+   "amount": 750,
+   "agency": "District of Columbia National Guard",
+   "commodity": "For Credit Classes, Seminars, Workshops, etc.",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723084",
+   "amount": 6100,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Advisory Services, Educational",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723085",
+   "amount": 1679.3,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "OFFICE SUPPLIES, GENERAL (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723086",
+   "amount": 5938.34,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Cleaner/Remover, Lead-Based Debris",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723087",
+   "amount": 1104.94,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "FRUITS, CHEWY SNACKS",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723088",
+   "amount": 97500,
+   "agency": "District Department of Transportation",
+   "commodity": "CONSULTANT SERVICES, COMPUTER SYSTEMS/NETWORKING",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723089",
+   "amount": 346028,
+   "agency": "Office of Victim Services and Justice Grants",
+   "commodity": "SOFTWARE, MICROCOMPUTER, DESKTOP PUBLISHING, IBM COMPATIBLE, LATEST RELEASE OR VERSION LISTED",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723090",
+   "amount": 80961.3,
+   "agency": null,
+   "commodity": "SHIRTS, UNIFORM, MEN'S, LONG SLEEVE, POLY/COTTON BLEND",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723091",
+   "amount": 6860,
+   "agency": "Office of the Chief Medical Examiner",
+   "commodity": "Laboratory Equipment, General",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723093",
+   "amount": 273150,
+   "agency": "Metropolitan Police Department",
+   "commodity": "JANITORIAL/CUSTODIAL SERVICES",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723094",
+   "amount": 53499,
+   "agency": "Fire and Emergency Medical Services",
+   "commodity": "EDUCATIONAL TRAINING CONSULTANT SERVICES",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723095",
+   "amount": 100000,
+   "agency": "Department of Public Works",
+   "commodity": "RENTAL AND MAINTENANCE, ICE MACHINES, TYPE FB, FLAKER/STORAGE BIN COMBINATION",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723096",
+   "amount": 5159.6,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "BAND INSTRUMENTS, STUDENT GRADE",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723098",
+   "amount": 510250,
+   "agency": "Department of General Services",
+   "commodity": "Construction Equipment Maintenance and Repair (Not Otherwise Listed)",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723099",
+   "amount": 3316,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SHIRTS, DRESS, MEN'S OR WOMEN'S, 100% COTTON, LONG SLEEVES",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723100",
+   "amount": 3464.24,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Musical Equipment",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723101",
+   "amount": 3980.7,
+   "agency": "Office of Cable Television, Film, Music and Entertainment",
+   "commodity": "PARTS AND ACCESSORIES, AUDIO VISUAL EQUIPMENT",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723102",
+   "amount": 7705.25,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "MARKERS, ERASABLE",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723103",
+   "amount": 975,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "TRANSPORTATION",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723104",
+   "amount": 975,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "TRANSPORTATION",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723105",
+   "amount": 975,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "TRANSPORTATION",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723107",
+   "amount": 11340,
+   "agency": "Department of Insurance Securities and Banking",
+   "commodity": "ON-LINE SUBSCRIPTIONS",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723108",
+   "amount": 100000,
+   "agency": "Office of the State Superintendent of Education",
+   "commodity": "PASSENGER TRANSPORTATION SERVICES",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723111",
+   "amount": 9319,
+   "agency": "Department of Corrections",
+   "commodity": "BRAKES, PARTS AND ACCESS. - CHEVROLET/GMC (O.E.M.)",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723112",
+   "amount": 17758.16,
+   "agency": "Metropolitan Police Department",
+   "commodity": "WIPES, GYM EQUIPMENT",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723114",
+   "amount": 75000,
+   "agency": "Office of Cable Television, Film, Music and Entertainment",
+   "commodity": "Legal Consulting",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723115",
+   "amount": 3000,
+   "agency": "Department of Behavioral Health",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-05",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723117",
+   "amount": 467089.31,
+   "agency": "Department of Behavioral Health",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-05",
+   "status": "Received"
+  },
+  {
+   "order": "PO723118",
+   "amount": 29450,
+   "agency": "Health Benefit Exchange Authority",
+   "commodity": "SUBSCRIPTIONS, SOFTWARE LICENSING, CLOUD BASED",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723120",
+   "amount": 705361.1,
+   "agency": "District Department of Transportation",
+   "commodity": "CONSTRUCTION SERVICES, INTERPRETIVE SIGNS",
+   "ordered": "2025-03-07",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723121",
+   "amount": 3897.45,
+   "agency": "District of Columbia National Guard",
+   "commodity": "For Credit Classes, Seminars, Workshops, etc.",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723122",
+   "amount": 2016,
+   "agency": "District of Columbia National Guard",
+   "commodity": "For Credit Classes, Seminars, Workshops, etc.",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723123",
+   "amount": 2404.89,
+   "agency": "Department of Forensic Sciences",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723125",
+   "amount": 8806.74,
+   "agency": "Department of Forensic Sciences",
+   "commodity": "COMPUTER SYSTEM (CPU, MONITOR, AND KEYBOARD)",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723126",
+   "amount": 514.75,
+   "agency": "Department of Parks and Recreation",
+   "commodity": "SUBSCRIPTIONS, SOFTWARE LICENSING, CLOUD BASED",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723128",
+   "amount": 23200,
+   "agency": "Child and Family Services Agency",
+   "commodity": "LICENSE, APPLICATION SOFTWARE (MICROCOMPUTER)",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723131",
+   "amount": 11156,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Clothing, Including Uniforms, Maintenance and Repair",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723132",
+   "amount": 9999.99,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "BAND INSTRUMENTS, STUDENT GRADE",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723133",
+   "amount": 675.95,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SNACKS, COMBINATION",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723134",
+   "amount": 16560,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "TEACHING TOOLS, ELEMENTARY SCHOOL",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723136",
+   "amount": 11420.36,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Travel Agency Services",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723137",
+   "amount": 2400,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "EDUCATIONAL TRAINING CONSULTANT SERVICES",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723139",
+   "amount": 3810.87,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SOCIAL STUDIES",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723140",
+   "amount": 8855,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "TRAINING, PROFESSIONAL DEVELOPMENT",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723141",
+   "amount": 1200,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "EDUCATIONAL TRAINING CONSULTANT SERVICES",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723143",
+   "amount": 31221.9,
+   "agency": "Department of Parks and Recreation",
+   "commodity": "Professional Services w/receipts (not 1099)",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723144",
+   "amount": 23199.25,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "MAINTENANCE, NETWORKING SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723145",
+   "amount": 99895.83,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "MAINTENANCE, NETWORKING SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723146",
+   "amount": 7350,
+   "agency": "Office of Lottery and Gaming",
+   "commodity": "PROFESSIONAL ORGANIZATION",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723147",
+   "amount": 9995.1,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "ADMINISTRATIVE SUPPORT, CONSULTING SERVICES",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723148",
+   "amount": 131576.5,
+   "agency": "Department of Behavioral Health",
+   "commodity": "PROFESSIONAL ORGANIZATION",
+   "ordered": "2025-03-07",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723152",
+   "amount": 10000,
+   "agency": "Department of Parks and Recreation",
+   "commodity": "Food",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723153",
+   "amount": 23973.86,
+   "agency": "Department of Parks and Recreation",
+   "commodity": "SHOVELS, SAFETY, POLYPROPYLENE, SPARK RESISTANT",
+   "ordered": "2025-03-08",
+   "status": "Received"
+  },
+  {
+   "order": "PO723154",
+   "amount": 250000,
+   "agency": "District Department of Transportation",
+   "commodity": "TREE REMOVAL SERVICE",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723156",
+   "amount": 100000,
+   "agency": "Department of Behavioral Health",
+   "commodity": "Mental Health Management Services, Including Operations, Facilities Maintenance, Nursing, Food Service, etc. 24/7",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723157",
+   "amount": 120000,
+   "agency": "Department of Behavioral Health",
+   "commodity": "Other Services Contracts, Power Plant",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723162",
+   "amount": 96000,
+   "agency": "Department of Insurance Securities and Banking",
+   "commodity": "PUBLIC RELATIONS SERVICES",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723163",
+   "amount": 17545.13,
+   "agency": "Office of the State Superintendent of Education",
+   "commodity": "MAINTENANCE AND LICENSE AGREEMENT SERVICES, MICROCOMPUTER SOFTWARE",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723164",
+   "amount": 5000,
+   "agency": "Office of the Attorney General",
+   "commodity": "Educational Research Services",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723165",
+   "amount": 250177.67,
+   "agency": "Department of General Services",
+   "commodity": "Buildings and Structure Maintenance and Repair (Portable, Modular, Fabricated, Pre-Fabricated, etc.)",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723166",
+   "amount": 21948,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Computer Software Manufacturing Services",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723167",
+   "amount": 24981,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "PROFESSIONAL DEVELOPMENT",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723168",
+   "amount": 65648.08,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Travel-In, Parking Fees",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723169",
+   "amount": 42900,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "UMPIRE AND REFEREE SERVICES",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723170",
+   "amount": 858.7,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Contracted Services, Travel, Hotel",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723171",
+   "amount": 50000,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "TRAINING, PROFESSIONAL DEVELOPMENT",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723172",
+   "amount": 10824,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SOCIAL STUDIES",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723173",
+   "amount": 14535,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Travel Agency Fees, Students",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723175",
+   "amount": 99036.67,
+   "agency": "Department of General Services",
+   "commodity": "Construction Equipment Maintenance and Repair (Not Otherwise Listed)",
+   "ordered": "2025-03-06",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723176",
+   "amount": 471471,
+   "agency": "Department of General Services",
+   "commodity": "Construction Equipment Maintenance and Repair (Not Otherwise Listed)",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723177",
+   "amount": 4687.5,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "TECHNOLOGY BASED CONFERENCING, INCLUDING AUDIO, VIDEO, WEB, ROOM-BASED AND WEBCASTING",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723179",
+   "amount": 10000,
+   "agency": "DC Health",
+   "commodity": "Health Information Services",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723180",
+   "amount": 7560,
+   "agency": "DC Health",
+   "commodity": "PROFESSIONAL ORGANIZATION",
+   "ordered": "2025-03-06",
+   "status": "Received"
+  },
+  {
+   "order": "PO723181",
+   "amount": 184396.8,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-07",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO723183",
+   "amount": 90000,
+   "agency": "Department of Corrections",
+   "commodity": "ACCESSORIES AND SUPPLIES, CONVEYORS",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723184",
+   "amount": 8027.6,
+   "agency": null,
+   "commodity": "PROFESSIONAL LICENSE RENEWAL",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723185",
+   "amount": 31000,
+   "agency": "Department of Human Services",
+   "commodity": "OFFICE SUPPLIES, GENERAL (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-10",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723187",
+   "amount": 2336,
+   "agency": "Department of Forensic Sciences",
+   "commodity": "Medical Supplies and Pharmaceuticals (Not Otherwise Classified), CBRNE",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723188",
+   "amount": 10000,
+   "agency": "Department of General Services",
+   "commodity": "Maintenance Services, Building (Not Otherwise Classified)",
+   "ordered": "2025-03-07",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723189",
+   "amount": 115020,
+   "agency": "Metropolitan Police Department",
+   "commodity": "MAINTENANCE AND SUPPORT, SOFTWARE, MAINFRAME",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723190",
+   "amount": 257785.64,
+   "agency": "Office of the Attorney General",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-07",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO723191",
+   "amount": 455238.15,
+   "agency": "Department of General Services",
+   "commodity": "Maintenance Services, Building (Not Otherwise Classified)",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723192",
+   "amount": 165907.5,
+   "agency": "Department of Motor Vehicles",
+   "commodity": "MAINTENANCE AND LICENSE AGREEMENT SERVICES, MICROCOMPUTER SOFTWARE",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723193",
+   "amount": 364950,
+   "agency": "Department of General Services",
+   "commodity": "ELECTRICAL MAINTENANCE AND REPAIR SERVICES",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723194",
+   "amount": 839111.3300000001,
+   "agency": "Department of General Services",
+   "commodity": "DISPOSAL SERVICES, SOLID WASTE, INCLUDING PICK-UP AND HAULING TO DISPOSAL SITE. SOLID WASTE TO CONSIST OF FOOD WASTE, RUBBISH, BULK TRASH, STREET DIRT, AND DEMOLITION WASTES.",
+   "ordered": "2025-03-07",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723195",
+   "amount": 100000,
+   "agency": "Department of General Services",
+   "commodity": "DISPOSAL SERVICES, SOLID WASTE, INCLUDING PICK-UP AND HAULING TO DISPOSAL SITE. SOLID WASTE TO CONSIST OF FOOD WASTE, RUBBISH, BULK TRASH, STREET DIRT, AND DEMOLITION WASTES.",
+   "ordered": "2025-03-07",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723196",
+   "amount": 661.65,
+   "agency": "Office of the Attorney General",
+   "commodity": "TRANSCRIPTION SERVICES, LEGAL",
+   "ordered": "2025-03-07",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO723197",
+   "amount": 969.9,
+   "agency": "Office of the Attorney General",
+   "commodity": "TRANSCRIPTION SERVICES, LEGAL",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723198",
+   "amount": 2447.5,
+   "agency": "DC Public Library",
+   "commodity": "MISCELLANEOUS PROMOTIONAL ITEMS, IMPRINTED",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723199",
+   "amount": 5518.5,
+   "agency": "DC Public Library",
+   "commodity": "PAPER FOR LASER PRINTERS",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723200",
+   "amount": 5000,
+   "agency": "DC Public Library",
+   "commodity": "ACCESS SERVICES, E-BUSINESS ADVISORY AND RESEARCH",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723201",
+   "amount": 9800,
+   "agency": "DC Health",
+   "commodity": "ADMINISTRATIVE/MANAGEMENT",
+   "ordered": "2025-03-07",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723202",
+   "amount": 9920,
+   "agency": "Department of Behavioral Health",
+   "commodity": "CARPENTRY SERVICES, TO INCLUDE INSTALLATION, RENOVATION, AND RESTORATION",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723203",
+   "amount": 44124,
+   "agency": "Department of Behavioral Health",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-07",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723204",
+   "amount": 9747,
+   "agency": "District Department of Transportation",
+   "commodity": "Office Equipment and Supply Manufacturing Services",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723211",
+   "amount": 6000,
+   "agency": "Department of Behavioral Health",
+   "commodity": "Physician Credentialing Services",
+   "ordered": "2025-03-10",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723212",
+   "amount": 424.4,
+   "agency": "Office of the Attorney General",
+   "commodity": "DEPOSITIONS AND EXPERT WITNESS TESTIMONY (OCC USE ONLY)",
+   "ordered": "2025-03-07",
+   "status": "Received"
+  },
+  {
+   "order": "PO723213",
+   "amount": 27150,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "WORLD LANGUAGES",
+   "ordered": "2025-03-07",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723214",
+   "amount": 990000,
+   "agency": "District Department of Transportation",
+   "commodity": "Paving/Resurfacing, Highway and Road",
+   "ordered": "2025-03-10",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723218",
+   "amount": 1040,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SWEATSHIRTS",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723224",
+   "amount": 13386.64,
+   "agency": "District Department of Transportation",
+   "commodity": "IMPROVEMENTS, ROAD AND INTERSECTION",
+   "ordered": "2025-03-08",
+   "status": "Received"
+  },
+  {
+   "order": "PO723225",
+   "amount": 47232.18,
+   "agency": "Metropolitan Police Department",
+   "commodity": "MAINTENANCE AND SUPPORT, SOFTWARE, MAINFRAME",
+   "ordered": "2025-03-08",
+   "status": "Received"
+  },
+  {
+   "order": "PO723231",
+   "amount": 22690,
+   "agency": "Department of Employment Services",
+   "commodity": "NUMBERING PAMPHLETS, BOOKLETS, BOOKS, AND OTHER BOUND MATERIAL COMPOSED OF MULTIPLE PAGES",
+   "ordered": "2025-03-08",
+   "status": "Received"
+  },
+  {
+   "order": "PO723234",
+   "amount": 541881.31,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-08",
+   "status": "Received"
+  },
+  {
+   "order": "PO723235",
+   "amount": 130000,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-08",
+   "status": "Received"
+  },
+  {
+   "order": "PO723237",
+   "amount": 263400,
+   "agency": "Department of General Services",
+   "commodity": "Construction Management Services",
+   "ordered": "2025-03-08",
+   "status": "Canceled"
+  },
+  {
+   "order": "PO723244",
+   "amount": 775292,
+   "agency": "Department of General Services",
+   "commodity": "JANITORIAL/CUSTODIAL SERVICES",
+   "ordered": "2025-03-08",
+   "status": "Received"
+  },
+  {
+   "order": "PO723245",
+   "amount": 450,
+   "agency": "Council of the District of Columbia",
+   "commodity": "PRINTING OF BUSINESS CARDS, ONE COLOR, SPECIAL FINISH OR LINEN STOCK",
+   "ordered": "2025-03-09",
+   "status": "Received"
+  },
+  {
+   "order": "PO723248",
+   "amount": 1000,
+   "agency": "Public Service Commission",
+   "commodity": "PRINTING OF BUSINESS CARDS",
+   "ordered": "2025-03-09",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723249",
+   "amount": 6735,
+   "agency": "Public Service Commission",
+   "commodity": "MISCELLANEOUS PROMOTIONAL ITEMS, IMPRINTED",
+   "ordered": "2025-03-09",
+   "status": "Received"
+  },
+  {
+   "order": "PO723250",
+   "amount": 4022.92,
+   "agency": "Public Service Commission",
+   "commodity": "MOVING AND STORAGE SERVICES, OFFICE",
+   "ordered": "2025-03-09",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723251",
+   "amount": 5043.5,
+   "agency": "District of Columbia National Guard",
+   "commodity": "For Credit Classes, Seminars, Workshops, etc.",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723254",
+   "amount": 176.9,
+   "agency": "Office of the Attorney General",
+   "commodity": "TRANSCRIPTION SERVICES, LEGAL",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723256",
+   "amount": 732670.65,
+   "agency": "Department of Licensing and Consumer Protection",
+   "commodity": "MAINTENANCE AND SUPPORT. SOFTWARE CONFIGURATION MANAGEMENT",
+   "ordered": "2025-03-10",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723259",
+   "amount": 607157,
+   "agency": "Council of the District of Columbia",
+   "commodity": "CONSULTING SERVICES (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723266",
+   "amount": 5840,
+   "agency": "Department of Corrections",
+   "commodity": "SECURITY ACCESS SYSTEMS EXIT DOOR, INCLUDING HARDWARE",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723267",
+   "amount": 6195,
+   "agency": "Department of Parks and Recreation",
+   "commodity": "Registration Fees",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723268",
+   "amount": 2327.29,
+   "agency": "Department of Corrections",
+   "commodity": "ACCESSORIES AND SUPPLIES, CONVEYORS",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723269",
+   "amount": 9800,
+   "agency": "Office of the Chief Medical Examiner",
+   "commodity": "SCANNERS, COMPUTER, HAND HELD, W/6 FT. MIN. CABLES, BRAND AND MODEL LISTED OR EQUAL",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723272",
+   "amount": 668,
+   "agency": "District of Columbia National Guard",
+   "commodity": "For Credit Classes, Seminars, Workshops, etc.",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723276",
+   "amount": 65625,
+   "agency": "Department of Employment Services",
+   "commodity": "EDUCATIONAL/TRAINING",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723278",
+   "amount": 63206.4,
+   "agency": "Department of Employment Services",
+   "commodity": "EDUCATIONAL/TRAINING",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723280",
+   "amount": 62400,
+   "agency": "Department of Employment Services",
+   "commodity": "EDUCATIONAL/TRAINING",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723281",
+   "amount": 42500,
+   "agency": "Department of Employment Services",
+   "commodity": "EDUCATIONAL/TRAINING",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723282",
+   "amount": 46500,
+   "agency": "Department of Employment Services",
+   "commodity": "EDUCATIONAL/TRAINING",
+   "ordered": "2025-03-10",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723284",
+   "amount": 12441,
+   "agency": "Office of Unified Communications",
+   "commodity": "MAINTENANCE AND LICENSE AGREEMENT SERVICES, MICROCOMPUTER SOFTWARE",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723285",
+   "amount": 750,
+   "agency": "District of Columbia National Guard",
+   "commodity": "For Credit Classes, Seminars, Workshops, etc.",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723287",
+   "amount": 70165,
+   "agency": "Department of Energy and Environment",
+   "commodity": "MONITORING SERVICES, AIR QUALITY",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723289",
+   "amount": 10000,
+   "agency": "Office of Disability Rights",
+   "commodity": "INTERPRETER, SIGN LANGUAGE",
+   "ordered": "2025-03-10",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723290",
+   "amount": 1497.94,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "SUBSCRIPTIONS, SOFTWARE LICENSING, CLOUD BASED",
+   "ordered": "2025-03-11",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723291",
+   "amount": 18254.32,
+   "agency": "Department of Energy and Environment",
+   "commodity": "MICROCOMPUTERS, HANDHELD",
+   "ordered": "2025-03-10",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723292",
+   "amount": 25525,
+   "agency": "Office of the People?s Counsel for the District of Columbia",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723293",
+   "amount": 20000,
+   "agency": "Office of the People?s Counsel for the District of Columbia",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723294",
+   "amount": 10000,
+   "agency": "DC Health",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723295",
+   "amount": 5000,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Student Activities Services",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723296",
+   "amount": 196.08,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SUPPLIES, SCHOOL, VARIOUS (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723299",
+   "amount": 2400,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "EDUCATIONAL TRAINING CONSULTANT SERVICES",
+   "ordered": "2025-03-10",
+   "status": "Received"
+  },
+  {
+   "order": "PO723301",
+   "amount": 300000,
+   "agency": "Metropolitan Police Department",
+   "commodity": "MAINTENANCE AND SUPPORT, SOFTWARE, MAINFRAME",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723302",
+   "amount": 44136.74,
+   "agency": "Metropolitan Police Department",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723303",
+   "amount": 17360.4,
+   "agency": "Metropolitan Police Department",
+   "commodity": "MAINTENANCE AND SUPPORT, SOFTWARE, MAINFRAME",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723304",
+   "amount": 19800,
+   "agency": "Metropolitan Police Department",
+   "commodity": "MAINTENANCE AND SUPPORT, SOFTWARE, MAINFRAME",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723305",
+   "amount": 10000,
+   "agency": "Department of Public Works",
+   "commodity": "Weather Forecasting Services",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723308",
+   "amount": 77880,
+   "agency": "Office of the State Superintendent of Education",
+   "commodity": "EDUCATIONAL TRAINING CONSULTANT SERVICES",
+   "ordered": "2025-03-11",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723309",
+   "amount": 23800,
+   "agency": "Department of Insurance Securities and Banking",
+   "commodity": "ADVERTISING, NEWSPAPER",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723311",
+   "amount": 8480.17,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "CARTRIDGES, HP LASER AND LASER JET PRINTERS",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723313",
+   "amount": 9994.52,
+   "agency": "Department of Behavioral Health",
+   "commodity": "BURS, CARBIDE, DENTAL LABORATORY, H.P. SHANK, E CUTTER FOR CHROME, ACRYLIC OR STONE",
+   "ordered": "2025-03-11",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723314",
+   "amount": 70000,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "TRAINING, ON-SITE, INSTRUCTOR LED",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723315",
+   "amount": 6000,
+   "agency": "Department of Behavioral Health",
+   "commodity": "EDUCATIONAL TRAINING CONSULTANT SERVICES",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723316",
+   "amount": 9286.26,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "HEADPHONES, INCLUDING PARTS AND ACCESSORIES",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723317",
+   "amount": 14265.2,
+   "agency": "Department of Behavioral Health",
+   "commodity": "Religious Services",
+   "ordered": "2025-03-11",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723319",
+   "amount": 2400,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "EDUCATIONAL TRAINING CONSULTANT SERVICES",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723320",
+   "amount": 2145,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Bus Transportation Services, School",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723321",
+   "amount": 1000,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Bus Transportation Services, School",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723323",
+   "amount": 6840,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "TRANSPORTATION",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723324",
+   "amount": 3776.5,
+   "agency": "Department of Human Resources",
+   "commodity": "MICROCOMPUTERS, NOTEBOOK",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723327",
+   "amount": 95004,
+   "agency": "Department of Parks and Recreation",
+   "commodity": "Professional Services w/receipts (not 1099)",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723328",
+   "amount": 7200,
+   "agency": "Alcoholic Beverage and Cannabis Administration",
+   "commodity": "PARTS, TRAILER BODY",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723329",
+   "amount": 9000,
+   "agency": "DC Health",
+   "commodity": "ADMINISTRATIVE/MANAGEMENT",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723330",
+   "amount": 180000,
+   "agency": "District Department of Transportation",
+   "commodity": "CONSULTING SERVICES, CIVIL ENGINEER",
+   "ordered": "2025-03-11",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723331",
+   "amount": 7500,
+   "agency": "Commission on the Arts and Humanities",
+   "commodity": "Arts Services (Cultural, Design, Visual, etc.)",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723333",
+   "amount": 423600,
+   "agency": "Office of the Chief Technology Officer",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-11",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723334",
+   "amount": 647810.5,
+   "agency": "Department of Energy and Environment",
+   "commodity": "ENVIRONMENTAL",
+   "ordered": "2025-03-11",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723335",
+   "amount": 5270,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "CHARTER SERVICES, BUS",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723336",
+   "amount": 30473,
+   "agency": "Department of Employment Services",
+   "commodity": "MAINTENANCE SERVICES, WEBSITE",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723337",
+   "amount": 5300,
+   "agency": "Department of Energy and Environment",
+   "commodity": "DEFIBRILLATOR, EXTERNAL, AUTOMATIC (AED), INCLUDING PARTS AND ACCESSORIES",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723338",
+   "amount": 86137.94,
+   "agency": "District Department of Transportation",
+   "commodity": "FACILITY MANAGEMENT SERVICES",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723339",
+   "amount": 9900,
+   "agency": "Department of Parks and Recreation",
+   "commodity": "Professional Services w/receipts (not 1099)",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723341",
+   "amount": 1862.5,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SNACKS, COMBINATION",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723343",
+   "amount": 97440,
+   "agency": "District Department of Transportation",
+   "commodity": "TRAFFIC AND TRANSPORTATION ENGINEERING",
+   "ordered": "2025-03-11",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723344",
+   "amount": 145850.25,
+   "agency": "Department of Public Works",
+   "commodity": "REMEDIATION SERVICES, ENVIRONMENTAL, TO INCLUDE TESTING, CLEANUP, REMOVAL AND DISPOSAL OF HAZARDOUS AND NON-HAZARDOUS MATERIALS OF KNOWN AND UNKNOWN ORIGIN AND SUBSTANCE",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723345",
+   "amount": 6962.56,
+   "agency": "Homeland Security and Emergency Management Agency",
+   "commodity": "Computer Software Manufacturing Services",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723346",
+   "amount": 14060,
+   "agency": "District of Columbia National Guard",
+   "commodity": "Maintenance Services, Building (Not Otherwise Classified)",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723347",
+   "amount": 57000,
+   "agency": "Department of Housing and Community Development",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-11",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO723348",
+   "amount": 9500,
+   "agency": "Department of Employment Services",
+   "commodity": "Contracted Services, Proof, Edit, Illustrate",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723349",
+   "amount": 6215,
+   "agency": "Department of General Services",
+   "commodity": "Building Construction, Commercial and Institutional",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723350",
+   "amount": 6544,
+   "agency": "Department of General Services",
+   "commodity": "Building Construction, Commercial and Institutional",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723351",
+   "amount": 6180,
+   "agency": "Department of General Services",
+   "commodity": "Building Construction, Commercial and Institutional",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723352",
+   "amount": 6215,
+   "agency": "Department of General Services",
+   "commodity": "Building Construction, Commercial and Institutional",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723354",
+   "amount": 6620,
+   "agency": "Department of General Services",
+   "commodity": "Building Construction, Commercial and Institutional",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723355",
+   "amount": 5620,
+   "agency": "Department of General Services",
+   "commodity": "Building Construction, Commercial and Institutional",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723356",
+   "amount": 6040,
+   "agency": "Department of General Services",
+   "commodity": "Building Construction, Commercial and Institutional",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723357",
+   "amount": 15385,
+   "agency": "Department of General Services",
+   "commodity": "Building Construction, Commercial and Institutional",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723358",
+   "amount": 9500,
+   "agency": "Department of Insurance Securities and Banking",
+   "commodity": "Sponsorships, All Types",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723360",
+   "amount": 2895,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SITE LICENSE",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723362",
+   "amount": 23460,
+   "agency": "Department of General Services",
+   "commodity": "Acoustical Ceilings and Walls: Cleaning, Installation, Restoration, Maintenance and Repair (Including Panel Wall Systems)",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723363",
+   "amount": 10000,
+   "agency": "Department of Energy and Environment",
+   "commodity": "OUTREACH SERVICES",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723364",
+   "amount": 4000,
+   "agency": "Office of the Attorney General",
+   "commodity": "EDUCATIONAL TRAINING CONSULTANT SERVICES",
+   "ordered": "2025-03-11",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723365",
+   "amount": 1223,
+   "agency": "Department of General Services",
+   "commodity": "Building Construction, Commercial and Institutional",
+   "ordered": "2025-03-11",
+   "status": "Received"
+  },
+  {
+   "order": "PO723366",
+   "amount": 28241,
+   "agency": "Department of General Services",
+   "commodity": "BULBS, REPLACEMENTS",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723367",
+   "amount": 5000,
+   "agency": "Department of Housing and Community Development",
+   "commodity": "Professional Services, Subcontractor and Contractor >25000",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723369",
+   "amount": 25500,
+   "agency": "Department of General Services",
+   "commodity": "EXCAVATION, UNCLASSIFIED. ALL MATERIALS EXCAVATED SHALL BE DEFINED AS UNCLASSIFIED EXCAVATION. THIS WORK SHALL CONSIST OF EXCAVATING, REMOVING, DISPOSING AND BACKFILLING OF ALL MATERIALS.",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723370",
+   "amount": 137580,
+   "agency": "Department of General Services",
+   "commodity": "Electrical",
+   "ordered": "2025-03-12",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723373",
+   "amount": 20000,
+   "agency": "DC Public Library",
+   "commodity": "SERVICES, AUDIO/VIDEO, PUBLIC ADDRESS SYSTEM",
+   "ordered": "2025-03-12",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723374",
+   "amount": 105984,
+   "agency": "DC Public Library",
+   "commodity": "LANDSCAPE REPLACEMENT SERVICES",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723375",
+   "amount": 17260.59,
+   "agency": "DC Public Library",
+   "commodity": "Books, All Types (Library, School, etc.)",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723382",
+   "amount": 81901.72,
+   "agency": "Office of the Attorney General",
+   "commodity": "SOFTWARE, MAINFRAME, EXPERT, LATEST VERSION OR RELEASE LISTED",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723383",
+   "amount": 375000,
+   "agency": "Department of Forensic Sciences",
+   "commodity": "Forensic Services",
+   "ordered": "2025-03-12",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723384",
+   "amount": 147000,
+   "agency": "Department of Health Care Finance",
+   "commodity": "CONSULTING SERVICES RELATED TO THE IMPLEMENTATION OF SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Ordered"
+  },
+  {
+   "order": "PO723385",
+   "amount": 365551.46,
+   "agency": "Metropolitan Police Department",
+   "commodity": "CAMERA, VIDEO SURVEILLANCE, INDOOR/OUTDOOR, AND PARTS AND ACCESSORIES",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723388",
+   "amount": 1120.88,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "NOTEBOOKS, SPIRAL",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723390",
+   "amount": 30000,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Summer Youth Program",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723391",
+   "amount": 1959,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Printer Accessories and Supplies: Chemicals, Forms Tractors, Inks and Cartridges, Paper, Label Sheets, Sheet Feeders, Toner Cartridges, Wheels, etc., Environmentally Certified Products",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723392",
+   "amount": 99374.91,
+   "agency": "Office of the Chief Financial Officer",
+   "commodity": "MAINTENANCE, NETWORKING SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723393",
+   "amount": 80583.62,
+   "agency": "Department of Employment Services",
+   "commodity": "Human Services (Not Otherwise Classified)",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723395",
+   "amount": 125991.42,
+   "agency": "DC Health",
+   "commodity": "DECALS, PARKING PERMIT FOR VEHICLES",
+   "ordered": "2025-03-12",
+   "status": "Receiving"
+  },
+  {
+   "order": "PO723396",
+   "amount": 143705.18,
+   "agency": "District Department of Transportation",
+   "commodity": "MAINTENANCE AND LICENSE AGREEMENT SERVICES, MICROCOMPUTER SOFTWARE",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723397",
+   "amount": 99500,
+   "agency": "Fire and Emergency Medical Services",
+   "commodity": "Bags and Liners, Plastic: Garbage Can Liners, Janitor Cart Liners, Linen Hamper Liners, Litter Bags, Polyethylene Bags, etc., Including Biodegradable",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723398",
+   "amount": 32955,
+   "agency": "Office of the Deputy Mayor for Planning and Economic Development",
+   "commodity": "Economic Development, Domestic and Foreign",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723399",
+   "amount": 33024.3,
+   "agency": "Office of the Deputy Mayor for Planning and Economic Development",
+   "commodity": "Economic Development, Domestic and Foreign",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723400",
+   "amount": 32951.52,
+   "agency": "Office of the Deputy Mayor for Planning and Economic Development",
+   "commodity": "Economic Development, Domestic and Foreign",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723401",
+   "amount": 47267.33,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Microcomputers, Handheld, Laptop, and Notebook, Environmentally Certified Products",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723402",
+   "amount": 742452.55,
+   "agency": "Department of General Services",
+   "commodity": "Maintenance Services, Building (Not Otherwise Classified)",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723403",
+   "amount": 7982,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "Mats, All Kinds (Not Oth3602700erwise Classified)",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723405",
+   "amount": 770841.22,
+   "agency": "Department of General Services",
+   "commodity": "Maintenance Services, Building (Not Otherwise Classified)",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723406",
+   "amount": 170531.76,
+   "agency": "Metropolitan Police Department",
+   "commodity": "POLICE VEHICLES",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723409",
+   "amount": 4471.74,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "OFFICE SUPPLIES, GENERAL (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723410",
+   "amount": 1961.26,
+   "agency": "District of Columbia Public Schools",
+   "commodity": "SUPPLIES, SCHOOL, VARIOUS (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-12",
+   "status": "Received"
+  },
+  {
+   "order": "PO723411",
+   "amount": 9998.99,
+   "agency": "Office of Unified Communications",
+   "commodity": "OFFICE SUPPLIES, GENERAL (NOT OTHERWISE CLASSIFIED)",
+   "ordered": "2025-03-12",
+   "status": "Receiving"
+  }
+ ]
+}
