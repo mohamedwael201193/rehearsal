@@ -28,6 +28,11 @@ modules:
         function: probeResolver
       title: Rehearsal
       tooltip: Rehearse a spending policy
+  jira:workflowValidator:
+    - key: rehearsal-policy-gate
+      name: Rehearsal spending policy gate
+      description: Block transitions that violate the active published Confluence spending rule.
+      function: policyGate
   trigger:
     - key: rehearsal-request-events
       function: onRequestEvent
@@ -39,6 +44,8 @@ modules:
       handler: index.probeResolver
     - key: onRequestEvent
       handler: index.onRequestEvent
+    - key: policyGate
+      handler: index.validatePolicyTransition
 resources:
   - key: rehearsal-ui
     path: static/rehearsal-ui

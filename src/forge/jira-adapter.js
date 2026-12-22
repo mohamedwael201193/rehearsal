@@ -387,5 +387,14 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     return mapped;
   }
 
-  return { fetchRequests, fetchSingleRequest, listProjects, currentUserName, canEditTeams, seedSamples };
+  // For the workflow gate: the mapped request plus its current labels, read in one call.
+  async function fetchGateIssue(issueKey) {
+    if (typeof issueKey !== 'string' || !ISSUE_KEY.test(issueKey)) return null;
+    const fieldMap = await customFields();
+    const [issue] = await getIssues([issueKey], fieldsFor(fieldMap));
+    if (!issue) return null;
+    return { request: mapIssue(issue, fieldMap), labels: Array.isArray(issue.fields?.labels) ? issue.fields.labels : [] };
+  }
+
+  return { fetchRequests, fetchSingleRequest, fetchGateIssue, listProjects, currentUserName, canEditTeams, seedSamples };
 }

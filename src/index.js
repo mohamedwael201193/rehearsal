@@ -7,6 +7,7 @@ import { createJiraAdapter } from './forge/jira-adapter.js';
 import { createConfluenceAdapter } from './forge/confluence-adapter.js';
 import { createStorage } from './forge/storage.js';
 import { createDriftService } from './forge/drift.js';
+import { createPolicyValidator } from './forge/validator.js';
 import { createHandlers } from './forge/handlers.js';
 
 // Both packages are CommonJS: the bundler unwraps `default`, plain Node does not.
@@ -31,3 +32,7 @@ for (const [name, handler] of Object.entries(handlers)) resolver.define(name, ha
 
 export const probeResolver = resolver.getDefinitions();
 export const onRequestEvent = (event) => drift.onRequestEvent(event);
+
+// Optional Jira workflow gate: runs as the app and never queries Teamwork Graph.
+const validatePolicy = createPolicyValidator({ storage, appJira });
+export const validatePolicyTransition = (event) => validatePolicy(event);
