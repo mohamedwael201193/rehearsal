@@ -12,6 +12,7 @@
     "test": "node --test test/*.test.mjs",
     "verify": "node scripts/verify.mjs",
     "proof": "node scripts/proof.mjs",
+    "mcp": "node mcp/server.mjs",
     "build:web": "npm run build:web --prefix web",
     "build:forge": "npm run build:forge --prefix web"
   },
