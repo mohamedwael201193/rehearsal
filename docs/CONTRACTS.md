@@ -128,7 +128,6 @@ Every call returns `{ok: true, data}` or `{ok: false, error: {code, message}}`.
 | `listSpaces` | `{}` | `{spaces: [{id,key,name}]}` (max 50, visible to user) |
 | `publishToConfluence` | runRehearsal input plus `{spaceId \| pageId, parentId?, title?, undecidedDecisions?}` | `{page: {pageId,version,url}, receipt, publication: {ownerDecisionsHash,publicationDigest}, ownerDecisions, receiptSaved}` |
 | `getReceiptHistory` | `{limit?}` | `{receipts: [{receiptHash,contentHash,timestamp,mode,source,by,pageId,ownerDecisionsHash,publicationDigest,flipped,undecided,ownerDecisions}]}` |
-| `runProbe` | `{}` | probe result |
 
 ```
 Run {
