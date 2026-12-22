@@ -8,7 +8,7 @@ const plain = (n) => n.toLocaleString('en-US');
 /*
   A figure that springs to its new value. The first paint shows the value itself.
   `countOnEnter` also counts up from zero the first time it is seen.
-  Screen readers only ever get the final value.
+  Screen readers only ever get the final value, from the label, so the figure is in the text once.
 */
 export function Counter({ value, format = plain, className, instant = false, countOnEnter = false, ...rest }) {
   const ref = useRef(null);
@@ -37,9 +37,8 @@ export function Counter({ value, format = plain, className, instant = false, cou
   }, [countOnEnter, reduced, current]);
 
   return (
-    <span ref={ref} className={className ? `counter ${className}` : 'counter'} {...rest}>
+    <span ref={ref} className={className ? `counter ${className}` : 'counter'} role="img" aria-label={format(value)} {...rest}>
       <motion.span aria-hidden="true">{shown}</motion.span>
-      <span className="visually-hidden">{format(value)}</span>
     </span>
   );
 }

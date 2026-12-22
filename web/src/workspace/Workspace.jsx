@@ -112,6 +112,17 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
       {empty ? (loading ? <Loading /> : jiraEmpty(r) && !r.error ? <JiraEmpty r={r} /> : <Empty r={r} />) : (
         <>
         <AmountNotice r={r} onSeed={r.mode === 'forge' ? () => window.dispatchEvent(new CustomEvent('rehearsal:seed')) : null} />
+          {r.jiraFallback && (
+            <div className="ws-banner ws-fallback" role="status" data-testid="jira-fallback">
+              <span>0 matching purchase issues in Jira — showing 48 Q4 sample requests</span>
+              <span className="ws-fallback-actions">
+                {r.mode === 'forge' && (
+                  <button type="button" className="ws-mini" onClick={() => window.dispatchEvent(new CustomEvent('rehearsal:seed'))}>Seed 12 Jira issues</button>
+                )}
+                <button type="button" className="ws-mini" onClick={() => r.loadFromJql(r.jiraFallback.jql ?? '')}>Retry Jira JQL</button>
+              </span>
+            </div>
+          )}
           <WeeklyDriftStrip r={r} />
           <DraftBar r={r} />
           <PlaybackDeck playback={playback} requests={r.requests} result={result} />
@@ -146,7 +157,7 @@ export default function Workspace({ r, playback, onPublish, onPrint, tools = tru
               </p>
               {/* Announces settled results only, so dragging a slider or replaying stays quiet. */}
               <p className="ws-sr" aria-live="polite">
-                {r.result.summary.flipped} of {r.result.summary.total} answers change. {money(r.result.summary.flippedAmount)} affected.
+                {summary.flipped} of {view.answered} answers change. {money(summary.flippedAmount)} affected.
               </p>
               <Score
                 result={result} requests={r.requests} playhead={view.done ? undefined : answered}

@@ -10,6 +10,14 @@ export const FIX_GOALS = {
   no_new_refusals: { id: 'no_new_refusals', label: 'No new refusals' },
 };
 
+/* Human-readable clause reference: "Clause 3 (Purchases over $5,000 need VP approval)", never the internal id. */
+export function clauseRef(clause) {
+  const text = String(clause.rawText ?? '').replace(/\s+/g, ' ').trim();
+  const short = text.length > 44 ? text.slice(0, 43).trimEnd() + '…' : text;
+  const n = Number.isInteger(clause.index) ? clause.index + 1 : null;
+  return `${n ? `Clause ${n}` : 'Clause'}${short ? ` (${short})` : ''}`;
+}
+
 const formatMoney = (n) => `$${Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 
 function metricFor(result, goal) {
@@ -102,7 +110,7 @@ export function suggestFixes({
             id: key,
             kind: 'threshold',
             clauseId: clause.id,
-            label: `Change ${formatMoney(current)} to ${formatMoney(nextVal)} in ${clause.id}`,
+            label: `Change ${formatMoney(current)} to ${formatMoney(nextVal)} in ${clauseRef(clause)}`,
             dollarsMoved: Math.abs(nextVal - current),
             nextAst,
             nextText: nextAst.source,
@@ -122,7 +130,7 @@ export function suggestFixes({
           id: key,
           kind: 'disable_clause',
           clauseId: clause.id,
-          label: `Switch off ${clause.id}: "${clause.rawText.slice(0, 48)}${clause.rawText.length > 48 ? '…' : ''}"`,
+          label: `Switch off ${clauseRef(clause)}`,
           dollarsMoved: 0,
           nextAst,
           nextText: nextAst.source,
@@ -146,7 +154,7 @@ export function suggestFixes({
             id: key,
             kind: 'change_team',
             clauseId: clause.id,
-            label: `Change ${tok.value} to ${altTeam} in ${clause.id}`,
+            label: `Change ${tok.value} to ${altTeam} in ${clauseRef(clause)}`,
             dollarsMoved: 0,
             nextAst,
             nextText: nextAst.source,

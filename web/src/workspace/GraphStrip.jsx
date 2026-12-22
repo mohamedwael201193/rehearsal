@@ -24,6 +24,8 @@ export default function GraphStrip({ r }) {
 
   const teamsDecided = impact?.teams?.answersDecided ?? 0;
   const goalsDecided = impact?.goals?.answersDecided ?? 0;
+  // A draft with no goal sentence never reads the goal links, so "0 answers decided" would look broken.
+  const draftUsesGoals = (r.ast?.clauses ?? []).some((c) => c.enabled !== false && c.conditions?.goalLinked != null);
   const missedTeams = impact?.space?.missedTeams ?? [];
 
   return (
@@ -90,14 +92,26 @@ export default function GraphStrip({ r }) {
             <span className="ws-gs-name">Goal links</span>
             <span className={`ws-gs-badge is-${goalsStatus.toLowerCase()}`}>{goalsStatus}</span>
           </div>
-          <p className="ws-gs-metric">
-            {goalsEmptyOnSite && !disabled.goals
+          <p className="ws-gs-metric" data-testid="goals-metric">
+            {!draftUsesGoals
+              ? 'Not used in this draft'
+              : goalsEmptyOnSite && !disabled.goals
               ? 'No goals found on this site'
               : disabled.goals
                 ? `${goalsDecided} ${goalsDecided === 1 ? 'answer becomes' : 'answers become'} undecided`
                 : `${goalsDecided} ${goalsDecided === 1 ? 'answer' : 'answers'} decided`}
           </p>
           <p className="ws-gs-edge-id">jiraWorkItemGoals</p>
+          {!draftUsesGoals && r.policies?.some((p) => p.id === 'goal-backed') && (
+            <button
+              type="button"
+              className="ws-gs-sample-btn"
+              onClick={() => r.selectPolicy('goal-backed')}
+              data-testid="try-goal-draft"
+            >
+              Try Goal-backed draft
+            </button>
+          )}
           <label className="ws-gs-toggle">
             <span className="ws-switch">
               <input
