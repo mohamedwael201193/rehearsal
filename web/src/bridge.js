@@ -103,5 +103,11 @@ export function createBridge() {
       return invoke(name, JSON.parse(JSON.stringify(input)));
     });
   }
-  return createDemoBridge();
+  const demo = createDemoBridge();
+  // Local preview only: ?shell=forge on this machine shows the Jira app shell with sample data.
+  const host = globalThis.location?.hostname;
+  if ((host === 'localhost' || host === '127.0.0.1') && new URLSearchParams(globalThis.location.search).get('shell') === 'forge') {
+    return { ...demo, mode: 'forge' };
+  }
+  return demo;
 }

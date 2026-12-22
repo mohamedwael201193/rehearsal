@@ -3,7 +3,7 @@ import { motion, useAnimationFrame, useMotionValue, useReducedMotion, useTransfo
 import { SPRING_VALUE, useAmbient, useLoop } from '../motion/index.js';
 import { box, cylinder, ellipseRadii, polylineLength, prism, project, slicePolyline, toPath, trace } from './iso.js';
 import {
-  BASE, BASE_DEPTH, BED, CARD_HEIGHT, CONDUITS, HEIGHT, HUB, PAGE, PLATE, PRINTER, REST,
+  BASE, BASE_DEPTH, BED, CARD_HEIGHT, CONDUITS, HEIGHT, HUB, PAGE, PLATE, PRINTER, REST, OPENING,
   answeredIn, changedSteps, cubesOf, factsOf, frameAt, layoutStage, teamSpots,
 } from './heroModel.js';
 
@@ -322,7 +322,8 @@ export default function ReplayMachine({ r }) {
   const layout = useMemo(() => (size ? layoutStage(size.w, size.h) : null), [size]);
   const cols = Math.max(BED.cols, Math.ceil(cubes.length / BED.rows));
 
-  const clock = useRef(REST);
+  // Open mid-sweep, with cubes already answered, so the first paint is alive; reduced motion shows the finished rest.
+  const clock = useRef(reduced ? REST : OPENING);
   const springs = useRef([]);
   const cubeRefs = useRef([]);
   const slots = useRef([]);

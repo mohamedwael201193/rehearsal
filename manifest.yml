@@ -5,7 +5,7 @@ modules:
       resolver:
         function: probeResolver
       title: Rehearsal
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: resource:rehearsal-ui;favicon.svg
   confluence:globalPage:
     - key: rehearsal-confluence-page
       resource: rehearsal-ui

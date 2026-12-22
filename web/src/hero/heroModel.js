@@ -57,6 +57,8 @@ export function changedSteps(result, requests) {
 */
 export const LOOP = 9;
 export const REST = 6;
+/* First paint of an animated machine: mid-sweep, most of the bed answered. */
+export const OPENING = 4.2;
 export const PHASES = {
   draft: [0.35, 1.05],
   teams: [0.95, 1.65],

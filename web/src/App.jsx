@@ -5,6 +5,7 @@ import { AmbientProvider } from './motion/index.js';
 import { usePlayback } from './play/usePlayback.js';
 import Header from './shell/Header.jsx';
 import Footer from './shell/Footer.jsx';
+import ForgeShell from './shell/ForgeShell.jsx';
 import Hero from './hero/Hero.jsx';
 import CounterStage from './stage/CounterStage.jsx';
 import Features from './features/Features.jsx';
@@ -54,12 +55,12 @@ export class ErrorBoundary extends Component {
 
 const toWorkspace = () => document.getElementById('workspace')?.scrollIntoView();
 
-function Dashboard({ r, controls, onPublish, onPrint }) {
+function Dashboard({ r, controls, onPublish, onPrint, tools = true }) {
   const playback = usePlayback(r);
   useImperativeHandle(controls, () => ({ showEnd: () => playback.seek(playback.total) }));
   return (
     <div id="workspace" ref={playback.attach}>
-      <Workspace r={r} playback={playback} onPublish={onPublish} onPrint={onPrint} />
+      <Workspace r={r} playback={playback} onPublish={onPublish} onPrint={onPrint} tools={tools} />
     </div>
   );
 }
@@ -79,14 +80,12 @@ function Page({ bridge }) {
   const dialog = (
     <PrinterDialog r={r} open={printer.open} publication={printer.publication} onClose={() => setPrinter({ open: false, publication: null })} />
   );
-  const dashboard = <Dashboard r={r} controls={controls} onPublish={published} onPrint={print} />;
+  const dashboard = <Dashboard r={r} controls={controls} onPublish={published} onPrint={print} tools={r.mode !== 'forge'} />;
 
   if (r.mode === 'forge') {
     return (
       <main id="top">
-        <h1 className="visually-hidden">Rehearsal</h1>
-        <div className="wrap">{dashboard}</div>
-        <ReceiptPrinter r={r} />
+        <ForgeShell r={r} dashboard={dashboard} onPrint={print} />
         {dialog}
       </main>
     );

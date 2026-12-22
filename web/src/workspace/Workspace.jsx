@@ -17,7 +17,7 @@ import './workspace.css';
 
 const TEAMS = ['Engineering', 'Finance', 'HR', 'Marketing', 'Operations', 'Sales', 'Support'];
 
-export default function Workspace({ r, playback, onPublish, onPrint }) {
+export default function Workspace({ r, playback, onPublish, onPrint, tools = true }) {
   const rootRef = useRef(null);
   const [openKey, setOpenKey] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -99,7 +99,7 @@ export default function Workspace({ r, playback, onPublish, onPrint }) {
 
   return (
     <div ref={rootRef} className={`ws${openKey ? ' is-editing' : ''}`}>
-      {r.mode === 'forge' && <JiraTools r={r} />}
+      {r.mode === 'forge' && tools && <JiraTools r={r} />}
       {!empty && r.error && <p className="ws-banner is-error" role="alert">{r.error.message}</p>}
       {r.run?.warnings?.map((w) => <p key={w.code} className="ws-banner">{w.message}</p>)}
       {!empty && loading && <p className="ws-banner" role="status">Loading requests. The figures below are from the last load.</p>}
