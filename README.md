@@ -7,9 +7,9 @@
   <img alt="Runs on Atlassian: Eligible" src="https://img.shields.io/badge/Runs_on_Atlassian-Eligible-059669?style=for-the-badge&labelColor=0F172A">
   <img alt="0 external hosts" src="https://img.shields.io/badge/External_hosts-0-2563EB?style=for-the-badge&labelColor=0F172A">
   <img alt="Jira, Confluence and Teamwork Graph" src="https://img.shields.io/badge/Jira_%2B_Confluence-Teamwork_Graph-2563EB?style=for-the-badge&labelColor=0F172A">
-  <img alt="Tests: 346 of 346 passing" src="https://img.shields.io/badge/Tests-346%2F346-059669?style=for-the-badge&labelColor=0F172A">
+  <img alt="Tests: 361 of 361 passing" src="https://img.shields.io/badge/Tests-361%2F361-059669?style=for-the-badge&labelColor=0F172A">
   <img alt="Verify: 16 of 16 checks passing" src="https://img.shields.io/badge/Verify-16%2F16-059669?style=for-the-badge&labelColor=0F172A">
-  <img alt="Teamwork Graph: 4 curated queries" src="https://img.shields.io/badge/Teamwork_Graph-4_queries-2563EB?style=for-the-badge&labelColor=0F172A">
+  <img alt="Teamwork Graph: 5 curated queries" src="https://img.shields.io/badge/Teamwork_Graph-5_queries-2563EB?style=for-the-badge&labelColor=0F172A">
 </p>
 
 <h3 align="center">Before you publish a new spending rule, run it on last quarter's real requests<br>and see which answers would change.</h3>
@@ -67,7 +67,7 @@ Rehearsal fills that gap: it compiles the draft rule, replays it on past purchas
 
 ## Tour of the product
 
-Screenshots are from the current interface build (desktop at 1440 px, phone at 390 px, Forge shell at 1280 px), running on the 48-request sample quarter. The hero screenshots show the current suite, **346 of 346**, as recorded in `web/src/proof.json`.
+Screenshots are from the current interface build (desktop at 1440 px, phone at 390 px, Forge shell at 1280 px), running on the 48-request sample quarter. The hero screenshots show the current suite, **361 of 361**, as recorded in `web/src/proof.json`.
 
 ### 1 · Open mid-replay
 
@@ -136,6 +136,9 @@ The built-in sample quarter holds **48 invented requests** (FIN-101 to FIN-148),
 | `jiraWorkItemGoals` | Is the request linked to a goal? | Goal sentences, such as "not linked to a goal needs VP approval" |
 | `atlassianTeamMembers` | Who is on the named team? | Settles requests that depend on a team's roster |
 | `atlassianTeamsBySpace` | Which teams own this space? | Shows affected teams the announcement would miss |
+| `atlassianGoalUpdates` | What is the latest health of each linked goal? | Shows on track, at risk or off track next to the goal links (context only; it never changes an answer) |
+
+**Measured graph impact.** On the Goal-backed spending draft and the 48-request sample quarter, the same engine counts undecided requests as the edges are removed: **2** with the full graph, **6** without the team edges, **21** without the goal links, and **23** without the graph (**2 → 6 → 21 → 23**).
 
 **Remove this edge.** Replaying without one edge shows how many answers become undecided. If removing an edge changes nothing, the graph would be decoration; the count shows whether it is.
 
@@ -145,7 +148,9 @@ The built-in sample quarter holds **48 invented requests** (FIN-101 to FIN-148),
 
 **Smallest fix.** Given a goal (fewer undecided, fewer Finance reviews, no new refusals), Rehearsal tests real edits, such as moving one threshold to a nearby request amount, switching off one sentence or changing one team, and offers the least disruptive ones, worded as "Best of N edits tested".
 
-All four curated queries, "Remove this edge", the issue Rule check with the "This week" drift strip, and Smallest fix are live in the current build. The manifest declares **13 scopes** and **0 external egress hosts**, and the app is **Runs on Atlassian Eligible**. The issue panel is `jira:issueContext`; the `trigger` listens for `avi:jira:created:issue` and `avi:jira:updated:issue`.
+**Workflow Gate (Optional).** The manifest declares **6 Forge modules**. The sixth, `jira:workflowValidator` (`rehearsal-policy-gate`, shown to admins as "Rehearsal spending policy gate"), can be attached by a Jira administrator to any company-managed transition, such as Approve. It checks the issue against the active published rule with the same deterministic engine. It blocks requests the rule refuses, sends to VP approval or sends to Finance review, unless the issue carries the `rehearsal-approved` or `finance-approved` label. It lets everything else through: auto-approved requests, requests whose answer depends on team or goal data, and every transition while no rule is published. The gate runs as the app and never reads Teamwork Graph. The **Jira & Setup** section shows the gate, the rule it enforces and the bypass label.
+
+All five curated queries, "Remove this edge", the issue Rule check with the "This week" drift strip, and Smallest fix are live in the current build. The manifest declares **13 scopes** and **0 external egress hosts**, and the app is **Runs on Atlassian Eligible**. The issue panel is `jira:issueContext`; the `trigger` listens for `avi:jira:created:issue` and `avi:jira:updated:issue`.
 
 ---
 
@@ -173,7 +178,7 @@ All four curated queries, "Remove this edge", the issue Rule check with the "Thi
 
 ### Not done yet
 - Demo video.
-- A license file is not committed yet.
+- The MIT license is committed as [`LICENSE`](LICENSE).
 
 ---
 
@@ -182,9 +187,9 @@ All four curated queries, "Remove this edge", the issue Rule check with the "Thi
 <details>
 <summary><b>Test suite and verifier</b></summary>
 
-- `npm test`: **346 of 346 tests passed** (Node test runner).
+- `npm test`: **361 of 361 tests passed** (Node test runner).
 - `npm run verify`: **16 of 16 checks passed**, including the four sample drafts above, receipt verification, pinned content hash, tamper detection on one amount and one policy character, and the Teamwork Graph off-switch leaving team-dependent requests undecided.
-- `web/src/proof.json`, which the interface reads for its proof wall, records `tests: 346/346`, `verify: 16/16`, `externalHosts: 0` and `runsOnAtlassian: true`, generated by `node scripts/proof.mjs --runs-on-atlassian`.
+- `web/src/proof.json`, which the interface reads for its proof wall, records `tests: 361/361`, `verify: 16/16`, `externalHosts: 0` and `runsOnAtlassian: true`, generated by `node scripts/proof.mjs --runs-on-atlassian`.
 
 </details>
 
@@ -258,6 +263,6 @@ New Teamwork Graph scopes need `forge install --upgrade` and approval by an orga
 
 ## License
 
-No license file is committed yet.
+[MIT License](LICENSE) · Copyright (c) 2026 Mohamed Wael
 
 <p align="center"><sub>Rehearsal · Atlassian Forge for Jira and Confluence · Teamwork Graph · Runs on Atlassian</sub></p>

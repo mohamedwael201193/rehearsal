@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Rehearse a spending policy against past purchase requests in Jira before announcing it.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "node": ">=24"
   },
