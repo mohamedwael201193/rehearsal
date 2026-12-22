@@ -19,7 +19,7 @@ Setup is one step: write the rule and rehearse it on your existing requests befo
 - **Install (production):** [judge installation link](https://developer.atlassian.com/console/install/61cb3d9c-49e4-4072-8f75-c5c442b275e7?signature=AYABeAhdgAMM8h9Ggiulv%2F2851cAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB2YKVmKwjG%2BFGpQxjcz6mVgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDAzeP9pzST5r7mm%2FRgIBEIA7l1WgmN%2FoOgtV%2BLOYt7aAVippcrcRPO23rYMQddyI3fOLi%2Fv4dQZAaVi0wSVHiytxOzhfcAUDwUMahXYAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH1iZg5t7qtk7ILwF3nZCz2AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMa9RduWvOxY%2BKJEifAgEQgDviaZhYicx2TXfI6%2FY%2FObM9a6QqW4NGK6RzOcU704nXwiIIlWRSwIgcA%2F444iMbDBi4L5%2FXfM3wDfuSbAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbZ8zGERrBG8fAELUwd1s0EAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAy0OsxFSI4IL2qEzjUCARCAOwsqHNO81HLAJU9kCCXoTiIWyLj56PybTj5%2FhP9v77nVg2jHtmpAcUsCHDYlCh%2FygKOVUiwdYtMOu4tiAgAAAAAMAAAQAAAAAAAAAAAAAAAAAG%2FtrwL2i4GLl%2BBcxHoQkML%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIqH%2Bq9uPMqwaqbb7rtHX8pJEu8ygUK16aLdgNZCH1FzYPS3Y7BcUqOa%2FX20qgVMabtw5atf2jZLeD6KUfoPYt6qwI%3D&product=jira&product=confluence)
 - **No install:** [live web demo](https://rehearsal-policy.vercel.app), the same engine on 48 invented requests (sample data).
 - **Video:** not recorded yet.
-- Development 4.7.0, production 3.4.0, from commit `af40e30`.
+- Development 4.8.0, production 3.5.0, from commit `e3a8be0`.
 
 ## A week with Rehearsal
 
@@ -75,9 +75,9 @@ Turning Goal links off made BURN-9 to 13 undecided ($19,080), with 5 of 13 chang
 
 The weekly check in that build reported 14 requests, 6 drifted, $33,210 exposure. It is 14 and not 13 because the rehearsal reads the 13 issues labelled `purchase-request` (BURN-1 to BURN-14 without BURN-4), while the weekly check also counts BURN-4, a $25,000 vendor renewal that has an amount but no label.
 
-<img src="docs/screenshots/06-forge-jira-shell.png" alt="Rehearsal inside Jira: the weekly strip, 7 of 13 answers changed and the Teamwork Graph panel" width="100%">
+<img src="docs/screenshots/06-forge-jira-shell.png" alt="Rehearsal inside Jira on development 4.1.0, an earlier layout: the weekly strip, 7 of 13 answers changed and the Teamwork Graph panel" width="100%">
 
-<sub>Live Jira on `burnrate.atlassian.net`, development 4.1.0, demonstration issues.</sub>
+<sub>Live Jira on `burnrate.atlassian.net`, development 4.1.0, demonstration issues. The workspace layout has changed since.</sub>
 
 ## Rule types
 
@@ -210,9 +210,9 @@ The obsidian counter stage shows **21/48** past requests that would get a differ
 
 ### 3 · Edit the rule and watch the score
 
-<img src="docs/screenshots/03-dashboard-interactive.png" alt="Interactive dashboard on the Sales Discounts sample pack: queue and dollar impact, the Teamwork Graph strip with goal health, percent rules with toggles, suggested fixes and the score" width="100%">
+<img src="docs/screenshots/03-dashboard-interactive.png" alt="Dashboard on the Sales Discounts sample pack: pack and draft pickers, the replay bar, four summary tiles, percent rules with switches, the score and the request list" width="100%">
 
-The dashboard plays the replay request by request. Each sentence of the rule has a switch, and amounts, percentages, day counts and team names are editable inline with undo and redo. The score places every request on the line of its answer; a changed request keeps a stem back to its old line, so the direction of each change is visible.
+The dashboard plays the replay request by request. Each sentence of the rule has a switch, and amounts, percentages, day counts and team names are editable inline with undo and redo. The score places every request on the line of its answer; a changed request keeps a stem back to its old line, so the direction of each change is visible. Four tiles (impact, first-review queue, publish readiness, weekly guard) each open their full detail.
 
 ### 4 · Walk the story, leave with a receipt
 
@@ -335,7 +335,7 @@ The built-in procurement quarter holds **48 invented requests** (FIN-101 to FIN-
 | Missing team data never decides a request | `npm run verify` | `test/twg.test.mjs` |
 | 0 external hosts | Inspect `permissions` in the manifest | `manifest.yml` |
 | Runs on Atlassian eligible | `forge deploy` eligibility output | `manifest.yml` |
-| Deployed Forge versions | `forge eligibility` per environment | development 4.7.0, production 3.4.0, commit `af40e30` |
+| Deployed Forge versions | `forge eligibility` per environment | development 4.8.0, production 3.5.0, commit `e3a8be0` |
 | Sample draft results in [Policy packs](#policy-packs) | `npm run verify` | `src/data/q4-finance-ledger.js`, `src/data/policy-packs.js` |
 
 ## Run it yourself
