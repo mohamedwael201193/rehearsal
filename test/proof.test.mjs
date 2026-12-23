@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { externalHosts, parseTests, parseVerify } from '../scripts/proof.mjs';
+import { externalHosts, parseAttacks, parseTests, parseVerify } from '../scripts/proof.mjs';
 
 const tap = (tests, pass, fail = 0, cancelled = 0) => `ok 1 - a\n# tests ${tests}\n# suites 0\n# pass ${pass}\n# fail ${fail}\n# cancelled ${cancelled}\n`;
 
@@ -20,6 +20,13 @@ test('verifier figures come from its PASS and FAIL lines', () => {
   assert.throws(() => parseVerify('PASS  a\nFAIL  b\n', 1));
   assert.throws(() => parseVerify('PASS  a\n', 1));
   assert.throws(() => parseVerify('', 0));
+});
+
+test('attack figures come only from a run where everything held', () => {
+  const line = (a, b = 40, honest = 6, removals = 37) => `x\n${a} of ${b} attacks blocked. ${honest} of 6 honest requests allowed. ${removals} of 37 check removals let their attack through.\n`;
+  assert.deepEqual(parseAttacks(line(40), 0), { blocked: 40, total: 40, honest: 6, removals: 37 });
+  for (const bad of [line(39), line(40, 40, 5), line(40, 40, 6, 36), line(0, 0), '']) assert.throws(() => parseAttacks(bad, 0));
+  assert.throws(() => parseAttacks(line(40), 1));
 });
 
 test('external hosts are the distinct entries under permissions.external', () => {

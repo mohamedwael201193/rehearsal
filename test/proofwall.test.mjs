@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { changedRows, checks, twoRows } from '../web/src/proof/proofModel.js';
@@ -22,4 +23,13 @@ test('the bands hold changed requests only, split in two rows', () => {
   const [first, second] = twoRows(rows);
   assert.equal(first.length + second.length, 21);
   assert.equal(first[0].key, 'FIN-101');
+});
+
+test('every attack shown on the page is one the suite runs', async () => {
+  const { attackList } = await import('../scripts/attacks.mjs');
+  const names = new Set(attackList().map(([name]) => name));
+  const page = readFileSync(new URL('../web/src/features/GateDiagram.jsx', import.meta.url), 'utf8');
+  const shown = [...page.matchAll(/attack: '([^']+)'/g)].map((m) => m[1]);
+  assert.equal(shown.length, 6);
+  for (const name of shown) assert.ok(names.has(name), name);
 });

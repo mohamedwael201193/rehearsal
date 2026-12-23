@@ -353,10 +353,12 @@ function amountsOf(original) {
   const plain = original.replace(/(?<![\p{L}])(?:\p{Lu}\p{L}+\s+){1,5}(?:Dollars|Pounds|Euros)\s+\((?=[$£€])/gu, (m) => ' '.repeat(m.length));
   const amounts = findAmounts(plain).filter((a, i, all) => !all.slice(0, i).some((b) => ['min', 'max', 'minInclusive', 'maxInclusive', 'currency'].every((k) => a[k] === b[k])));
   if (amounts.length > 1) refuse('Two amounts cannot be attached to the right parts of this sentence.');
+  if (!amounts.length && WORDED_MONEY.test(original)) refuse('An amount written in words is not read. Write it in figures, such as $5,000.');
   if (/(?![$€£])\p{Sc}/u.test(original)) refuse('Only US dollars, euros and pounds are read.');
   if (amounts.length && PERIOD.test(original)) refuse('A total over a period is not read from this wording.');
   return amounts;
 }
+const WORDED_MONEY = W(String.raw`(?:hundred|thousand|million|ten|fifty|twenty|thirty|forty|sixty|seventy|eighty|ninety)\s+(?:US\s+)?(?:dollars|pounds|euros)`);
 const PERIOD = W(String.raw`spend(?!ing\s+limit)|combined|weekly|daily|monthly|quarterly|yearly|annual|annually|(?:per|a|each|every)\s+(?:day|week|month|quarter|year|annum|night|person)`);
 
 // What an obligation verb is applied to.

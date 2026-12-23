@@ -403,3 +403,10 @@ test('50,000 characters finish quickly', () => {
   for (const input of inputs) compilePolicy(input);
   assert.ok(performance.now() - started < 5000);
 });
+
+test('an initialism such as U.S. does not end a sentence, unless a new one clearly starts', () => {
+  const texts = (t) => compilePolicy(t).clauses.map((c) => c.rawText);
+  assert.equal(texts('Accounts with U.S. Bank must be approved by the Controller.').length, 1);
+  assert.equal(texts('Forward the form to the D.O. business department.').length, 1);
+  assert.deepEqual(texts('Purchases over $500 need approval in the U.S. All other purchases are auto-approved.').length, 2);
+});

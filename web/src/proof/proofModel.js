@@ -18,6 +18,10 @@ export function checks(proof) {
       source: `Seeded property suite (seed ${proof.fuzz.seed})`,
     }] : []),
     { id: 'verify', ...run(proof.verify), title: 'verifier checks passing', source: 'Recorded from npm run verify' },
+    ...(proof.attacks ? [{
+      id: 'attacks', figure: `${proof.attacks.blocked}/${proof.attacks.total}`, ok: proof.attacks.total > 0 && proof.attacks.blocked === proof.attacks.total,
+      title: 'attacks on the approval gate blocked', source: 'Recorded from npm run attacks',
+    }] : []),
     { id: 'platform', figure: platform.value, ok: true, title: platform.label, source: platform.source },
     {
       id: 'hosts', figure: String(proof.externalHosts), ok: proof.externalHosts === 0,

@@ -16,13 +16,17 @@ const EVIDENCE = {
   approval: /approv|authori[sz]|sign|consent|permission|agree|ratif|sanction|accept|endors|clear(?:ed|ance)|vote|award|confirm/,
   quotes: /quot|bid|estimate|price|offer|proposal|tender/,
   competitive_bid: /compet|tender|\bbid|solicit|rf[pqt]|itt|\bifb|proposal|advertis|open market|procurement process/,
-  purchase_order: /order|requisition|\bpos?\b/,
+  // The order itself has to be asked for. "Against an approved purchase order" and "the order will be amended" mention one.
+  purchase_order: /\b(?:without|no|not|only|require[sd]?|needs?|needed|raise[sd]?|obtain(?:ed)?|issue[sd]?|submit(?:ted)?|creat\w+|plac(?:e|ed|ing)|prepare[sd]?|complete[sd]?|use[sd]?|using|have|has|by|through|via|with|on|request|make|made)\b[^.;]{0,50}\b(?:orders?|requisitions?|pos?)\b|\b(?:orders?|requisitions?|pos?)\b[^.;]{0,50}\b(?:is|are|be|requires?)\s+(?:\w+\s+)?(?:required|needed|necessary|mandatory|raised|issued|obtained|completed|submitted|created|prepared|used|placed|provided|generated)\b/,
   contract: /contract|agreement/,
   prohibited: /\bnot\b|n't|\bno\b|never|cannot|only|prohibit|forbid|ban|disallow|unallow|without|limit|restrict|exclu|sole|neither|nor\b|unacceptable|ineligible|refus|unless|until|at all times|must be/,
 };
 
+// Asked only when several duties are named: a passing remark is often added as one more paper to send.
+const PAPERS = /\bforms?\b|receipt|invoice|record|document|report|\bfiles?\b|\bfiled\b|writ(?:ing|ten)|\blog(?:s|ged)?\b|statement|certif|cop(?:y|ies)|paper|claim|justif|evidence|note|regist|sign|attach|voucher|memo|email|e-mail|letter|application|declar|list|minutes|contract|agreement|reconcil|keep|kept|retain|maintain|submit|detail|description|specification|summary|quot|proof|confirm|rationale|reason|request|requisition|order|database|system|enter/;
+
 /* Something that must, may or must not happen. A sentence without it describes; it asks for nothing. */
-const DEMANDS = /\b(?:must|shall|should|may|can|cannot|will|won't|need|needs|needed|require[sd]?|requirement|mandatory|necessary|only|not|no|never|prohibited|forbidden|permitted|allowed|authori[sz]ed|entitled|eligible|obliged|obligated|responsible|expected|ensure|agree|subject to|(?:is|are|has|have) to|without|before|prior to)\b|n't\b/;
+const DEMANDS = /\b(?:must|shall|should|may|can|cannot|will|won't|need|needs|needed|require[sd]?|requirement|mandatory|necessary|only|not|no|never|prohibited|forbidden|permitted|allowed|authori[sz]ed to|entitled|eligible|obliged|obligated|responsible|expected|ensure|agree|subject to|(?:is|are|has|have) to|without|before|prior to)\b|n't\b/;
 /* "The required goods" names goods, and "approvals an agency may require" ends there: neither asks for anything. */
 const NOT_A_DEMAND = /\b(?:the|any|all|its|their|for) (?:\w+ )?required (?=\w)(?!to\b|by\b|for\b|in\b|when\b|if\b)|\b(?:may|might|will|shall) require(?=[.,;)]|$)/g;
 const ORDERS = /^(?:(?:please|note|always|then|also)[:,]? )?(?:obtain|get|seek|request|submit|attach|include|complete|retain|keep|forward|send|use|do|make|provide|record|return|sign|raise|create|ensure|check|notify|report|contact|issue|follow|pay|purchase|buy|order|avoid|document|file|upload|enter|select|prepare|review|verify)\b/;
@@ -66,6 +70,9 @@ export function checkReading(sentence, proposal) {
   for (const action of proposal.actions) {
     if (!ACTION_TYPES.includes(action?.type)) return { dropped: 'an unknown kind of duty was named' };
     if (!quoted(action.quote, text)) return { dropped: 'a quoted part is not in the sentence' };
+    // One of several duties that its own words do not show is left out; the rest may still hold.
+    const shows = { purchase_order: EVIDENCE.purchase_order, documentation: PAPERS }[action.type];
+    if (proposal.actions.length > 1 && shows && !shows.test(flat(action.quote))) continue;
     if (EVIDENCE[action.type] && !EVIDENCE[action.type].test(flat(action.type === 'approval' && action.who ? text : action.quote))) return { dropped: `the quoted part does not show ${action.type.replace('_', ' ')}` };
     if (action.type === 'approval') {
       if (action.who && !has(action.who)) return { dropped: 'an approver is not in the sentence' };
@@ -79,6 +86,8 @@ export function checkReading(sentence, proposal) {
       requires.push({ type, ...(count && { count }), ...(['conduct', 'other'].includes(type) && { text: sentence }) });
     }
   }
+
+  if (!requires.length) return { dropped: 'no duty was shown by the words' };
 
   // "Another duty" beside a named one says nothing more: the whole sentence is shown either way.
   if (requires.some((r) => r.type !== 'other')) requires.splice(0, requires.length, ...requires.filter((r) => r.type !== 'other'));

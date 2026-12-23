@@ -293,6 +293,8 @@ function parseMoney(raw) {
 
 // ---------- splitting ----------
 
+const OPENS_SENTENCE = /^\s+(?:the|an?|all|any|every|each|no|this|these|if|when|where|for|purchases?|requests?|orders?|spend(?:ing)?|staff|employees|everything|anything|everyone|please|expenses|invoices|payments?|gift)\b/i;
+
 function splitSegments(text) {
   const segments = [];
   const push = (start, end) => {
@@ -317,6 +319,8 @@ function splitSegments(text) {
           const before = text.slice(Math.max(from, i - 12), i);
           if (ch === '.') {
             if (/(?:^|[^\p{L}])(?:e\.g|i\.e|vs|approx|inc|ltd|no|Q[1-4])$/iu.test(before)) continue;
+            // "U.S. Bank" goes on; "in the U.S. All orders" does not.
+            if (/(?:^|[^\p{L}])(?:\p{Lu}\.)+\p{Lu}$/u.test(before) && !OPENS_SENTENCE.test(text.slice(i + 1, lineEnd))) continue;
             if (/^\s*(?:\d{1,3}|[a-zA-Z])$/.test(text.slice(from, Math.min(i, from + 12))) && i - from < 12) continue;
           }
         }

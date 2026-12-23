@@ -35,6 +35,13 @@ export function parseVerify(output, status) {
   return { passed, total };
 }
 
+/* The closing line of scripts/attacks.mjs. Throws unless every attack was blocked, every honest request passed and every check was proven. */
+export function parseAttacks(output, status) {
+  const m = /^(\d+) of (\d+) attacks blocked\. (\d+) of (\d+) honest requests allowed\. (\d+) of (\d+) check removals/m.exec(output)?.slice(1).map(Number);
+  if (status !== 0 || !m || !m[1] || m[0] !== m[1] || m[2] !== m[3] || m[4] !== m[5]) throw new Error('The attack suite did not pass.');
+  return { blocked: m[0], total: m[1], honest: m[3], removals: m[5] };
+}
+
 const unquote = (text) => text.trim().replace(/^(['"])(.*)\1$/, '$2');
 
 /* Distinct entries listed under permissions.external in a block-style manifest. */
@@ -84,6 +91,7 @@ function main() {
 
   const testRun = node(['--test', '--test-reporter=tap', ...files]);
   const verifyRun = node(['scripts/verify.mjs']);
+  const attackRun = node(['scripts/attacks.mjs']);
   const policyPacks = POLICY_PACKS.map((pack) => {
     const knownTeams = [...new Set(pack.requests.flatMap((r) => r.teams ?? []))].sort();
     const reqs = applyPackGoalLinks(pack.requests, pack.id, { enabled: true });
@@ -110,6 +118,7 @@ function main() {
     fuzz: { cases: FUZZ_TOTAL_CASES, passed: testsParsed.passed === testsParsed.total ? FUZZ_TOTAL_CASES : 0, seed: FUZZ_SEED },
     policyPacks,
     verify: parseVerify(verifyRun.stdout ?? '', verifyRun.status),
+    attacks: parseAttacks(attackRun.stdout ?? '', attackRun.status),
     externalHosts: externalHosts(readFileSync(resolve(root, 'manifest.yml'), 'utf8')),
     runsOnAtlassian: process.argv.includes('--runs-on-atlassian') ? true : null,
     generatedAt: new Date().toISOString(),

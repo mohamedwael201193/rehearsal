@@ -46,6 +46,22 @@ test('a description is no rule, whatever the model says', () => {
   assert.deepEqual(checkReading(BIDS, { states_rule: false }), { notARule: true });
 });
 
+test('a thing the sentence only mentions is not a duty', () => {
+  const order = (s, quote) => say(s, { actions: [act('purchase_order', quote)] });
+  assert.ok(order('A purchase order must be raised before any goods are bought.', 'A purchase order must be raised').body);
+  assert.ok(order('No goods may be bought without a purchase order.', 'without a purchase order').body);
+  assert.ok(order('The purchase order will be amended when quantities must change.', 'The purchase order will be amended').dropped);
+  assert.deepEqual(order('Once the requisition has been authorized, it is converted to a purchase order.', 'converted to a purchase order'), { notARule: true });
+  const s = 'Your supervisor must sign the form and then forward the information to the office.';
+  const { body } = say(s, { actions: [act('approval', 'supervisor must sign', { who: 'Your supervisor' }), act('documentation', 'forward the information to the office')] });
+  assert.deepEqual(body.requires.map((r) => r.type), ['approval']);
+});
+
+test('an amount written in words is reported, never dropped', () => {
+  const [c] = compilePolicy('All staff are required to use the card for all transactions below the threshold of five thousand dollars.').clauses;
+  assert.equal(c.kind, 'unparsed');
+});
+
 test('an accepted reading is used only for its own sentence, is checked again, and decides nothing', () => {
   const text = 'Kindly loop in the finance desk to endorse every order of more than $900.\nEverything else is auto-approved.';
   const [sentence] = text.split('\n');

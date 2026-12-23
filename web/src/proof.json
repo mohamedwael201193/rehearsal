@@ -79,5 +79,11 @@
   },
   "externalHosts": 0,
   "runsOnAtlassian": true,
-  "generatedAt": "2026-12-23T00:00:56.746Z"
+  "generatedAt": "2026-12-23T00:00:56.746Z",
+  "attacks": {
+    "blocked": 40,
+    "total": 40,
+    "honest": 6,
+    "removals": 37
+  }
 }

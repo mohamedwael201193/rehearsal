@@ -728,6 +728,8 @@ function readPredicate(text, at, subject, ctx) {
     readPhrase(text.slice(p, end), ctx.scope, ctx);
     return end;
   }
+  // "May only be signed by the Dean" asks for the Dean's approval. It is left for the reader of whole duties.
+  if (only && /^be\s+(?:approved|authori[sz]ed|signed)(?![\p{L}])/iu.test(text.slice(p))) refuse('Who approves here was not understood.');
   if (neg || (only && /^may|^can/u.test(modal) && !/^(?:approve|authori[sz]e)/iu.test(text.slice(p)))) {
     const usedFor = /^be\s+used\s+for(?![\p{L}])/iu.test(text.slice(p));
     if (neg && !CONDUCT_VERBS.test(text.slice(p)) && !usedFor) refuse('A "not" in this sentence cannot be resolved.');

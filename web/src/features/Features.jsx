@@ -4,6 +4,7 @@ import { compilerDiagram, audienceDiagram, flaggedSentence } from './diagramMode
 import { CompilerDiagram } from './CompilerDiagram.jsx';
 import { AudienceDiagram } from './AudienceDiagram.jsx';
 import { RuntimeDiagram } from './RuntimeDiagram.jsx';
+import { GateDiagram } from './GateDiagram.jsx';
 import { Roles } from './Roles.jsx';
 import { useDraw } from './useDraw.js';
 import proof from '../proof.json';
@@ -34,6 +35,7 @@ export default function Features({ r, openInDashboard }) {
   const compilerDraw = useDraw();
   const audienceDraw = useDraw();
   const runtimeDraw = useDraw();
+  const gateDraw = useDraw();
 
   return (
     <>
@@ -63,6 +65,13 @@ export default function Features({ r, openInDashboard }) {
                 : 'The app is built on Atlassian Forge. Its manifest lists the external hosts it may call.'}
             >
               <RuntimeDiagram hosts={proof.externalHosts} draw={runtimeDraw} />
+            </BentoCard>
+            <BentoCard
+              area="gate" index={3} draw={gateDraw}
+              title="An approval that holds only for what was approved"
+              body={`In Jira, an approver signs one request at one amount under one rule. The workflow gate checks that signature and blocks anything it cannot check. ${proof.attacks.blocked} of ${proof.attacks.total} scripted attacks were blocked.`}
+            >
+              <GateDiagram draw={gateDraw} />
             </BentoCard>
           </div>
         </div>
