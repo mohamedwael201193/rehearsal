@@ -2,7 +2,7 @@
   Writes web/src/proof.json from a real run of the tests and the verifier, and from the manifest.
   Add --runs-on-atlassian only after the Forge CLI has confirmed eligibility.
 */
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { POLICY_PACKS, applyPackGoalLinks } from '../src/data/policy-packs.js';
@@ -84,14 +84,17 @@ export function externalHosts(manifest) {
   return hosts.size;
 }
 
-function main() {
+async function main() {
   const root = fileURLToPath(new URL('..', import.meta.url));
-  const node = (args) => spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const node = (args) => new Promise((done) => {
+    execFile(process.execPath, args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => done({ status: error ? error.code ?? 1 : 0, stdout }));
+  });
   const files = readdirSync(resolve(root, 'test')).filter((f) => f.endsWith('.test.mjs')).sort().map((f) => `test/${f}`);
 
-  const testRun = node(['--test', '--test-reporter=tap', ...files]);
-  const verifyRun = node(['scripts/verify.mjs']);
-  const attackRun = node(['scripts/attacks.mjs']);
+  // Three separate runs, side by side.
+  const [testRun, verifyRun, attackRun] = await Promise.all([
+    node(['--test', '--test-reporter=tap', ...files]), node(['scripts/verify.mjs']), node(['scripts/attacks.mjs']),
+  ]);
   const policyPacks = POLICY_PACKS.map((pack) => {
     const knownTeams = [...new Set(pack.requests.flatMap((r) => r.teams ?? []))].sort();
     const reqs = applyPackGoalLinks(pack.requests, pack.id, { enabled: true });
@@ -129,7 +132,7 @@ function main() {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    main();
+    await main();
   } catch (error) {
     console.error(`proof.json was not written. ${error.message}`);
     process.exitCode = 1;
