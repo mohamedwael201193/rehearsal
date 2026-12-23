@@ -1,0 +1,82 @@
+/* Jira & Setup: one calm view at a time. */
+.su { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; }
+.su > .ds-page-head { margin-bottom: 0; }
+.su > .ds-seg { justify-self: start; }
+.su > .ds-card, .su-stack > .ds-card { max-width: 920px; }
+.su-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.su-stack { display: grid; gap: 16px; min-width: 0; }
+.su .ds-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+.su h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: -.02em; }
+.su h3 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; }
+.su p { margin: 0; max-width: 72ch; }
+.su code, .su-mono, .su-jira .su-mono { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.su a { color: var(--cobalt-deep); }
+.su a.ds-btn-primary { color: #fff; }
+.su-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.su-head-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.su-muted { color: var(--slate); font-size: 14px; line-height: 21px; }
+.su-problem { font-weight: 700; }
+.su-actions, .su-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.su-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
+.su-jira { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.su-field { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 6px; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--slate); }
+.su-field small { font-size: 14px; font-weight: 500; }
+.su-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.su-form .su-field { flex: 1 1 320px; justify-items: stretch; }
+.su-jql { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; color: var(--ink); font: 400 14px/20px var(--mono); }
+.su button.ui-select[type="button"] { height: 44px; border-radius: 12px; max-width: 100%; }
+
+.su-flow { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1.25fr); align-items: stretch; margin: 4px 0; padding: 0; list-style: none; }
+.su-flow > li { grid-row: 1; display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; font-size: 14px; line-height: 20px; }
+.su-flow > li:nth-child(1) { grid-column: 1; }
+.su-flow > li:nth-child(2) { grid-column: 3; }
+.su-flow > li:nth-child(3) { grid-column: 5; gap: 8px; }
+.su-flow > li:not(.su-flow-ends), .su-flow-ends > div { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line-strong); }
+.su-flow > li.is-gate { background: var(--ink); border-color: var(--ink); color: #fff; }
+.su-flow > li:nth-child(n+2) { position: relative; }
+.su-flow > li:nth-child(n+2)::before { content: '→'; position: absolute; left: -28px; width: 28px; top: 50%; transform: translateY(-50%); text-align: center; font-size: 18px; color: var(--slate); }
+.su-flow-ends > div { display: flex; flex-direction: column; gap: 4px; }
+.su-flow-ends > .is-pass { background: var(--emerald-tint); border-color: var(--emerald); }
+.su-flow-ends > .is-stop { border: 1.5px solid var(--ink); }
+.su-flow-title { display: flex; align-items: center; gap: 6px; font-size: 16px; line-height: 22px; font-weight: 800; }
+.su-flow-ends > .is-pass .su-flow-title { color: var(--emerald-text); }
+
+.su-rule { display: grid; gap: 4px; padding: 12px 16px; border-radius: 12px; background: var(--fog); }
+.su-roles { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: start; }
+.su-details summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 700; color: var(--cobalt-deep); }
+.su-details ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.su-details p { margin-bottom: 8px; font-size: 14px; color: var(--slate); }
+
+.su-seen { margin: 0; padding: 0; list-style: none; display: grid; }
+.su-seen li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 12px; padding: 7px 0; border-top: 1px solid var(--line); }
+.su-seen b { display: flex; align-items: center; align-self: start; gap: 6px; }
+
+.su-list { margin: 0; padding: 0; list-style: none; display: grid; }
+.su-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; padding: 10px 0; border-top: 1px solid var(--line); }
+.su-list small { display: block; font-size: 14px; line-height: 20px; color: var(--slate); }
+.su-grow { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.su-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.su-bullets { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.su-prompt { padding: 12px 16px; border-radius: 12px; background: var(--fog); font: 400 14px/22px var(--mono); }
+.su-who, .su-health { margin: 0; display: grid; }
+.su-who > div { padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px; }
+.su-health > div { padding: 10px 0; border-top: 1px solid var(--line); }
+.su-who dt { font-weight: 700; }
+.su-who dd, .su-health dd { margin: 0; }
+.su-who small { display: block; font-size: 14px; line-height: 20px; color: var(--slate); }
+.su-health dt { font-size: 14px; color: var(--slate); font-weight: 600; }
+.su-health dd b { display: block; font-size: 24px; line-height: 32px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.su-health dd span { display: block; font-size: 14px; line-height: 21px; color: var(--slate); }
+
+@media (max-width: 1180px) { .su-cols { grid-template-columns: minmax(0, 1fr); } }
+/* The flow stacks by the card's room, not only the screen's. */
+@media (max-width: 1080px) {
+  .su-flow { grid-template-columns: minmax(0, 1fr); row-gap: 28px; }
+  .su-flow > li:nth-child(n) { grid-column: 1; grid-row: auto; }
+  .su-flow > li:nth-child(n+2)::before { content: '↓'; left: 50%; top: -28px; transform: translateX(-50%); line-height: 28px; }
+}
+@media (max-width: 640px) {
+  .su-seen li { grid-template-columns: minmax(0, 1fr); }
+  .su-actions .ds-btn, .su-form > .ds-btn { flex: 1 1 100%; }
+  .su-row > * { max-width: 100%; }
+}

@@ -1,28 +1,27 @@
-import { useEffect, useState } from 'react';
-import Select from '../ui/Select.jsx';
+import { useEffect, useRef, useState } from 'react';
+import { Button, Segmented, Select } from '../ds/index.js';
+import { plural } from './model.js';
+import '../app/setup/setup.css';
 
-export default function JiraTools({ r }) {
-  const [jql, setJql] = useState('');
-  const [filtering, setFiltering] = useState(false);
+/* Live Jira or sample, the search, one project, and the twelve sample issues. seedTick asks for the sample-issue panel. */
+export default function JiraTools({ r, seedTick = 0, empty = false }) {
+  const [jql, setJql] = useState(r.run?.jql ?? '');
   const [projects, setProjects] = useState(null); // null: panel closed
   const [projectKey, setProjectKey] = useState('');
   const [running, setRunning] = useState(false);
   const [seeded, setSeeded] = useState(null);
   const [problem, setProblem] = useState('');
+  const panel = useRef(null);
   const busy = running || r.status === 'loading' || r.status === 'working';
   const jira = r.run?.mode === 'jira';
   // A label such as "Live Jira: 6 purchase requests" already names its source.
   const label = r.sourceLabel || 'nothing loaded yet';
   const source = label.includes(':') ? label : `Source: ${label}`;
 
-  useEffect(() => {
-    const open = () => { openSeed(); };
-    window.addEventListener('rehearsal:seed-open', open);
-    return () => window.removeEventListener('rehearsal:seed-open', open);
-  });
+  // The search that ran is the starting point for the next one.
+  useEffect(() => { if (r.run?.jql) setJql(r.run.jql); }, [r.run?.jql]);
 
   const openSeed = async () => {
-    setFiltering(false);
     setProblem('');
     setSeeded(null);
     setProjects('loading');
@@ -35,6 +34,9 @@ export default function JiraTools({ r }) {
     setProjects(response.data.projects);
     setProjectKey(response.data.projects[0]?.key ?? '');
   };
+
+  useEffect(() => { if (seedTick) openSeed(); }, [seedTick]);
+  useEffect(() => { if (projects !== null) panel.current?.scrollIntoView({ block: 'nearest' }); }, [projects]);
 
   const create = async () => {
     setRunning(true);
@@ -49,54 +51,63 @@ export default function JiraTools({ r }) {
   };
 
   return (
-    <div className="ws-jira">
-      <div className="ws-tabs" role="group" aria-label="Requests come from">
-        <button type="button" aria-pressed={jira} disabled={busy} onClick={() => r.loadFromJira()}>Jira</button>
-        <button type="button" aria-pressed={!jira} disabled={busy} onClick={() => r.useSample()}>Sample data</button>
+    <div className="su-jira">
+      <div className="su-row" data-testid="source-switch">
+        <Segmented ariaLabel="Requests come from" value={jira ? 'jira' : 'sample'}
+          onChange={(v) => { if (busy) return; if (v === 'jira') r.loadFromJira(); else r.useSample(); }}
+          options={[{ value: 'jira', label: 'Jira live' }, { value: 'sample', label: '48 Q4 sample' }]} />
+        {r.projects?.length > 0 && (
+          <Select ariaLabel="Project" prefix="Project" value={r.projectFilter} onChange={r.chooseProject}
+            options={[{ value: '', label: 'All projects' }, ...r.projects.map((key) => ({ value: key, label: key }))]} />
+        )}
       </div>
-      <p className="ws-small" aria-live="polite">
-        {r.status === 'loading' ? 'Loading requests.' : source}
+      <p className="su-muted" aria-live="polite">
+        {r.status === 'loading' ? 'Loading requests.' : `${source} · ${plural(r.requests.length, 'request')} shown.`}
         {r.run?.truncated && ' Only the first matching issues were read.'}
         {r.run?.skipped > 0 && ` ${r.run.skipped} issues could not be read as purchase requests.`}
       </p>
-      <div className="ws-jira-actions">
-        {r.loadFromJql && <button type="button" className="ws-link" aria-expanded={filtering} onClick={() => setFiltering(!filtering)}>Change filter</button>}
-        <button type="button" className="ws-link" disabled={busy || projects !== null} onClick={openSeed}>Create sample requests in Jira</button>
-      </div>
 
-      {r.loadFromJql && filtering && (
-        <form className="ws-inline-form" onSubmit={(e) => { e.preventDefault(); r.loadFromJql(jql); }}>
-          <label className="ws-field">
-            JQL
-            <input value={jql} onChange={(e) => setJql(e.target.value)} placeholder="project = ABC ORDER BY created DESC" />
+      {r.loadFromJql && !empty && (
+        <form className="su-form" onSubmit={(e) => { e.preventDefault(); if (jql.trim()) r.loadFromJql(jql); }}>
+          <label className="su-field">
+            Jira search (JQL)
+            <input className="su-jql" value={jql} onChange={(e) => setJql(e.target.value)} placeholder="project = ABC ORDER BY created DESC" spellCheck="false" />
           </label>
-          <button type="submit" className="ws-button" disabled={busy || !jql.trim()}>Load</button>
+          <Button type="submit" disabled={busy || !jql.trim()}>Run search</Button>
         </form>
       )}
 
-      {projects === 'loading' && <p className="ws-small">Loading projects.</p>}
-      {Array.isArray(projects) && (!projects.length ? (
-        <p className="ws-small">There is no project where you can create issues.</p>
-      ) : (
-        <div className="ws-confirm">
-          <label className="ws-field">
-            Project
-            <Select ariaLabel="Project" value={projectKey} disabled={running} onChange={setProjectKey}
-              options={projects.map((p) => ({ value: p.key, label: `${p.name} (${p.key})` }))} />
-          </label>
-          <p>Twelve labelled sample issues will be created in {projectKey}.</p>
-          <button type="button" className="ws-button" disabled={running} onClick={create}>
-            {running ? 'Creating issues' : 'Create twelve issues'}
-          </button>
-          <button type="button" className="ws-link" disabled={running} onClick={() => setProjects(null)}>Cancel</button>
-        </div>
-      ))}
-      {seeded && (
-        <p className="ws-small">
-          {seeded.message} <span className="ws-key">{seeded.keys.join(' ')}</span>
-        </p>
-      )}
-      {problem && <p className="ws-diag" role="alert">{problem}</p>}
+      <div className="su-part" ref={panel}>
+        <h3>Sample issues for a test project</h3>
+        {projects === null && (
+          <>
+            <p className="su-muted">Create twelve labelled purchase requests to try the app on live Jira.</p>
+            <div className="su-actions"><Button disabled={busy} onClick={openSeed}>Create sample requests in Jira</Button></div>
+          </>
+        )}
+        {projects === 'loading' && <p role="status">Loading projects.</p>}
+        {Array.isArray(projects) && (!projects.length ? (
+          <>
+            <p role="status">There is no project where you can create issues.</p>
+            <div className="su-actions"><Button onClick={() => setProjects(null)}>Close</Button></div>
+          </>
+        ) : (
+          <>
+            <div className="su-field">
+              <span>Project</span>
+              <Select ariaLabel="Project" value={projectKey} disabled={running} onChange={setProjectKey}
+                options={projects.map((p) => ({ value: p.key, label: `${p.name} (${p.key})` }))} />
+            </div>
+            <p>Twelve labelled sample issues will be created in {projectKey}.</p>
+            <div className="su-actions">
+              <Button variant="primary" disabled={running} onClick={create}>{running ? 'Creating issues' : 'Create twelve issues'}</Button>
+              <Button variant="ghost" disabled={running} onClick={() => setProjects(null)}>Cancel</Button>
+            </div>
+          </>
+        ))}
+        {seeded && <p role="status">{seeded.message} <span className="su-mono">{seeded.keys.join(' ')}</span></p>}
+        {problem && <p className="su-problem" role="alert">{problem}</p>}
+      </div>
     </div>
   );
 }

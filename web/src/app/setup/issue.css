@@ -1,0 +1,32 @@
+/* The Rule check panel on a Jira issue, about 320 to 400px wide. */
+.ip { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 4px; color: var(--ink); font-size: 15px; line-height: 22px; overflow-wrap: anywhere; }
+.ip p, .ip h2, .ip h3, .ip blockquote { margin: 0; }
+.ip code { font-family: var(--mono); font-size: 13px; }
+.ip-answer { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; border: 1.5px solid var(--line-strong); }
+.ip-answer > svg { flex: none; margin-top: 3px; stroke-width: 2; }
+.ip-answer > div { min-width: 0; }
+.ip-answer h2 { font-size: 22px; line-height: 28px; font-weight: 800; letter-spacing: -.02em; }
+.ip-answer p { font-size: 14px; line-height: 20px; font-weight: 600; }
+.ip-answer.is-ok { background: var(--emerald-tint); border-color: var(--emerald); color: var(--emerald-text); }
+.ip-answer.is-person { background: var(--cobalt-tint); border-color: var(--cobalt); color: var(--cobalt-deep); }
+.ip-answer.is-no { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ip-answer.is-open { border-style: dashed; border-color: var(--slate-soft); }
+.ip-clause { padding-left: 12px; border-left: 3px solid var(--cobalt); font-weight: 600; }
+.ip-facts { display: grid; gap: 6px; }
+.ip-facts:empty { display: none; }
+.ip-value { font-variant-numeric: tabular-nums; }
+.ip-strong { font-weight: 700; }
+.ip-muted { color: var(--slate); font-size: 14px; line-height: 20px; }
+.ip-title { font-size: 16px; line-height: 22px; font-weight: 800; }
+.ip-approval { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ip-route, .ip-receipts { display: grid; margin: 0; padding: 0; list-style: none; }
+.ip-route li { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.ip-route li > svg { flex: none; color: var(--slate); }
+.ip-route b { flex: 1; min-width: 0; }
+.ip-route span { font-size: 14px; color: var(--slate); }
+.ip-route li.is-signed > svg, .ip-route li.is-signed span { color: var(--emerald-text); font-weight: 700; }
+.ip-receipts li { display: grid; justify-items: start; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); }
+.ip-receipts li.is-void strong { color: var(--slate); }
+.ip-confirm { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: var(--fog); }
+.ip .ip-sign { width: 100%; min-height: 44px; height: auto; white-space: normal; }
+.ip .ds-btn-sm { min-height: 44px; }

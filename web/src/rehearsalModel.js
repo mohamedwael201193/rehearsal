@@ -38,6 +38,11 @@ export function applyGraphEdges(requests, { overrides = {}, disabledEdges = {}, 
     ? { ...r, goalLinked: null, goals: [], goalProvenance: 'UNKNOWN' } : r));
 }
 
+/* The goal-health edge removed: links stay, their state is unknown. The same step the engine's own ablation takes. */
+export function withoutGoalHealth(requests, off = true) {
+  return off ? requests.map((r) => ({ ...r, goals: (r.goals ?? []).map((g) => ({ ...g, state: null })) })) : requests;
+}
+
 export function activeSpaceTeamsFor({ disabledEdges = {}, serverSpaceTeams = [], useSampleGraph = false, isLedger = false, packId = DEFAULT_PACK_ID } = {}) {
   if (disabledEdges.space) return [];
   if (serverSpaceTeams?.length) return serverSpaceTeams;

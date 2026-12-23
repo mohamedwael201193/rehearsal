@@ -22,8 +22,8 @@ test('the Jira empty card names the JQL and offers the three ways out', () => {
   const card = src('workspace/JiraNotice.jsx');
   for (const text of ['No spending requests matched in Jira', 'JQL that ran', 'Create sample purchase requests in Jira',
     'Edit JQL filter', 'Switch back to 48 Q4 sample requests']) assert.ok(card.includes(text), text);
-  assert.match(src('workspace/Workspace.jsx'), /jiraEmpty\(r\) && !r\.error \? <JiraEmpty r=\{r\} \/>/);
-  assert.match(src('shell/ForgeShell.jsx'), /jiraEmpty\(r\) && !r\.error/);
+  assert.match(src('app/tabs/Rehearse.jsx'), /jiraEmpty\(r\) && !r\.error \? <JiraEmpty r=\{r\} \/>/);
+  assert.match(src('app/setup/Requests.jsx'), /jiraEmpty\(r\) && !r\.error/);
 });
 
 test('plain Jira issues without amounts or decisions get a diagnostic', () => {
@@ -48,25 +48,24 @@ test('the top-bar action follows publish readiness', () => {
   assert.equal(publishAction(done).label, 'Publish with proof');
   assert.equal(publishAction(done).disabled, false);
   assert.equal(publishAction(jiraRun([])).disabled, true);
-  const shell = src('shell/ForgeShell.jsx');
-  assert.equal((shell.match(/\{action\.label\}/g) || []).length, 2);
-  assert.doesNotMatch(shell, /onClick=\{publish\} disabled=\{!total\}>Publish with proof/);
+  const view = src('app/tabs/Rehearse.jsx');
+  assert.equal((view.match(/\{action\.label\}/g) || []).length, 1);
+  assert.doesNotMatch(view, />Publish with proof</);
 });
 
 test('the announced tag is separated from the team name for readers and screen readers', () => {
-  const shell = src('shell/ForgeShell.jsx');
+  const shell = src('app/graph/Audience.jsx');
   assert.ok(shell.includes(`<span className="fs-team">{t.name}{t.name === r.announcementTeam && <> <span className="fs-tag">announced</span></>}</span>`));
-  assert.match(src('shell/forge-shell.css'), /\.fs-team \{ display: inline-flex; align-items: center; gap: 8px;/);
+  assert.match(src('app/graph/graph.css'), /\.fs-team \{ display: inline-flex; align-items: center; gap: 8px;/);
 });
 
 test('the shell stretches to the iframe so no gap shows under the rail', () => {
-  const css = src('shell/forge-shell.css');
-  assert.match(css, /\.fs \{ flex: 1 0 auto; min-height: 100vh; align-items: stretch; \}/);
-  assert.match(css, /\.fs-rail \{ align-self: stretch; height: auto; min-height: 100vh; \}/);
+  const css = src('app/shell.css');
+  assert.match(css, /\.app\[data-host="forge"\] \{ min-height: max\(760px, 100vh\); \}/);
 });
 
 test('Teamwork Graph empty state says the live query succeeded', () => {
-  const shell = src('shell/ForgeShell.jsx');
+  const shell = src('app/graph/Audience.jsx');
   assert.match(shell, /The live Atlassian Teamwork Graph GraphQL query succeeded: 0 teams configured on this site yet/);
   assert.match(shell, /saved in Forge app storage/);
 });

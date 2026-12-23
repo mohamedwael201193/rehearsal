@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import Select from '../ui/Select.jsx';
+import { Button, Select } from '../ds/index.js';
+import './jira-notice.css';
 import { jiraEmpty, amountDiagnostic, unresolvedCount, publishAction } from './jiraNoticeModel.js';
 
 export { jiraEmpty, amountDiagnostic, unresolvedCount, publishAction };
@@ -34,7 +35,7 @@ export function JiraEmpty({ r, onSeed }) {
 
   return (
     <div className="jx-empty" role="status">
-      <p className="jx-kicker"><span className="jx-dot" aria-hidden="true" /> Jira live · 0 matching requests</p>
+      <p className="jx-kicker">Jira live · 0 matching requests</p>
       <h3 className="jx-title">No spending requests matched in Jira</h3>
       <p className="jx-text">
         The Jira search ran and found <b>0</b> matching purchase requests, so there is nothing to replay yet.
@@ -45,9 +46,9 @@ export function JiraEmpty({ r, onSeed }) {
         <p className="jx-text">{r.run.skipped} {r.run.skipped === 1 ? 'issue was' : 'issues were'} read but could not be used as purchase requests.</p>
       )}
       <div className="jx-actions">
-        <button type="button" className="jx-btn is-primary" disabled={busy || projects !== null} onClick={openSeed}>Create sample purchase requests in Jira</button>
-        <button type="button" className="jx-btn" aria-expanded={filtering} onClick={() => setFiltering(!filtering)}>Edit JQL filter</button>
-        <button type="button" className="jx-btn" disabled={busy} onClick={() => r.useSample()}>Switch back to 48 Q4 sample requests</button>
+        <Button variant="primary" disabled={busy || projects !== null} onClick={openSeed}>Create sample purchase requests in Jira</Button>
+        <Button aria-expanded={filtering} onClick={() => setFiltering(!filtering)}>Edit JQL filter</Button>
+        <Button disabled={busy} onClick={() => r.useSample()}>Switch back to 48 Q4 sample requests</Button>
       </div>
       {filtering && (
         <form className="jx-form" onSubmit={(e) => { e.preventDefault(); if (jql.trim()) r.loadFromJql(jql); }}>
@@ -55,7 +56,7 @@ export function JiraEmpty({ r, onSeed }) {
             JQL
             <input value={jql} onChange={(e) => setJql(e.target.value)} placeholder={ran || 'labels = "purchase-request" ORDER BY created DESC'} />
           </label>
-          <button type="submit" className="jx-btn" disabled={busy || !jql.trim()}>Run filter</button>
+          <Button type="submit" disabled={busy || !jql.trim()}>Run filter</Button>
         </form>
       )}
       {projects === 'loading' && <p className="jx-text">Loading projects.</p>}
@@ -69,8 +70,8 @@ export function JiraEmpty({ r, onSeed }) {
               options={projects.map((p) => ({ value: p.key, label: `${p.name} (${p.key})` }))} />
           </label>
           <p className="jx-text">Twelve labelled sample purchase requests will be created in {projectKey}.</p>
-          <button type="button" className="jx-btn is-primary" disabled={running} onClick={create}>{running ? 'Creating issues' : 'Create twelve issues'}</button>
-          <button type="button" className="jx-link" disabled={running} onClick={() => setProjects(null)}>Cancel</button>
+          <Button variant="primary" disabled={running} onClick={create}>{running ? 'Creating issues' : 'Create twelve issues'}</Button>
+          <Button variant="ghost" disabled={running} onClick={() => setProjects(null)}>Cancel</Button>
         </div>
       ))}
       {problem && <p className="jx-problem" role="alert">{problem}</p>}
@@ -85,8 +86,8 @@ export function AmountNotice({ r, onSeed }) {
     <div className="jx-notice" role="status">
       <p>{text}</p>
       <div className="jx-actions">
-        {onSeed && <button type="button" className="jx-btn is-primary" onClick={onSeed}>Seed sample purchase requests</button>}
-        <button type="button" className="jx-btn" onClick={() => r.useSample()}>Switch to 48 Q4 sample requests</button>
+        {onSeed && <Button variant="primary" onClick={onSeed}>Seed sample purchase requests</Button>}
+        <Button onClick={() => r.useSample()}>Switch to 48 Q4 sample requests</Button>
       </div>
     </div>
   );

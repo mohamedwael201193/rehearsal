@@ -19,10 +19,11 @@ test('bug 1: counters put the figure in the text once (no duplicate screen-reade
 });
 
 test('bug 2: The score heading and its announced line read the same summary', () => {
-  const ws = src('web/src/workspace/Workspace.jsx');
-  const sr = ws.slice(ws.indexOf('className="ws-sr"'), ws.indexOf('</p>', ws.indexOf('className="ws-sr"')));
-  assert.match(sr, /money\(summary\.flippedAmount\)/);
-  assert.doesNotMatch(sr, /r\.result\.summary/);
+  const view = src('web/src/app/tabs/Rehearse.jsx');
+  const at = view.indexOf('className="visually-hidden" aria-live="polite"');
+  const said = view.slice(at, view.indexOf('</p>', at));
+  assert.match(said, /money\(/);
+  assert.ok(at > 0 && src('web/src/app/rehearse/ResultCard.jsx').includes('summary.flippedAmount'));
 });
 
 test('bug 2: dollar figures across stage, instruments, score and receipt agree at every playhead end', () => {
@@ -58,10 +59,10 @@ test('bug 3: smallest-fix labels name clauses in plain words, never internal ids
 });
 
 test('bug 4: goal-links card says it is not used when the draft has no goal sentence', () => {
-  const gs = src('web/src/workspace/GraphStrip.jsx');
+  const gs = src('web/src/app/graph/Links.jsx') + src('web/src/app/graph/model.js');
   assert.match(gs, /Not used in this draft/);
   assert.match(gs, /Try Goal-backed draft/);
-  assert.match(gs, /selectPolicy\('goal-backed'\)/);
+  assert.match(gs, /selectPolicy\(goalDraft\.id\)/);
   const plain = compilePolicy(SAMPLE_POLICIES[0].text, { knownTeams: [] });
   const goal = compilePolicy(SAMPLE_POLICIES.find((p) => p.id === 'goal-backed').text, { knownTeams: [] });
   const uses = (ast) => ast.clauses.some((c) => c.enabled !== false && c.conditions?.goalLinked != null);
@@ -78,10 +79,10 @@ test('bug 5: Forge waits for the context before choosing a layout', () => {
 test('bug 6: empty first Jira load falls back to the sample, live teams badge, shell min-height', () => {
   const hook = src('web/src/useRehearsal.js');
   assert.match(hook, /await loadInitial\(\)/);
-  const ws = src('web/src/workspace/Workspace.jsx');
+  const ws = src('web/src/app/AppShell.jsx');
   assert.match(ws, /0 matching purchase issues in Jira — showing 48 Q4 sample requests/);
   assert.match(ws, /Seed 12 Jira issues/);
   assert.match(ws, /Retry Jira JQL/);
-  assert.match(src('web/src/shell/ForgeShell.jsx'), /Live Teamwork Graph/);
-  assert.match(src('web/src/shell/forge-shell.css'), /\.fs-shell \{ min-height: 760px; \}/);
+  assert.match(src('web/src/app/graph/Audience.jsx'), /Live Teamwork Graph/);
+  assert.match(src('web/src/app/shell.css'), /min-height: max\(760px, 100vh\)/);
 });

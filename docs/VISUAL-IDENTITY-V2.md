@@ -1,5 +1,7 @@
 # Rehearsal: visual identity V2
 
+> Kept for history. The interface was rebuilt on 23 December 2026; `web/src/site` and `web/src/app` replace the pages described here.
+
 This replaces the layout, motion and section rules of `VISUAL-IDENTITY.md`. The core idea stays: **the score**. Five lines are the five possible answers, every past request is a note, and a changed request moves to a new line with a stem back to its old one. `CONTRACTS.md` still governs data shapes.
 
 ## 1. Principles

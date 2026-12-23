@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { compilePolicy, createHistory, toggleClause } from '../../src/engine/policy-compiler.js';
 import {
   activeSpaceTeamsFor, applyGraphEdges, compileDraft, localGraphImpact, localReplay, publishInput, teamNames,
-  namedFirstApprover, sampleOverlayActive,
+  namedFirstApprover, sampleOverlayActive, withoutGoalHealth,
 } from './rehearsalModel.js';
 import { policyStatus } from './workspace/previewModel.js';
 import { projectOf, projectsOf } from '../../src/engine/project-filter.js';
@@ -32,7 +32,7 @@ export function useRehearsal(bridge) {
   const [data, setData] = useState(forge ? emptyRun : () => sampleRun(DEFAULT_PACK_ID));
   const [policyId, setPolicyId] = useState(() => getPolicyPack(DEFAULT_PACK_ID).policies[0].id);
   const [announcementTeam, setAnnouncementTeam] = useState(() => getPolicyPack(DEFAULT_PACK_ID).policies[0].announcementTeam);
-  const [disabledEdges, setDisabledEdges] = useState({ teams: false, goals: false, space: false });
+  const [disabledEdges, setDisabledEdges] = useState({ teams: false, goals: false, space: false, health: false });
   const [useSampleGraph, setUseSampleGraph] = useState(false);
   const [weeklyDrift, setWeeklyDrift] = useState(null);
   const [weeklyDigest, setWeeklyDigest] = useState(null);
@@ -69,6 +69,7 @@ export function useRehearsal(bridge) {
   const toggleEdge = useCallback((edge) => {
     setDisabledEdges((prev) => ({ ...prev, [edge]: !prev[edge] }));
   }, []);
+  const restoreEdges = useCallback(() => setDisabledEdges({ teams: false, goals: false, space: false, health: false }), []);
 
   // The server list may predate a pack draft, so any missing one is added.
   const policies = packId === DEFAULT_PACK_ID && context?.samplePolicies?.length
@@ -103,7 +104,7 @@ export function useRehearsal(bridge) {
     [data.requests, projectFilter],
   );
   const requests = useMemo(
-    () => applyGraphEdges(loaded, { overrides, disabledEdges, useSampleGraph, isLedger, packId: sampleId }),
+    () => withoutGoalHealth(applyGraphEdges(loaded, { overrides, disabledEdges, useSampleGraph, isLedger, packId: sampleId }), disabledEdges.health),
     [loaded, overrides, disabledEdges, useSampleGraph, isLedger, sampleId],
   );
   // The same requests with all edge-removal switches off (for ablation counts).
@@ -146,7 +147,7 @@ export function useRehearsal(bridge) {
       if (value) return value;
       // A receipt for live issues is always computed without sample links or sample space teams.
       const live = overlayActive
-        ? applyGraphEdges(loaded, { overrides, disabledEdges, useSampleGraph: false, isLedger, packId: sampleId })
+        ? withoutGoalHealth(applyGraphEdges(loaded, { overrides, disabledEdges, useSampleGraph: false, isLedger, packId: sampleId }), disabledEdges.health)
         : requests;
       const replayed = overlayActive
         ? localReplay({ ast, requests: live, announcementTeam, overrides, simulateEmpty, serverGap: data.audienceGap, spaceTeams: [] })
@@ -268,7 +269,7 @@ export function useRehearsal(bridge) {
     setPackId(nextPack.id);
     setData(sampleRun(nextPack.id));
     setJiraFallback(null);
-    setDisabledEdges({ teams: false, goals: false, space: false });
+    setDisabledEdges({ teams: false, goals: false, space: false, health: false });
     setPolicyId(nextPack.policies[0].id);
     setAnnouncementTeam(nextPack.policies[0].announcementTeam);
     setDecisions({});
@@ -360,6 +361,12 @@ export function useRehearsal(bridge) {
       fail(problem);
       return { ok: false, error: problem };
     }
+    // The server replays with goal health, so a result without it is a what-if and is never published.
+    if (disabledEdges.health) {
+      const problem = { code: 'PUBLISH_REFUSED', message: 'Turn goal health back on before publishing. Switching it off is a what-if on this screen only.' };
+      fail(problem);
+      return { ok: false, error: problem };
+    }
     setStatus('working');
     setError(null);
     const local = receiptBox();
@@ -435,7 +442,7 @@ export function useRehearsal(bridge) {
     requests, baseRequests, result, run, knownTeams, sourceLabel: data.label,
     jiraFallback, liveTeams,
     simulateEmpty, setSimulateEmpty,
-    disabledEdges, toggleEdge,
+    disabledEdges, toggleEdge, restoreEdges,
     useSampleGraph, setUseSampleGraph,
     graphImpact, spaceTeams, weeklyDrift, weeklyDigest, unlinked, workflowGate, refreshGate, forge,
     announcementTeam, setAnnouncementTeam,

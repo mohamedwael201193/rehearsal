@@ -68,7 +68,7 @@ test('an accepted wording replaces only that sentence and keeps switched-off one
   const next = applyWording(ast, 'c2', 'Purchases over $500 need VP approval.');
   assert.equal(next.text, 'Gift cards are always refused.\nPurchases over $500 need VP approval.\nEverything else goes to Finance.');
   assert.deepEqual(next.off, [ast.clauses[0].rawText]);
-  assert.match(readFileSync(new URL('../web/src/workspace/PolicyEditor.jsx', import.meta.url), 'utf8'), /onClick=\{accept\}>Use this wording/);
+  assert.match(readFileSync(new URL('../web/src/app/rehearse/Sentence.jsx', import.meta.url), 'utf8'), /onClick=\{accept\}>Use this wording/);
 });
 
 test('the mock bridge: unread wording carries no counts, part-read says so, an empty site finds nothing', async () => {

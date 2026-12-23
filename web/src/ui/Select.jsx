@@ -6,7 +6,7 @@ const GAP = 4;
 const EDGE = 8;
 const MAX = 340;
 
-export default function Select({ value, options = [], placeholder = '', onChange, ariaLabel, disabled = false, className = '', variant = 'field', testId, prefix }) {
+export default function Select({ value, options = [], placeholder = '', onChange, ariaLabel, disabled = false, className = '', variant = 'field', testId, prefix, onDark = false }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const trigger = useRef(null);
@@ -137,7 +137,7 @@ export default function Select({ value, options = [], placeholder = '', onChange
         ref={trigger}
         type="button"
         role="combobox"
-        className={['ui-select', 'ui-select--' + variant, className].filter(Boolean).join(' ')}
+        className={['ui-select', 'ui-select--' + variant, onDark && 'ui-select--dark', className].filter(Boolean).join(' ')}
         aria-haspopup="listbox"
         aria-expanded={shown}
         aria-controls={shown ? id : undefined}
@@ -157,7 +157,7 @@ export default function Select({ value, options = [], placeholder = '', onChange
         </svg>
       </button>
       {shown && createPortal(
-        <div ref={list} id={id} role="listbox" aria-label={ariaLabel} className="ui-select-list" onPointerDown={hold} onMouseDown={hold} onClick={hold}>
+        <div ref={list} id={id} role="listbox" aria-label={ariaLabel} className={onDark ? 'ui-select-list is-dark' : 'ui-select-list'} onPointerDown={hold} onMouseDown={hold} onClick={hold}>
           {options.map((o, i) => (
             <div
               key={o.value}

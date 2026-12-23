@@ -1,22 +1,31 @@
 :root {
   --paper: #ffffff;
-  --mist: #f7f9fc;
-  --fog: #edf2f7;
-  --line: #dce3ec;
+  --mist: #f8fafc;
+  --fog: #eef2f7;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
   --slate: #475569;
-  --ink: #0b0f19;
-  --stage-2: #111827;
-  --stage-line: #263145;
-  --stage-text: #a9b6ca;
+  --slate-soft: #64748b;
+  --ink: #0b1220;
+  --night: #0f172a;
+  --stage-2: #131d31;
+  --stage-3: #1c2942;
+  --stage-line: #24324d;
+  --stage-text: #b3c0d4;
   --cobalt: #2563eb;
+  --cobalt-deep: #1d4ed8;
+  --cobalt-tint: #eaf1ff;
+  --azure: #0284c7;
   --emerald: #059669;
-  /* Refused is told apart by weight, hatching, a crossed square and words, not by a warm hue. */
+  --emerald-tint: #e6f6f0;
+  /* Refused is told apart by weight, hatching, a crossed mark and words, not by a warm hue. */
   --refuse: #0f172a;
   /* The same meanings as text or thin strokes on a dark ground. */
-  --cobalt-lit: #6ea0ff;
+  --cobalt-lit: #7db2ff;
+  --azure-lit: #7dd3fc;
   --emerald-lit: #34d399;
   --refuse-lit: #e2e8f0;
-  /* Shades for text on a light ground. */
+  /* Shades for text on a light ground, and for a fill under white text. */
   --emerald-text: #047857;
   --refuse-text: #0f172a;
 
@@ -25,16 +34,18 @@
   --ease: cubic-bezier(.16, 1, .3, 1);
   --move: 420ms;
 
-  --radius-stage: 20px;
-  --radius-card: 14px;
-  --radius: 10px;
-  --shadow-card: 0 1px 2px rgb(16 24 40 / .05), 0 12px 32px -16px rgb(16 24 40 / .14);
+  --radius-stage: 24px;
+  --radius-card: 20px;
+  --radius: 12px;
+  --shadow-card: 0 1px 2px rgb(11 18 32 / .05), 0 16px 40px -24px rgb(11 18 32 / .22);
+  --shadow-lift: 0 2px 4px rgb(11 18 32 / .06), 0 40px 80px -32px rgb(11 18 32 / .42);
 
-  --wrap: 1280px;
+  --wrap: 1200px;
   --gutter: 40px;
-  --section: 144px;
+  --section: 160px;
   --header: 64px;
+  --rail: 248px;
 }
 @media (max-width: 720px) {
-  :root { --gutter: 20px; --section: 80px; }
+  :root { --gutter: 20px; --section: 96px; }
 }

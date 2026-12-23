@@ -1,39 +1,18 @@
-import { Component, useImperativeHandle, useRef, useState } from 'react';
+import { Component, Suspense, lazy, useEffect, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { useRehearsal } from './useRehearsal.js';
 import { AmbientProvider } from './motion/index.js';
-import { usePlayback } from './play/usePlayback.js';
-import Header from './shell/Header.jsx';
-import Footer from './shell/Footer.jsx';
+import { appHref, useRoute } from './route.js';
+import AppShell from './app/AppShell.jsx';
 import ForgeShell from './shell/ForgeShell.jsx';
-import Hero from './hero/Hero.jsx';
-import CounterStage from './stage/CounterStage.jsx';
-import Features from './features/Features.jsx';
-import Story from './story/Story.jsx';
-import ProofWall from './proof/ProofWall.jsx';
-import Workspace from './workspace/Workspace.jsx';
 import IssueRuleCheck from './workspace/IssueRuleCheck.jsx';
-import ReceiptPrinter from './printer/ReceiptPrinter.jsx';
 import PrinterDialog from './printer/PrinterDialog.jsx';
 
 /*
-  Section props. Each component is a default export and renders its own <section>(s).
-  The ids are set here, so the components must not repeat them.
-
-  Component               Props                                         Wrapper here
-  hero/Hero               r, onLaunch(), onPrint()                      none
-  stage/CounterStage      r                                             none
-  features/Features       r, openInDashboard({ policyId, requestId })   none
-  workspace/Workspace     r, playback, onPublish(data), onPrint()       section#try > div#workspace
-  story/Story             r                                             div#story
-  printer/ReceiptPrinter  r                                             owns section#receipt
-  proof/ProofWall         r                                             div#proof
-
-  r: the object from useRehearsal. playback: the object from play/usePlayback.
-  Build figures are imported where needed: import proof from '../proof.json'.
-  usePlayback lives in Dashboard, so a playing pass renders the dashboard only, and
-  Dashboard already puts playback.attach on #workspace.
+  Two surfaces, one state. '/' is the site and never contains the app; '/#/app' and '/app' are the app.
+  Jira and Confluence show the same app through ForgeShell and never load the site.
 */
+const Site = lazy(() => import('./site/Site.jsx'));
 
 export class ErrorBoundary extends Component {
   state = { failed: false, detail: '' };
@@ -64,37 +43,27 @@ export class ErrorBoundary extends Component {
   }
 }
 
-const toWorkspace = () => document.getElementById('workspace')?.scrollIntoView();
-
-function Dashboard({ r, controls, onPublish, onPrint, tools = true }) {
-  const playback = usePlayback(r);
-  useImperativeHandle(controls, () => ({ showEnd: () => playback.seek(playback.total) }));
-  return (
-    <div id="workspace" ref={playback.attach}>
-      <Workspace r={r} playback={playback} onPublish={onPublish} onPrint={onPrint} tools={tools} />
-    </div>
-  );
-}
+const TITLES = {
+  site: 'Rehearsal: rehearse a spending rule before you publish it',
+  home: 'Home', rehearse: 'Rehearse', graph: 'Teamwork Graph', check: 'Rule Check', proof: 'Receipts & Proof', setup: 'Jira & Setup',
+};
 
 function Page({ bridge }) {
   const r = useRehearsal(bridge);
+  const route = useRoute();
   const [printer, setPrinter] = useState({ open: false, publication: null });
-  const controls = useRef(null);
   const print = () => setPrinter({ open: true, publication: null });
   const published = (publication) => setPrinter({ open: true, publication });
-  const openInDashboard = ({ policyId, requestId = null }) => {
-    if (policyId) r.selectPolicy(policyId);
-    r.select(requestId);
-    controls.current?.showEnd();
-    toWorkspace();
-  };
   const dialog = (
     <PrinterDialog r={r} open={printer.open} publication={printer.publication} onClose={() => setPrinter({ open: false, publication: null })} />
   );
-  const dashboard = <Dashboard r={r} controls={controls} onPublish={published} onPrint={print} tools={r.mode !== 'forge'} />;
+  useEffect(() => {
+    if (r.mode === 'forge') return;
+    document.title = route.page === 'site' ? TITLES.site : `${TITLES[route.tab]} · Rehearsal`;
+  }, [r.mode, route.page, route.tab]);
 
   // Until the Forge context says which module is hosting the app, show a neutral placeholder,
-  // so the issue panel never flashes the full workspace first.
+  // so the issue panel never flashes the full app first.
   if (r.mode === 'forge' && !r.context && r.status !== 'error') {
     return (
       <main id="top" className="ctx-wait" role="status" aria-live="polite">
@@ -114,44 +83,29 @@ function Page({ bridge }) {
 
   if (r.mode === 'forge') {
     return (
-      <main id="top">
-        <ForgeShell r={r} dashboard={dashboard} onPrint={print} />
+      <>
+        <ForgeShell r={r} onPrint={print} onPublished={published} />
         {dialog}
-      </main>
+      </>
     );
   }
 
-  const readable = r.policy.canReplay;
+  if (route.page === 'app') {
+    return (
+      <>
+        <AppShell
+          r={r} host="web" tab={route.tab} onTab={(tab) => route.go(appHref(tab))}
+          onPrint={print} onPublished={published} onLeave={() => route.go('/')}
+        />
+        {dialog}
+      </>
+    );
+  }
 
   return (
-    <>
-      <Header onLaunch={toWorkspace} />
-      <main>
-        <section className="section on-mist lead" id="try" aria-labelledby="try-title">
-          <div className="wrap">
-            <h2 className="lead-title" id="try-title">Try the rule</h2>
-            {dashboard}
-          </div>
-        </section>
-        {/* The sections that show results wait until the draft can be replayed. */}
-        {readable && (
-          <>
-            <Hero r={r} onLaunch={toWorkspace} onPrint={print} />
-            <CounterStage r={r} />
-          </>
-        )}
-        <Features r={r} openInDashboard={openInDashboard} />
-        {readable && (
-          <>
-            <div id="story"><Story r={r} /></div>
-            <ReceiptPrinter r={r} />
-          </>
-        )}
-        <div id="proof"><ProofWall r={r} /></div>
-      </main>
-      <Footer />
-      {dialog}
-    </>
+    <Suspense fallback={<div className="site-wait" />}>
+      <Site r={r} onOpenApp={(tab) => route.go(appHref(tab))} />
+    </Suspense>
   );
 }
 

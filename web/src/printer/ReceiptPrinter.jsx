@@ -51,8 +51,9 @@ function Housing({ printing }) {
     <div className="rp-housing" aria-hidden="true">
       <div className="rp-cover">
         <span className="rp-brand">Rehearsal</span>
-        <span className="rp-vents" />
+        <span className="rp-plate">TP-58</span>
       </div>
+      <span className="rp-vents" />
       <div className="rp-face">
         <span>Receipt printer</span>
         <span className="rp-power">

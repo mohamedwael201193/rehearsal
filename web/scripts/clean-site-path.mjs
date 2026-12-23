@@ -22,6 +22,8 @@ async function fresh() {
   const click = async (locator) => { clicks += 1; await locator.click(); };
   const started = Date.now();
   await page.goto(url);
+  // The app opens on Home; the rule and its result are one click away.
+  await click(page.locator('.app-rail').getByRole('button', { name: /Rehearse/ }));
   const headline = page.getByTestId('preview-headline');
   await headline.waitFor();
   return { page, errors, click, headline, clicks: () => clicks, seconds: () => (Date.now() - started) / 1000 };
@@ -29,8 +31,8 @@ async function fresh() {
 
 // The app focuses the box just after it opens; a person cannot type before that.
 const write = async (page, text) => {
-  await page.waitForFunction(() => document.activeElement?.matches('.pv .ws-custom textarea'));
-  await page.locator('.pv .ws-custom textarea').fill(text);
+  await page.waitForFunction(() => document.activeElement?.matches('.rh-write textarea'));
+  await page.locator('.rh-write textarea').fill(text);
 };
 
 try {
@@ -40,8 +42,8 @@ try {
   assert.match(first, /of 48 past requests would change/);
   assert.match(await a.page.getByTestId('source-label').textContent(), /Sample data/);
   console.log(`First result: ${a.clicks()} clicks, ${a.seconds().toFixed(1)} s: ${first}`);
-  await a.click(a.page.locator('.pv .ws-token').first());
-  const value = a.page.locator('.ws-pop-value');
+  await a.click(a.page.locator('.rh-token', { hasText: '$2,000' }).first());
+  const value = a.page.locator('.rh-typed');
   await value.fill('100000');
   await value.press('Enter');
   await a.page.waitForFunction((was) => document.querySelector('[data-testid="preview-headline"]').textContent !== was, first);
@@ -66,9 +68,9 @@ try {
   await c.page.getByTestId('needs-wording').waitFor();
   assert.equal(await c.headline.count(), 0);
   if (process.env.SHOTS) await c.page.screenshot({ path: `${process.env.SHOTS}/unread-with-offer.png` });
-  await c.click(c.page.getByTestId('use-wording'));
+  await c.click(c.page.getByRole('dialog').getByTestId('use-wording'));
   await c.headline.waitFor();
-  assert.equal(await c.page.locator('.pv .ws-custom textarea').inputValue(), 'Requests over $5,000 need VP approval.');
+  assert.equal(await c.page.locator('.rh-write textarea').inputValue(), 'Requests over $5,000 need VP approval.');
   console.log(`Offered wording accepted: ${c.clicks()} clicks: ${await c.headline.textContent()}`);
   assert.deepEqual(c.errors, []);
 

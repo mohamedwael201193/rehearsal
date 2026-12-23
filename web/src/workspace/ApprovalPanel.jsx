@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { valueWords, FACT_WORDS } from './model.js';
+import { Button, Icon } from '../ds/index.js';
+import '../app/setup/issue.css';
 
 const when = (at) => new Date(at).toLocaleString();
 const either = (names, mode) => names.join(mode === 'any' ? ' or ' : ' and ');
@@ -26,38 +28,53 @@ export default function ApprovalPanel({ bridge, issueKey }) {
 
   const s = state;
   const missing = s?.needs?.missing ?? [];
+  const names = s?.needs?.names ?? [];
+  const signed = (name) => s.receipts.some((x) => x.valid && x.role === name);
   return (
-    <section className="ws-approval" aria-labelledby="ws-approval-title" data-testid="approval-panel">
-      <h3 id="ws-approval-title" className="ws-ic-title">Approval</h3>
-      {!s && busy && <p className="ws-ic-sub">Reading approvals…</p>}
-      {s && s.receipts.length > 0 && (
-        <ul className="ws-ap-list">
-          {s.receipts.map((x) => (
-            <li key={x.id} className={x.valid ? 'is-valid' : 'is-void'}>
-              <p><strong>{x.valid ? `Signed for ${x.role}` : `${x.role ?? 'Approval'}: no longer counts`}</strong></p>
-              <p className="ws-ic-sub">{valueWords(x)} · {x.issuedAt ? when(x.issuedAt) : 'no date'} · <code>{x.id}</code></p>
-              {!x.valid && <p className="ws-ic-sub">Reason: {x.failures.join('; ')}.</p>}
-              {x.valid && x.expiresAt && <p className="ws-ic-sub">Valid until {when(x.expiresAt)}, while the request and the rule stay as they are.</p>}
-              {x.mine && <button type="button" className="ws-ap-link" disabled={busy} onClick={() => send('withdrawApproval', { id: x.id })}>Withdraw</button>}
+    <section className="ip-approval" aria-labelledby="ip-approval-title" data-testid="approval-panel">
+      <h3 id="ip-approval-title" className="ip-title">Approval</h3>
+      {!s && busy && <p className="ip-muted" role="status">Reading approvals…</p>}
+      {names.length > 0 && (
+        <ul className="ip-route" aria-label="Approvers">
+          {names.map((name) => (
+            <li key={name} className={signed(name) ? 'is-signed' : undefined}>
+              <Icon name={signed(name) ? 'tick' : 'user'} size={18} />
+              <b>{name}</b>
+              <span>{signed(name) ? 'Signed' : missing.includes(name) ? 'Not signed' : 'Not needed'}</span>
             </li>
           ))}
         </ul>
       )}
-      {s && missing.length > 0 && <p className="ws-ic-sub">Still needed: {either(missing, s.needs.mode)}.</p>}
-      {s?.assumed?.length > 0 && missing.length > 0 && <p className="ws-ic-sub">Someone who approves has to confirm that “{s.assumed[0]}” does not apply.</p>}
-      {s?.verdict === 'UNDECIDED' && s.missingFacts.length > 0 && <p className="ws-ic-sub">Missing: {s.missingFacts.map((f) => FACT_WORDS[f] ?? f).join(', ')}.</p>}
-      {s?.why && <p className="ws-ic-sub" data-testid="approval-why">{s.why}</p>}
+      {s && s.receipts.length > 0 && (
+        <ul className="ip-receipts">
+          {s.receipts.map((x) => (
+            <li key={x.id} className={x.valid ? 'is-valid' : 'is-void'}>
+              <p><strong>{x.valid ? `Signed for ${x.role}` : `${x.role ?? 'Approval'}: no longer counts`}</strong></p>
+              <p className="ip-muted">{valueWords(x)} · {x.issuedAt ? when(x.issuedAt) : 'no date'} · <code>{x.id}</code></p>
+              {!x.valid && <p>Reason: {x.failures.join('; ')}.</p>}
+              {x.valid && x.expiresAt && <p className="ip-muted">Valid until {when(x.expiresAt)}, while the request and the rule stay as they are.</p>}
+              {x.mine && <Button size="sm" disabled={busy} onClick={() => send('withdrawApproval', { id: x.id })}>Withdraw</Button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="ip-facts" aria-live="polite">
+        {s && missing.length > 0 && <p className="ip-strong">Still needed: {either(missing, s.needs.mode)}.</p>}
+        {s?.assumed?.length > 0 && missing.length > 0 && <p>Someone who approves has to confirm that “{s.assumed[0]}” does not apply.</p>}
+        {s?.verdict === 'UNDECIDED' && s.missingFacts.length > 0 && <p>Missing: {s.missingFacts.map((f) => FACT_WORDS[f] ?? f).join(', ')}.</p>}
+        {s?.why && <p data-testid="approval-why">{s.why}</p>}
+      </div>
       {s?.canSign && !asking && (
-        <button type="button" className="ws-ap-button" disabled={busy} onClick={() => setAsking(true)}>Approve for {s.roles.join(' and ')}</button>
+        <Button variant="primary" className="ip-sign" disabled={busy} onClick={() => setAsking(true)}>Approve for {s.roles.join(' and ')}</Button>
       )}
       {s?.canSign && asking && (
-        <div className="ws-ap-confirm">
+        <div className="ip-confirm">
           <p>You approve {issueKey} at {valueWords(s.seen)}. If the amount, the description, a comment, another fact or the rule changes, this approval stops counting. That includes a new comment.</p>
-          <button type="button" className="ws-ap-button" disabled={busy} onClick={() => send('approveRequest', { confirm: true, seen: s.seen })}>Sign approval</button>
-          <button type="button" className="ws-ap-link" disabled={busy} onClick={() => setAsking(false)}>Cancel</button>
+          <Button variant="primary" className="ip-sign" disabled={busy} onClick={() => send('approveRequest', { confirm: true, seen: s.seen })}>Sign approval</Button>
+          <Button variant="ghost" disabled={busy} onClick={() => setAsking(false)}>Cancel</Button>
         </div>
       )}
-      {problem && <p className="ws-ic-sub" role="alert">{problem}</p>}
+      {problem && <p className="ip-strong" role="alert">{problem}</p>}
     </section>
   );
 }

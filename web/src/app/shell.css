@@ -1,0 +1,77 @@
+.app { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; background: var(--mist); font-size: 15px; line-height: 24px; }
+/* The Jira frame grows with its content, so nothing here is sized by the frame. */
+.app[data-host="forge"] { min-height: max(760px, 100vh); }
+
+/* Rail */
+.app-rail { background: var(--ink); color: #fff; min-width: 0; }
+.app-rail-in { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; padding: 20px 14px 16px; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #24324d transparent;
+  background: radial-gradient(130% 240px at 30% 0, rgb(125 178 255 / .13), transparent 72%), var(--ink); color: #fff; }
+.app[data-host="web"] .app-rail { position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; }
+.app[data-host="web"] .app-rail-in { height: 100%; }
+.app[data-host="forge"] .app-rail-in { position: sticky; top: 0; height: 100%; max-height: 100vh; }
+.app-rail-in :focus-visible, .app-bar :focus-visible { outline-color: var(--cobalt-lit); }
+.app-rail-in > * { flex: none; }
+.app-staff { display: block; height: 57px; margin: auto -14px 0; pointer-events: none; opacity: .1;
+  background: repeating-linear-gradient(180deg, #b3c0d4 0 1px, transparent 1px 14px); }
+@media (max-height: 760px) { .app-staff { visibility: hidden; height: 0; } }
+.app-rail-top { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0 8px; }
+
+.app-source { display: grid; gap: 8px; min-width: 0; }
+.app-source > .ui-select { width: 100%; }
+.app-source > .ds-seg { display: flex; }
+.app-source > .ds-seg button { padding: 0 8px; }
+.app-source-pill { justify-self: start; display: inline-flex; align-items: center; gap: 7px; margin-left: 2px; padding: 3px 10px; border: 1px solid rgb(255 255 255 / .14); border-radius: 999px; color: #b3c0d4; font-size: 13px; line-height: 18px; font-weight: 600; }
+.app-source-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--azure-lit); }
+
+.app-nav { display: grid; gap: 2px; }
+.app-nav button { position: relative; display: flex; align-items: center; gap: 12px; min-height: 46px; margin: 0; padding: 0 10px 0 12px; border: 0; border-radius: 12px; background: transparent; color: #b3c0d4; font: 600 15px/20px var(--font); text-align: left; cursor: pointer; }
+.app-nav button:hover { color: #fff; background: rgb(255 255 255 / .06); }
+.app-nav button[aria-current] { color: var(--ink); background: transparent; }
+.app-nav-pill { position: absolute; inset: 0; background: #fff; box-shadow: 0 8px 22px -10px rgb(0 0 0 / .7); }
+.app-nav button > svg, .app-nav-label, .app-badge { position: relative; flex: none; }
+.app-nav-label { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+.app-badge { min-width: 24px; box-sizing: border-box; padding: 0 7px; border-radius: 999px; background: #1c2942; color: #fff; font-size: 13px; line-height: 22px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.app-nav button[aria-current] .app-badge { background: var(--cobalt-tint); color: var(--cobalt-deep); }
+
+.app-rail-in > .app-foot { display: grid; gap: 8px; padding-top: 4px; }
+.app-conn { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 4px; padding: 0 6px; color: #e2e8f0; font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.app-conn i { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--emerald-lit); box-shadow: 0 0 0 4px rgb(52 211 153 / .16); }
+.app-conn[data-state="loading"] i { background: var(--azure-lit); box-shadow: 0 0 0 4px rgb(125 211 252 / .16); animation: app-pulse 1s ease-in-out infinite alternate; }
+.app-conn[data-state="error"] i { background: transparent; box-shadow: inset 0 0 0 2px #e2e8f0; }
+@keyframes app-pulse { to { opacity: .35; } }
+.app-back.ds-btn { color: #b3c0d4; }
+.app-trust { margin: 0; padding: 0 6px; color: #b3c0d4; font-size: 13px; line-height: 19px; }
+
+/* Main */
+.app-main { position: relative; isolation: isolate; min-width: 0; padding: 36px 40px 56px; outline: none; }
+.app-main::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: min(520px, 100%); pointer-events: none;
+  background-image: linear-gradient(rgb(100 116 139 / .09) 1px, transparent 1px), linear-gradient(90deg, rgb(100 116 139 / .09) 1px, transparent 1px);
+  background-size: 40px 40px; background-position: -1px -1px;
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent); mask-image: linear-gradient(180deg, #000, transparent); }
+.app-column { max-width: 1240px; margin-inline: auto; min-width: 0; }
+.app-view { min-width: 0; }
+
+.app-strip { display: grid; gap: 8px; margin-bottom: 20px; }
+.app-strip .ds-notice { padding-block: 7px; min-height: 52px; }
+.app-strip-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.app-strip summary { display: inline-flex; align-items: center; min-height: 32px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+.app-blocked { display: grid; justify-items: start; gap: 16px; max-width: 640px; }
+.app-blocked p { font-size: 18px; line-height: 28px; font-weight: 600; }
+.app-blocked-mark { display: grid; place-items: center; width: 52px; height: 52px; border: 1.5px dashed var(--slate-soft); border-radius: 16px; color: var(--slate); }
+
+/* Narrow: a top bar and a menu that slides in. */
+@media (max-width: 959px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .app-main { padding: 24px 24px 48px; }
+}
+@media (max-width: 640px) {
+  .app-main { padding: 20px 20px 40px; }
+  .app-strip .app-strip-actions { width: 100%; }
+}
+.app-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; box-sizing: border-box; height: 64px; padding: 0 16px 0 10px; background: var(--ink); color: #fff; }
+.app-bar-tab { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #b3c0d4; font-size: 14px; font-weight: 700; }
+.app-menu { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; }
+.app-menu:hover, .app-menu:active { background: rgb(255 255 255 / .1); }
+.ds-drawer.app-sheet { background: var(--ink); }
+.app-sheet > .app-rail-in { height: 100%; padding-top: 14px; }

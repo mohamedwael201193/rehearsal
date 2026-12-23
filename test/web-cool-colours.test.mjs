@@ -85,9 +85,9 @@ test('no token still says crimson, and no site or project keys are written in', 
   }
 });
 
-test('nothing in the workspace is set below 13px', () => {
+test('nothing in the interface is set below 13px', () => {
   const small = [];
-  for (const file of files.filter((f) => /^web\/src\/(workspace|shell|score|play|ui|styles|printer)\//.test(relative(root, f)))) {
+  for (const file of files.filter((f) => /^web\/src\/(workspace|shell|ui|styles|printer|app|ds|site)\//.test(relative(root, f)))) {
     const text = readFileSync(file, 'utf8');
     for (const m of text.matchAll(/(?:font-size\s*[:=]\s*[{'"]*|fontSize\s*[:=]\s*[{'"]*|font:\s*(?:\d{3}\s+|italic\s+)*)(\d+(?:\.\d+)?)(?:px)?(?=[^\d.%a-z]|px)/g)) {
       if (Number(m[1]) < 13 && Number(m[1]) > 0) small.push(`${relative(root, file)}: ${m[0]}`);
