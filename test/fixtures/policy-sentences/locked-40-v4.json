@@ -1,0 +1,1012 @@
+{
+ "description": "Fourth blind set: 40 verbatim sentences from 26 public purchasing policies used in no earlier set and not while building the reader. Drawn by script, labelled and locked before the reader was run on any of them.",
+ "selectionRule": "26 policies were collected without looking at single sentences. select.mjs ranks the sentences of each. The policies take turns in the order of the SHA-256 of their address, each giving its next sentence, passing over only text damaged in extraction (listed in passedOver).",
+ "labels": "Two separate automated labelling passes from label-guide.md, unchanged since the third set; 72 of 78 candidates labelled alike, a third pass settled the other 6. None saw the reader or its output. No person checked them before the run.",
+ "passedOver": [
+  {
+   "org": "Pre-Hospital Emergency Care Council",
+   "sentence": "Storing Tenders: All Tenders duly received or delivered should be stored securely and the addressee informed of their receipt."
+  },
+  {
+   "org": "Brant Haldimand Norfolk Catholic District School Board",
+   "sentence": "Open Competitive Process ($121,200 or more) – RFT This method can be used for any dollar value and involves the solicitation of goods, services and/or construction with specific delivery requirements and performance specifications and may require/include vendor pre-qualification."
+  },
+  {
+   "org": "Stellenbosch University",
+   "sentence": "Compilation of contract tender lists for individual projects Tender lists (contractors) for individual projects shall be compiled by the project team from the approved list of service providers/contractors."
+  },
+  {
+   "org": "Europe's Rail Joint Undertaking",
+   "sentence": "Authorisation to travel Request for authorisation to travel The authorisation to travel must be signed by the line manager and, where travelling involves a cost for the budget, by the authorising officer for commitments, where it is a different person from the line manager."
+  },
+  {
+   "org": "Europe's Rail Joint Undertaking",
+   "sentence": "Statement of expenses (if applicable) In the absence of an ad hoc decision by the Commission (see Section 3.2), the rules on statements of mission expenses apply mutatis mutandis to statements of expenses for authorised travel."
+  }
+ ],
+ "sentences": [
+  {
+   "id": "W001",
+   "sentence": "Slides presented include each Department Income and Expenditure with notes on items over €10,000.",
+   "source": {
+    "org": "Athletics Ireland",
+    "url": "https://www.athleticsireland.ie/wp-content/uploads/2025/09/2025.09.01-Finance-Policy-and-Procedures-Board-Approved.pdf",
+    "country": "IE",
+    "type": "other",
+    "textSha256": "dd958e2d5ffcce4106953e5d3aa5861948563e68776eea8c187ad45d9c7ddab0"
+   },
+   "expected": null
+  },
+  {
+   "id": "W002",
+   "sentence": "Emergency procurement should be used only in genuinely unforeseen circumstances.",
+   "source": {
+    "org": "Otorohanga District Council",
+    "url": "https://www.otodc.govt.nz/assets/Documents/Policies/Procurement-Policy-Adopted-29-July-2025.pdf",
+    "country": "NZ",
+    "type": "county",
+    "textSha256": "e7832e6c41dfd520bcec134cb0c6c2b60b178dc6219f683dc7717af7829076b5"
+   },
+   "expected": {
+    "scope": "emergency procurement",
+    "amount": null,
+    "actions": [
+     {
+      "type": "prohibited",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "only in genuinely unforeseen circumstances"
+   }
+  },
+  {
+   "id": "W003",
+   "sentence": "If there are charges on the statement that do not appear to be valid purchases, the department should first contact the vendor to investigate further.",
+   "source": {
+    "org": "Utah County, Utah",
+    "url": "https://auditor.utahcounty.gov/PcardPolicy.pdf",
+    "country": "US",
+    "type": "county",
+    "textSha256": "7542331b404f7c99fef6659d2154bc6923dd8969290b169a62b849aa1d408857"
+   },
+   "expected": {
+    "scope": "charges on the statement that do not appear to be valid purchases",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "contact the vendor first"
+   }
+  },
+  {
+   "id": "W004",
+   "sentence": "A panel contract is a form of standing offer, established with multiple suppliers for the anticipated provision of goods or services as and when required over a specified period of time.",
+   "source": {
+    "org": "Merri-bek City Council",
+    "url": "https://www.merri-bek.vic.gov.au/globalassets/website-merri-bek/areas/my-council/strategies-policies-and-collected-data/policies-and-strategies/procurement-policy-2025-2029.pdf",
+    "country": "AU",
+    "type": "city",
+    "textSha256": "00aace06ff57cc872ba2317852bfa777b1b015f0ba7b4dc4e9bb6e215b6d0080"
+   },
+   "expected": null
+  },
+  {
+   "id": "W005",
+   "sentence": "Normally, individual items costing less than £1,500 will not be treated as capital unless they are part of a larger project, for example, set-up costs for a new project.",
+   "source": {
+    "org": "Age UK Norfolk",
+    "url": "https://ageuk.org.uk/bp-assets/globalassets/norfolk/original-blocks/about-us/volunteer-info-hub/policy---financial-policy--procedures-3-nov-2023.pdf",
+    "country": "UK",
+    "type": "charity",
+    "textSha256": "5380b51dc18077ec6112789b5352576fe0a33dab6ae18ea988a311f0b4d4128c"
+   },
+   "expected": null
+  },
+  {
+   "id": "W006",
+   "sentence": "The relevant authorised Manger has discretion to decide whether competitive quotations are obtained.",
+   "source": {
+    "org": "Muirhouse Housing Association",
+    "url": "https://www.muirhouseha.org.uk/wp-content/uploads/2023/12/Procurement-Policy_Final-March-2023.pdf",
+    "country": "UK",
+    "type": "housing",
+    "textSha256": "4ced41a69318bd5c76da619550ec8f8906f455f543345ed5e447979c50c18140"
+   },
+   "expected": {
+    "scope": "competitive quotations",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "relevant authorised manager has discretion"
+   }
+  },
+  {
+   "id": "W007",
+   "sentence": "All Non-Travel Expenses, whether made on a Corporate Card or as a reimbursable expense, require a proper receipt (including itemization).",
+   "source": {
+    "org": "University of Maine System",
+    "url": "https://www.maine.edu/apls/apl-iv-b/",
+    "country": "US",
+    "type": "university",
+    "textSha256": "73cedf35e53e85201dc1b788cc96fc5573a763d77fa98316268ce52f68c596e0"
+   },
+   "expected": {
+    "scope": "Non-Travel Expenses",
+    "amount": null,
+    "actions": [
+     {
+      "type": "documentation",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "including itemization"
+   }
+  },
+  {
+   "id": "W008",
+   "sentence": "Competitive tendering shall be employed where the value of the order is £50,000 and above excluding VAT, regardless of the source of funds.",
+   "source": {
+    "org": "Keele University",
+    "url": "https://www.keele.ac.uk/media/keeleuniversity/policyzone20/finance/Procurement%20Procedures%20July%202019.pdf",
+    "country": "UK",
+    "type": "university",
+    "textSha256": "0b1d5831eddf31cd9a11fc0f0c5698d84f4dabd1008013db60142903f5c3aa72"
+   },
+   "expected": {
+    "scope": "orders",
+    "amount": {
+     "min": 50000,
+     "minInclusive": true,
+     "max": null,
+     "maxInclusive": false,
+     "currency": "GBP",
+     "per": null
+    },
+    "actions": [
+     {
+      "type": "competitive_bid",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "value excluding VAT; regardless of the source of funds"
+   }
+  },
+  {
+   "id": "W009",
+   "sentence": "In case of orders placed at DGS & D rate contract prices with rate contract holders, the terms of payment as prescribed in DGS & D rate contract may be allowed.",
+   "source": {
+    "org": "Mishra Dhatu Nigam Limited (MIDHANI)",
+    "url": "https://midhani-india.in/WordPress-content/uploads/2018/11/Revised-Purchase-Policy-Procedure-2020.pdf",
+    "country": "IN",
+    "type": "company",
+    "textSha256": "ac2eeff6f717bcbc316dd85f06bc0ba3cdf7844a24e794bb05f47a9a65156dd7"
+   },
+   "expected": {
+    "scope": "orders placed at DGS & D rate contract prices with rate contract holders",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "terms of payment as prescribed in DGS & D rate contract"
+   }
+  },
+  {
+   "id": "W010",
+   "sentence": "Service providers will visit each site from which a request for office furniture is made and will make a submission for the required furniture within the standardised guidelines for office furniture (available at the Purchasing and Provision Services Division).",
+   "source": {
+    "org": "Stellenbosch University",
+    "url": "https://files.su.ac.za/public/2026-05/Aankopebeleid%20Eng%20Mei%202026.pdf",
+    "country": "ZA",
+    "type": "university",
+    "textSha256": "5e788a7d1232e2c3928d79c1a0e2ae971d3b04bde57ab0739927baac2a8a20b7"
+   },
+   "expected": null
+  },
+  {
+   "id": "W011",
+   "sentence": "Any such contracts - must be referred to the Trust Procurement Manager who will arrange review/approval from an appropriate authority based on the total value of the contract over the full term.",
+   "source": {
+    "org": "Bright Futures Educational Trust",
+    "url": "https://www.bright-futures.co.uk/wp-content/uploads/2026/04/Procurement-Policy_Feb-26_Final.pdf",
+    "country": "UK",
+    "type": "school",
+    "textSha256": "977bc073a8d0f632a7c3cc93c997f00afccad7cb6d49056fff11c5148cf6f46c"
+   },
+   "expected": {
+    "scope": "contracts",
+    "amount": null,
+    "actions": [
+     {
+      "type": "approval",
+      "who": "an appropriate authority",
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "referred to the Trust Procurement Manager; based on the total value of the contract over the full term"
+   }
+  },
+  {
+   "id": "W012",
+   "sentence": "Staff members should refrain from any real, potential or perceived conflict of interest when considering payment of expenses by third parties (see Section 2.10 and Section 3.3).",
+   "source": {
+    "org": "Europe's Rail Joint Undertaking",
+    "url": "https://rail-research.europa.eu/wp-content/uploads/2026/01/Guide-to-Missions-and-Authorised-Travel.pdf",
+    "country": "EU",
+    "type": "other",
+    "textSha256": "06b633eba923ece0ce977706eeb584a8aea89786d5acaa4965e9f0ba3df0256f"
+   },
+   "expected": {
+    "scope": "payment of expenses by third parties",
+    "amount": null,
+    "actions": [
+     {
+      "type": "prohibited",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "conflict of interest"
+   }
+  },
+  {
+   "id": "W013",
+   "sentence": "Supporting documentation should be obtained at the time of purchasing airfare that demonstrates the difference between the lowest fare and the upgrade; this documentation must be attached to the airfare expense report line.",
+   "source": {
+    "org": "Washington University in St. Louis",
+    "url": "https://financialservices.wustl.edu/app/uploads/2025/05/Business-Expense-Policy-udpated-050625.pdf",
+    "country": "US",
+    "type": "university",
+    "textSha256": "bdeb0736a4160ad2dfae8746368dd7a5743c906f8c4704be9106bc0782edca6d"
+   },
+   "expected": {
+    "scope": "airfare upgrades",
+    "amount": null,
+    "actions": [
+     {
+      "type": "documentation",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": "at the time of purchasing airfare",
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "W014",
+   "sentence": "BII will not reimburse employees for fees involved in withdrawing cash with a credit card, late fees or penalties.",
+   "source": {
+    "org": "CDC Group plc",
+    "url": "https://assets.cdcgroup.com/wp-content/uploads/2018/06/25150839/Employee-Travel-and-Expense-Policy.pdf",
+    "country": "UK",
+    "type": "company",
+    "textSha256": "481b35c4598e2cb9ba8d1bbc75976e4e23655a52ff3997a2b81d7277c2787935"
+   },
+   "expected": {
+    "scope": "fees for withdrawing cash with a credit card, late fees or penalties",
+    "amount": null,
+    "actions": [
+     {
+      "type": "prohibited",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "W015",
+   "sentence": "However quotations for goods with a value of under €5,000 may be requested verbally.",
+   "source": {
+    "org": "Pre-Hospital Emergency Care Council",
+    "url": "https://www.phecit.ie/Images/PHECC/What%20We%20Do/Council/Policies/POL021-Corporate%20Procurement%20Policy%20V1.pdf",
+    "country": "IE",
+    "type": "health",
+    "textSha256": "349b63f1fbe86eefb39dc4d6bc8ae863afa7b843ab5cce79feff75f4be191a27"
+   },
+   "expected": {
+    "scope": "quotations for goods",
+    "amount": {
+     "min": null,
+     "minInclusive": false,
+     "max": 5000,
+     "maxInclusive": false,
+     "currency": "EUR",
+     "per": null
+    },
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "may be requested verbally"
+   }
+  },
+  {
+   "id": "W016",
+   "sentence": "Where possible, and without compromising overall best value, purchasing preference for goods and services under $121,200 should be sourced locally within the Province of Ontario or Canada.",
+   "source": {
+    "org": "Ontario Tech University",
+    "url": "https://shared.ontariotechu.ca/shared/department/usgc/policy/procurement.pdf",
+    "country": "CA",
+    "type": "university",
+    "textSha256": "5493e3f0ec42b8202647c7e370bf3e2daf0ebfc44e9852550f7fa125f69fb517"
+   },
+   "expected": {
+    "scope": "goods and services",
+    "amount": {
+     "min": null,
+     "minInclusive": false,
+     "max": 121200,
+     "maxInclusive": false,
+     "currency": "USD",
+     "per": null
+    },
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "where possible, and without compromising overall best value; sourced locally within Ontario or Canada"
+   }
+  },
+  {
+   "id": "W017",
+   "sentence": "The processes used to procure goods and services should always provide the best value (price and quality) for the City, while providing an open and fair process for vendors.",
+   "source": {
+    "org": "City of Schertz, Texas",
+    "url": "https://public.destinyhosted.com/scherdocs/2025/CC/20250902_866/4428_Purchasing_Policy_09.01.2025_FINAL.pdf",
+    "country": "US",
+    "type": "city",
+    "textSha256": "d469e43013f8f0fac647c9124be105c14887d669fb6c30fba918c4075bbe9ed1"
+   },
+   "expected": null
+  },
+  {
+   "id": "W018",
+   "sentence": "The disposal committee shall prepare an evaluation report for submission to the accounting officer through the head of the procurement function.",
+   "source": {
+    "org": "Machakos University",
+    "url": "https://ir.mksu.ac.ke/bitstreams/33414f2e-ac6c-4f97-b55b-a06de6a0c1ff/download",
+    "country": "KE",
+    "type": "university",
+    "textSha256": "41d1497193a443babe370972df97228ce94c6dd896b09c82cb613402ef944aab"
+   },
+   "expected": null
+  },
+  {
+   "id": "W019",
+   "sentence": "Wherever possible, stakeholders must have equal access to information on procurement opportunities, processes and results.",
+   "source": {
+    "org": "Brant Haldimand Norfolk Catholic District School Board",
+    "url": "https://www1.bhncdsb.ca/wp-content/uploads/BHNCDSB_Files/PoliciesAndProcedures/Section%20700%20-%20Finance/FIN%20700.01.P%20-%20Procurement.pdf",
+    "country": "CA",
+    "type": "school",
+    "textSha256": "883fcf92944d39e1b848c7c1a3c54608cd6178c43b9873221c827d6dfef8e141"
+   },
+   "expected": {
+    "scope": "information on procurement opportunities, processes and results",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "wherever possible"
+   }
+  },
+  {
+   "id": "W020",
+   "sentence": "The approval for the Authorization limits for payment are outlined in Appendix “B” – Authorization and Procurement Methods, attached to and forming part of this policy.",
+   "source": {
+    "org": "City of Owen Sound",
+    "url": "https://www.owensound.ca/media/tc4bdqxv/procurement-policy.pdf",
+    "country": "CA",
+    "type": "city",
+    "textSha256": "a270780dd8e93d9fd54d9099ed6993fdb4190ed54289d4bf341c23c6a5e8d12b"
+   },
+   "expected": null
+  },
+  {
+   "id": "W021",
+   "sentence": "The site/department must still submit a Stock Requisition (Pick Ticket) via the Purchasing system and obtain all approvals.",
+   "source": {
+    "org": "Bonita Unified School District",
+    "url": "https://d16k74nzx9emoe.cloudfront.net/d7fe2983-5405-4f20-ace4-025d86eb27ae/BUSD%20Purchasing%20Manual%202025-2026.pdf",
+    "country": "US",
+    "type": "school",
+    "textSha256": "adfa9e33fe5b8d8175ad1cd560a65a869e36b607ab6697c65f5d09fe9fb956cf"
+   },
+   "expected": {
+    "scope": "stock requisitions",
+    "amount": null,
+    "actions": [
+     {
+      "type": "purchase_order",
+      "who": null,
+      "count": null
+     },
+     {
+      "type": "approval",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "via the Purchasing system"
+   }
+  },
+  {
+   "id": "W022",
+   "sentence": "All quotations received from vendors should be in writing.",
+   "source": {
+    "org": "Society for Continence (Singapore)",
+    "url": "https://www.sfcs.org.sg/wp-content/uploads/2020/08/sfcs_proc_procurement_payment.pdf",
+    "country": "SG",
+    "type": "charity",
+    "textSha256": "ffb8d3e61c5e217a2e46093af884a24fdb461b879dc40fd0cce073430d5a45fd"
+   },
+   "expected": {
+    "scope": "quotations received from vendors",
+    "amount": null,
+    "actions": [
+     {
+      "type": "documentation",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "in writing"
+   }
+  },
+  {
+   "id": "W023",
+   "sentence": "Only authorised officials can download or print the purchase orders from the accounting system.",
+   "source": {
+    "org": "London Borough of Haringey",
+    "url": "https://haringey.gov.uk/sites/default/files/2024-03/fm2_-_purchasing_and_procurement.pdf",
+    "country": "UK",
+    "type": "city",
+    "textSha256": "3fc4774aa0812fdf257cf8477b715098b1a2be63413d295f1f7df24714029256"
+   },
+   "expected": {
+    "scope": "downloading or printing purchase orders",
+    "amount": null,
+    "actions": [
+     {
+      "type": "prohibited",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "only authorised officials"
+   }
+  },
+  {
+   "id": "W024",
+   "sentence": "The Scheme of Delegation shall include a clear definition of individual and group responsibilities for control of expenditure, exercise of virement, achievement of planned levels of services and the provision of regular reports upon the discharge of those delegated functions to the CEO.",
+   "source": {
+    "org": "Royal Berkshire NHS Foundation Trust",
+    "url": "https://royalberkshire.nhs.uk/media/sypkuhvr/standing-financial-instructions-cg101-v82.pdf",
+    "country": "UK",
+    "type": "health",
+    "textSha256": "f057830e422ffe4fc5fa44a6f13e20cc6b1dbf8575d5a6332ec0fc81e00d5698"
+   },
+   "expected": null
+  },
+  {
+   "id": "W025",
+   "sentence": "Certification of an invoice should ensure that the goods have been received, examined and approved with regard to quality and quantity, or that services rendered or work done is satisfactory.",
+   "source": {
+    "org": "Scottish Borders Housing Association",
+    "url": "https://www.sbha.org.uk/wp-content/uploads/2026/03/procurement-policy-approved-4-december-2025-review-december-2028-authorisation-limits-2026-2027.pdf",
+    "country": "UK",
+    "type": "housing",
+    "textSha256": "98d80baa08271298352dd17d5783b10d45484d83bf3e38ab8199e5b8747437f7"
+   },
+   "expected": {
+    "scope": "certification of an invoice",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "ensure goods received, examined and approved, or services or work satisfactory"
+   }
+  },
+  {
+   "id": "W026",
+   "sentence": "Exemptions are required to be submitted formally in writing to the Accountable Officer prior to the proposed purchase(s) being commenced and or committed to.",
+   "source": {
+    "org": "Federation University Australia",
+    "url": "https://policy.federation.edu.au/operations_governance/policy/ch2.pdf",
+    "country": "AU",
+    "type": "university",
+    "textSha256": "6e3cfd5835d3c13132310b77940187b5855b8f15c0fbe7109a6bbb5851e18019"
+   },
+   "expected": {
+    "scope": "exemptions",
+    "amount": null,
+    "actions": [
+     {
+      "type": "documentation",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": "prior to the proposed purchase(s) being commenced and or committed to",
+    "otherConditions": "in writing to the Accountable Officer"
+   }
+  },
+  {
+   "id": "W027",
+   "sentence": "There is a daily limit set on internet banking of €125,000 (following board approval June 2022), the day the salaries are paid will impact the amount that can be paid to suppliers.",
+   "source": {
+    "org": "Athletics Ireland",
+    "url": "https://www.athleticsireland.ie/wp-content/uploads/2025/09/2025.09.01-Finance-Policy-and-Procedures-Board-Approved.pdf",
+    "country": "IE",
+    "type": "other",
+    "textSha256": "dd958e2d5ffcce4106953e5d3aa5861948563e68776eea8c187ad45d9c7ddab0"
+   },
+   "expected": {
+    "scope": "payments by internet banking",
+    "amount": {
+     "min": null,
+     "minInclusive": false,
+     "max": 125000,
+     "maxInclusive": true,
+     "currency": "EUR",
+     "per": null
+    },
+    "actions": [
+     {
+      "type": "prohibited",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "daily limit"
+   }
+  },
+  {
+   "id": "W028",
+   "sentence": "Once the Procurement Exemption is complete it needs to be assessed and signed off by the authorised person or their delegated alternate, this is detailed in your Council Specific Information.",
+   "source": {
+    "org": "Otorohanga District Council",
+    "url": "https://www.otodc.govt.nz/assets/Documents/Policies/Procurement-Policy-Adopted-29-July-2025.pdf",
+    "country": "NZ",
+    "type": "county",
+    "textSha256": "e7832e6c41dfd520bcec134cb0c6c2b60b178dc6219f683dc7717af7829076b5"
+   },
+   "expected": {
+    "scope": "Procurement Exemption",
+    "amount": null,
+    "actions": [
+     {
+      "type": "approval",
+      "who": "authorised person or their delegated alternate",
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "once the Procurement Exemption is complete"
+   }
+  },
+  {
+   "id": "W029",
+   "sentence": "Adequate descriptions must be included in the requisition so that it is clear what was purchased and why.",
+   "source": {
+    "org": "Utah County, Utah",
+    "url": "https://auditor.utahcounty.gov/PcardPolicy.pdf",
+    "country": "US",
+    "type": "county",
+    "textSha256": "7542331b404f7c99fef6659d2154bc6923dd8969290b169a62b849aa1d408857"
+   },
+   "expected": {
+    "scope": "requisitions",
+    "amount": null,
+    "actions": [
+     {
+      "type": "documentation",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "W030",
+   "sentence": "The Council’s procurement activities shall be carried out to the professional standards in accordance with best practice and in compliance with the Act and applicable policies and procedures including Codes of Conduct for Councillors, Council Staff and suppliers.",
+   "source": {
+    "org": "Merri-bek City Council",
+    "url": "https://www.merri-bek.vic.gov.au/globalassets/website-merri-bek/areas/my-council/strategies-policies-and-collected-data/policies-and-strategies/procurement-policy-2025-2029.pdf",
+    "country": "AU",
+    "type": "city",
+    "textSha256": "00aace06ff57cc872ba2317852bfa777b1b015f0ba7b4dc4e9bb6e215b6d0080"
+   },
+   "expected": {
+    "scope": "procurement activities",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "in compliance with the Act and applicable policies and procedures"
+   }
+  },
+  {
+   "id": "W031",
+   "sentence": "Other minor expenses may also be claimed as personal expenses, but this would normally exclude goods or services that should be purchased under the procedures described in Section 10 above.",
+   "source": {
+    "org": "Age UK Norfolk",
+    "url": "https://ageuk.org.uk/bp-assets/globalassets/norfolk/original-blocks/about-us/volunteer-info-hub/policy---financial-policy--procedures-3-nov-2023.pdf",
+    "country": "UK",
+    "type": "charity",
+    "textSha256": "5380b51dc18077ec6112789b5352576fe0a33dab6ae18ea988a311f0b4d4128c"
+   },
+   "expected": {
+    "scope": "other minor expenses",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "would normally exclude goods or services that should be purchased under the procedures described in Section 10"
+   }
+  },
+  {
+   "id": "W032",
+   "sentence": "Direct Awards are permitted where work is classed as an emergency, or poses a significant Health & Safety risk, and where no existing contract or arrangement is in place.",
+   "source": {
+    "org": "Muirhouse Housing Association",
+    "url": "https://www.muirhouseha.org.uk/wp-content/uploads/2023/12/Procurement-Policy_Final-March-2023.pdf",
+    "country": "UK",
+    "type": "housing",
+    "textSha256": "4ced41a69318bd5c76da619550ec8f8906f455f543345ed5e447979c50c18140"
+   },
+   "expected": {
+    "scope": "Direct Awards",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "where work is classed as an emergency, or poses a significant Health & Safety risk, and where no existing contract or arrangement is in place"
+   }
+  },
+  {
+   "id": "W033",
+   "sentence": "To apply for a Corporate Card, a completed Card Application Request in Concur must be approved by the card applicant, applicant’s supervisor, University CBO, and Procurement Cards Administrator before a card will be issued.",
+   "source": {
+    "org": "University of Maine System",
+    "url": "https://www.maine.edu/apls/apl-iv-b/",
+    "country": "US",
+    "type": "university",
+    "textSha256": "73cedf35e53e85201dc1b788cc96fc5573a763d77fa98316268ce52f68c596e0"
+   },
+   "expected": {
+    "scope": "Corporate Card applications",
+    "amount": null,
+    "actions": [
+     {
+      "type": "documentation",
+      "who": null,
+      "count": null
+     },
+     {
+      "type": "approval",
+      "who": "applicant’s supervisor",
+      "count": null
+     },
+     {
+      "type": "approval",
+      "who": "University CBO",
+      "count": null
+     },
+     {
+      "type": "approval",
+      "who": "Procurement Cards Administrator",
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": "before a card will be issued",
+    "otherConditions": "also signed by the card applicant"
+   }
+  },
+  {
+   "id": "W034",
+   "sentence": "All tenders for the supply of goods and services where the resultant contract value is expected to exceed the current EU threshold must by law be tendered throughout the EU in the European journal, allowing at least three months for this process to be completed.",
+   "source": {
+    "org": "Keele University",
+    "url": "https://www.keele.ac.uk/media/keeleuniversity/policyzone20/finance/Procurement%20Procedures%20July%202019.pdf",
+    "country": "UK",
+    "type": "university",
+    "textSha256": "0b1d5831eddf31cd9a11fc0f0c5698d84f4dabd1008013db60142903f5c3aa72"
+   },
+   "expected": {
+    "scope": "supply of goods and services",
+    "amount": null,
+    "actions": [
+     {
+      "type": "competitive_bid",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": "at least three months",
+    "otherConditions": "where the contract value is expected to exceed the current EU threshold; tendered throughout the EU in the European journal"
+   }
+  },
+  {
+   "id": "W035",
+   "sentence": "Original Purchase Order shall be sent to the supplier with a request to send back the acknowledgement as a token of acceptance of the order.",
+   "source": {
+    "org": "Mishra Dhatu Nigam Limited (MIDHANI)",
+    "url": "https://midhani-india.in/WordPress-content/uploads/2018/11/Revised-Purchase-Policy-Procedure-2020.pdf",
+    "country": "IN",
+    "type": "company",
+    "textSha256": "ac2eeff6f717bcbc316dd85f06bc0ba3cdf7844a24e794bb05f47a9a65156dd7"
+   },
+   "expected": {
+    "scope": "orders to suppliers",
+    "amount": null,
+    "actions": [
+     {
+      "type": "purchase_order",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "with a request to send back the acknowledgement"
+   }
+  },
+  {
+   "id": "W036",
+   "sentence": "The sealed quotation must be sought by the Purchasing and Provision Services Division.",
+   "source": {
+    "org": "Stellenbosch University",
+    "url": "https://files.su.ac.za/public/2026-05/Aankopebeleid%20Eng%20Mei%202026.pdf",
+    "country": "ZA",
+    "type": "university",
+    "textSha256": "5e788a7d1232e2c3928d79c1a0e2ae971d3b04bde57ab0739927baac2a8a20b7"
+   },
+   "expected": {
+    "scope": "sealed quotation",
+    "amount": null,
+    "actions": [
+     {
+      "type": "quotes",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "sought by the Purchasing and Provision Services Division"
+   }
+  },
+  {
+   "id": "W037",
+   "sentence": "A summary of the quotes received should be provided to the authoriser along with a clear justification as to why the recommended supplier represents the best value.",
+   "source": {
+    "org": "Bright Futures Educational Trust",
+    "url": "https://www.bright-futures.co.uk/wp-content/uploads/2026/04/Procurement-Policy_Feb-26_Final.pdf",
+    "country": "UK",
+    "type": "school",
+    "textSha256": "977bc073a8d0f632a7c3cc93c997f00afccad7cb6d49056fff11c5148cf6f46c"
+   },
+   "expected": {
+    "scope": "quotes received",
+    "amount": null,
+    "actions": [
+     {
+      "type": "documentation",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "W038",
+   "sentence": "Reimbursement based on actual expenses incurred is not allowed.",
+   "source": {
+    "org": "Washington University in St. Louis",
+    "url": "https://financialservices.wustl.edu/app/uploads/2025/05/Business-Expense-Policy-udpated-050625.pdf",
+    "country": "US",
+    "type": "university",
+    "textSha256": "bdeb0736a4160ad2dfae8746368dd7a5743c906f8c4704be9106bc0782edca6d"
+   },
+   "expected": {
+    "scope": "reimbursement based on actual expenses",
+    "amount": null,
+    "actions": [
+     {
+      "type": "prohibited",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "W039",
+   "sentence": "No more than £200/night will be reimbursed without a manager’s authorisation prior to booking.",
+   "source": {
+    "org": "CDC Group plc",
+    "url": "https://assets.cdcgroup.com/wp-content/uploads/2018/06/25150839/Employee-Travel-and-Expense-Policy.pdf",
+    "country": "UK",
+    "type": "company",
+    "textSha256": "481b35c4598e2cb9ba8d1bbc75976e4e23655a52ff3997a2b81d7277c2787935"
+   },
+   "expected": {
+    "scope": "reimbursement per night",
+    "amount": {
+     "min": 200,
+     "minInclusive": false,
+     "max": null,
+     "maxInclusive": false,
+     "currency": "GBP",
+     "per": null
+    },
+    "actions": [
+     {
+      "type": "approval",
+      "who": "manager",
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": "prior to booking",
+    "otherConditions": "limit is per night"
+   }
+  },
+  {
+   "id": "W040",
+   "sentence": "Where possible, Service Level Agreements should be put in place or at least some method of measuring performance should be agreed with the supplier.",
+   "source": {
+    "org": "Pre-Hospital Emergency Care Council",
+    "url": "https://www.phecit.ie/Images/PHECC/What%20We%20Do/Council/Policies/POL021-Corporate%20Procurement%20Policy%20V1.pdf",
+    "country": "IE",
+    "type": "health",
+    "textSha256": "349b63f1fbe86eefb39dc4d6bc8ae863afa7b843ab5cce79feff75f4be191a27"
+   },
+   "expected": {
+    "scope": "suppliers",
+    "amount": null,
+    "actions": [
+     {
+      "type": "contract",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "where possible, or at least some method of measuring performance agreed with the supplier"
+   }
+  }
+ ]
+}
