@@ -15,6 +15,7 @@ import { createDigestDelivery } from './forge/digest-delivery.js';
 import { createHandlers } from './forge/handlers.js';
 import { createRovoActions } from './forge/rovo-actions.js';
 import { createApprovalService } from './forge/approvals.js';
+import { secondReading } from './engine/policy-compiler.js';
 import { createModelReader } from './forge/model-reader.js';
 import { createTwgConnector } from './forge/twg-connector.js';
 
@@ -45,7 +46,7 @@ export const graphSync = () => connector.sync({ deadline: Date.now() + 45000 });
 // Signing runs in the approver's own session.
 const approvals = createApprovalService({ storage, jira: userJira, twg, publish: connector.publishDecision });
 
-const handlers = createHandlers({ twg, jira: userJira, confluence, storage, drift, delivery, approvals, connector, readWithModel: createModelReader({ chat }) });
+const handlers = createHandlers({ twg, jira: userJira, confluence, storage, drift, delivery, approvals, connector, readWithModel: createModelReader({ chat, settled: (sentence, answers) => !secondReading(sentence, answers).unsure }) });
 
 const digestJob = createDigestJob({ storage, appJira, delivery });
 export const weeklyDigest = () => digestJob();

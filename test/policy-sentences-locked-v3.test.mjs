@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { clausesAfter } from './policy-second-reading.mjs';
+import { clausesAfterOne } from './policy-second-reading.mjs';
 
 const at = (name) => new URL(`./fixtures/policy-sentences/${name}`, import.meta.url);
 const load = (name) => JSON.parse(readFileSync(at(name), 'utf8'));
@@ -37,6 +37,6 @@ test('locked-40-v3, the one blind run: 30 of 34 rules correct with the second re
 test('no sentence that was read wrongly in the blind run can decide a request', () => {
   const wrong = [run.alone, run.withSecondReading].flatMap((side) => side.results.filter((r) => r.result === 'wrong'));
   for (const { id } of wrong) {
-    for (const c of clausesAfter(sentences.find((s) => s.id === id).sentence, proposals)) assert.ok(['requirement', 'unparsed'].includes(c.kind), id);
+    for (const c of clausesAfterOne(sentences.find((s) => s.id === id).sentence, proposals)) assert.ok(['requirement', 'unparsed'].includes(c.kind), id);
   }
 });

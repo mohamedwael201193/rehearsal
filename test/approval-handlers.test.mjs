@@ -52,13 +52,16 @@ test('the browser names a sentence; the reading used is the one the server store
   const sentence = 'Staff shall seek at least three written quotes before committing to anything above $10,000.';
   const proposal = { states_rule: true, actions: [{ type: 'quotes', quote: 'at least three written quotes', who: null, count: 3 }], amount: null, exception: null };
   let asked = 0;
-  const { call, lab } = await site({ readWithModel: async (list) => { asked += 1; return list.map((s) => ({ sentence: s, proposal })); } });
+  const { call, lab } = await site({ readWithModel: async (list) => { asked += 1; return list.map((s) => ({ sentence: s, proposals: [proposal, proposal] })); } });
   const first = await call('readSentences', { sentences: [sentence] });
   assert.equal(first.data.readings[0].state, 'PROPOSED');
   await call('readSentences', { sentences: [sentence] });
   assert.equal(asked, 1, 'an answer is asked for once');
-  assert.deepEqual(await lab.storage.getProposals([sentenceKey(sentence)]), { [sentenceKey(sentence)]: proposal });
+  assert.deepEqual(await lab.storage.getProposals([sentenceKey(sentence)]), { [sentenceKey(sentence)]: { answers: [proposal, proposal], proposal } });
   assert.equal((await call('readSentences', { sentences: [] })).error.code, 'BAD_INPUT');
+  const split = await site({ readWithModel: async (list) => list.map((s) => ({ sentence: s, proposals: [proposal, { ...proposal, states_rule: false }, { ...proposal, actions: [{ type: 'contract', quote: 'written quotes', who: null, count: null }] }] })) });
+  const vague = 'Staff shall look into several written quotes and agreements before committing.';
+  assert.equal((await split.call('readSentences', { sentences: [vague] })).data.readings[0].state, 'UNSURE');
   const none = await site({ readWithModel: async (list) => list.map((s) => ({ sentence: s, reason: 'used up' })) });
   assert.deepEqual((await none.call('readSentences', { sentences: ['x must y'] })).data.readings[0].state, 'NO_ANSWER');
 });

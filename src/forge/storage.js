@@ -174,12 +174,13 @@ export function createStorage({ kvs, now = Date.now, beginsWith = (value) => ({ 
     },
     listGateDecisions: (limit = 20) => list('gatelog:', limit, 300),
 
-    // What the model proposed for a sentence. The browser names a sentence; the proposal itself is only ever read from here.
+    // What the models answered for a sentence, and what was settled. The browser names a sentence; the reading itself is only
+    // ever read from here.
     async saveProposal(key, proposal) {
-      return put(`reading:${safe(key)}`, proposal);
+      return put(`readings2:${safe(key)}`, proposal);
     },
     async getProposals(keys) {
-      const found = await Promise.all(keys.map(async (key) => [key, await need().get(`reading:${safe(key)}`)]));
+      const found = await Promise.all(keys.map(async (key) => [key, await need().get(`readings2:${safe(key)}`)]));
       return Object.fromEntries(found.filter(([, v]) => v));
     },
 

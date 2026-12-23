@@ -304,6 +304,7 @@ export function useRehearsal(bridge) {
   };
 
   const acceptReading = ({ key, proposal }) => setReadings((now) => ({ ...now, [key]: proposal }));
+  const setAsideReadings = (list) => { if (list.length) setReadings((now) => ({ ...now, ...Object.fromEntries(list.map((x) => [x.key, x.proposal])) })); };
 
   const setAst = (next) => {
     history.push(next);
@@ -415,7 +416,7 @@ export function useRehearsal(bridge) {
     packId, activePack, packs: POLICY_PACKS, selectPack,
     policies, policyId, selectPolicy,
     title: policies.find((p) => p.id === policyId)?.title ?? 'Your own policy',
-    setCustomText, keepCustomText, acceptWording, acceptReading,
+    setCustomText, keepCustomText, acceptWording, acceptReading, setAsideReadings,
     ast, setAst,
     policy,
     undo: () => { history.undo(); bump(); },

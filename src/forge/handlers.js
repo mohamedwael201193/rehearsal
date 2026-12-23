@@ -1,5 +1,5 @@
 // Resolver logic. The viewer comes from the resolver context only; results are computed here, never taken from the browser.
-import { compilePolicy as defaultCompile, toggleClause, renderPolicyText } from '../engine/policy-compiler.js';
+import { compilePolicy as defaultCompile, secondReading, toggleClause, renderPolicyText } from '../engine/policy-compiler.js';
 import { replay as defaultReplay, computeGraphImpact, usesGoalHealth } from '../engine/replay-engine.js';
 import { createReceipt as defaultReceipt, canonicalJson, sha256 } from '../engine/receipt.js';
 import { suggestFixes as defaultSuggestFixes } from '../engine/smallest-fix.js';
@@ -18,7 +18,7 @@ import { attachGoalStates, goalFacts, DISPLAY_GOAL_LIMIT } from './goal-health.j
 import { readStatus } from '../engine/policy-status.js';
 import { rolesInRule } from './approvals.js';
 import { compileRule } from './rule.js';
-import { checkReading, sentenceKey } from '../engine/assisted-reading.js';
+import { UNSURE, sentenceKey } from '../engine/assisted-reading.js';
 
 const OWNER_VERDICTS = new Set(['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED']);
 const SAFE_CODES = new Set([
@@ -356,7 +356,10 @@ export function createHandlers(deps) {
   async function acceptedReadings(payload) {
     const keys = strings(payload.acceptedReadings).filter((k) => /^[0-9a-f]{32}$/.test(k));
     if (!keys.length) return {};
-    try { return await storage.getProposals([...new Set(keys)]); } catch { return {}; }
+    try {
+      const found = await storage.getProposals([...new Set(keys)]);
+      return Object.fromEntries(Object.entries(found).filter(([, v]) => v.proposal).map(([key, v]) => [key, v.proposal]));
+    } catch { return {}; }
   }
   const issueOf = (payload, context) => {
     const key = text(payload.issueKey ?? context?.extension?.issue?.key, 'issueKey', 60);
@@ -448,8 +451,8 @@ export function createHandlers(deps) {
       ast: compilePolicy(text(payload.text, 'text', 20000), { knownTeams: strings(payload.knownTeams, 50) })
     })),
 
-    // Forge's language model proposes a reading for sentences the app's own reader left open. Code checks it, a person
-    // accepts it, and it becomes a duty that is shown and decides nothing.
+    // Two models read the sentences the app's own reader left open or kept as a duty. Code checks both answers. A person
+    // accepts what two of the three readers agree on, and it becomes a duty that is shown and decides nothing.
     readSentences: handle(async (payload) => {
       const sentences = [...new Set(Array.isArray(payload.sentences) ? payload.sentences : [])].filter((s) => typeof s === 'string' && s.trim() && s.length <= 700).slice(0, 12);
       if (!sentences.length || !readWithModel) throw fail('BAD_INPUT', 'Choose a sentence to read.');
@@ -460,12 +463,14 @@ export function createHandlers(deps) {
       for (const sentence of sentences) {
         const key = sentenceKey(sentence);
         const answer = read.find((r) => r.sentence === sentence);
-        const proposal = known[key] ?? answer?.proposal ?? null;
-        if (!proposal) { found.push({ key, sentence, state: 'NO_ANSWER', reason: answer?.reason ?? 'The model did not answer. Try again later.' }); continue; }
-        if (!known[key]) await storage.saveProposal(key, proposal);
-        const checked = checkReading(sentence, proposal);
-        found.push(checked.body ? { key, sentence, state: 'PROPOSED', reading: checked.body.reading, proposal }
-          : checked.notARule ? { key, sentence, state: 'NOT_A_RULE' } : { key, sentence, state: 'NOT_CONFIRMED', reason: checked.dropped });
+        const answers = known[key]?.answers ?? answer?.proposals ?? null;
+        if (!answers) { found.push({ key, sentence, state: 'NO_ANSWER', reason: answer?.reason ?? 'The model did not answer. Try again later.' }); continue; }
+        const settled = secondReading(sentence, answers);
+        // What the page may use later is the settled reading, stored here beside both answers.
+        const proposal = settled.proposal ?? (settled.unsure ? UNSURE : null);
+        if (!known[key]) await storage.saveProposal(key, { answers, proposal });
+        found.push(settled.body ? { key, sentence, state: 'PROPOSED', reading: settled.body.reading, proposal }
+          : settled.notARule ? { key, sentence, state: 'NOT_A_RULE' } : { key, sentence, state: 'UNSURE', reason: settled.unsure, proposal });
       }
       return { readings: found };
     }),

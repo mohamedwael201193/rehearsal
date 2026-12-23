@@ -955,7 +955,7 @@ function readRest(text, pos, ctx) {
 
 // ---------- entry ----------
 
-const money = (value, currency) => `${{ USD: '$', EUR: '€', GBP: '£' }[currency]}${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+const money = (value, currency) => `${{ USD: '$', EUR: '€', GBP: '£' }[currency] ?? `${currency} `}${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 export function amountWords(a) {
   if (!a) return '';
   const c = a.currency ?? 'USD';
@@ -1039,6 +1039,7 @@ function read(raw, categories, teams) {
   if (NEVER_A_RULE_RE.test(original)) notARule();
   if (!OBLIGATION_RE.test(original) && !new RegExp(MONEY_RE.source, 'iu').test(original)) notARule();
   if (/\?\s*$/u.test(raw)) notARule();
+  if (/(?<![\p{L}])(?:should|may|can|must|shall)\s+(?:also\s+)?be\s+(?:consulted|referred\s+to)(?!\s+(?:before|prior|about|on)(?![\p{L}]))/iu.test(original) && /(?<![\p{L}])(?:manual|guide|guidance|guidelines|handbook|regulations?|act|website|policy|appendix|schedule)(?![\p{L}])/iu.test(original)) notARule();
   const amounts = findAmounts(original);
   // Running totals and billing periods have their own strict wording; here they would be misread as one price.
   if (amounts.length && (/(?<![\p{L}])(?:spend|spending|combined|weekly|daily|monthly|quarterly|yearly|annual|annually|(?:per|a|each|every)\s+(?:day|week|month|quarter|year|annum)|cumulative(?<!single\s+(?:or|and)\s+cumulative))(?![\p{L}])|\/\s?(?:week|month|mo|quarter|year|yr)(?![\p{L}])/iu.test(original))) {

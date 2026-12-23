@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { toggleClause } from '../../../src/engine/policy-compiler.js';
+import { toggleClause, wantsSecondReading } from '../../../src/engine/policy-compiler.js';
 import { SPRING_UI } from '../motion/tokens.js';
 import { clauseParts, plural } from './model.js';
 import { applyWording, readAs } from './previewModel.js';
@@ -96,7 +96,7 @@ function ModelReading({ r, clause, found }) {
   if (found.state === 'PROPOSED') {
     return (
       <div className="ws-suggest" data-testid="model-reading">
-        <p role="status"><strong>Proposed by a language model. Check it before you use it.</strong> {found.reading}</p>
+        <p role="status"><strong>Two readings agree. Check it before you use it.</strong> {found.reading}</p>
         <button type="button" className="ws-mini" data-testid="accept-reading" onClick={() => r.acceptReading(found)}>Accept this reading</button>
       </div>
     );
@@ -104,21 +104,19 @@ function ModelReading({ r, clause, found }) {
   if (found.state === 'NOT_A_RULE') {
     return (
       <div className="ws-suggest" data-testid="model-reading">
-        <p role="status">The language model reads this as a remark, not a rule.</p>
+        <p role="status">The language models read this as a remark, not a rule.</p>
         <button type="button" className="ws-mini" onClick={() => r.setAst(toggleClause(r.ast, clause.id, false))}>Leave it out</button>
       </div>
     );
   }
   return (
     <div className="ws-suggest" data-testid="model-reading">
-      <p role="status">{found.state === 'NOT_CONFIRMED' ? `The language model gave a reading, but ${found.reason}. Nothing was changed.` : found.reason}</p>
+      <p role="status">{found.state === 'UNSURE' ? 'The readings of this sentence do not agree, so none is used. Reword it or leave it out.' : found.reason}</p>
     </div>
   );
 }
 
 const ONE_CALL = 12;
-/* Sentences this app could not read, or could only keep in their own words. */
-const secondLook = (clause) => clause.enabled && !clause.assisted && (clause.kind === 'unparsed' || clause.verbatim);
 
 export default function PolicyEditor({ r, ast, status, decidingId, openKey, onOpen }) {
   const custom = r.policyId === 'custom';
@@ -129,13 +127,17 @@ export default function PolicyEditor({ r, ast, status, decidingId, openKey, onOp
   const [said, setSaid] = useState({});
   const [asking, setAsking] = useState(false);
   const [refused, setRefused] = useState('');
-  const open = r.mode === 'forge' ? r.ast.clauses.filter((c) => secondLook(c) && (said[c.rawText]?.state ?? 'NO_ANSWER') === 'NO_ANSWER') : [];
+  const open = r.mode === 'forge' ? r.ast.clauses.filter((c) => wantsSecondReading(c) && (said[c.rawText]?.state ?? 'NO_ANSWER') === 'NO_ANSWER') : [];
   const ask = async () => {
     setAsking(true);
     setRefused('');
     const response = await r.bridge.readSentences({ sentences: open.slice(0, ONE_CALL).map((c) => c.rawText) });
     setAsking(false);
-    if (response.ok) setSaid((now) => ({ ...now, ...Object.fromEntries(response.data.readings.map((x) => [x.sentence, x])) }));
+    if (response.ok) {
+      setSaid((now) => ({ ...now, ...Object.fromEntries(response.data.readings.map((x) => [x.sentence, x])) }));
+      // Where the readers disagree the app gives up its own reading too: the sentence goes back to a person.
+      r.setAsideReadings(response.data.readings.filter((x) => x.state === 'UNSURE'));
+    }
     else setRefused(response.error.message);
   };
   // With the text box open, the list repeats only the sentences that have something to say.
@@ -178,7 +180,7 @@ export default function PolicyEditor({ r, ast, status, decidingId, openKey, onOp
             </label>
             {readAs(clause) && <p className="ws-read">{readAs(clause)}</p>}
             {notes.has(clause.id) && <Unread r={r} note={notes.get(clause.id)} />}
-            {secondLook(clause) && <ModelReading r={r} clause={clause} found={said[clause.rawText]} />}
+            {wantsSecondReading(clause) && <ModelReading r={r} clause={clause} found={said[clause.rawText]} />}
             {ast.diagnostics.filter((d) => d.clauseIds.at(0) === clause.id && d.severity !== 'info'
               && !(notes.has(clause.id) && ['UNPARSED_CLAUSE', 'AMBIGUOUS_WORDING'].includes(d.code))).map((d) => (
               <p key={d.code + d.message} className="ws-diag">{d.message.replace(/\bc(\d+)\b/g, 'sentence $1')}</p>
@@ -196,7 +198,7 @@ export default function PolicyEditor({ r, ast, status, decidingId, openKey, onOp
           <button type="button" className="ws-mini" data-testid="ask-model" disabled={asking} onClick={ask}>
             {asking ? 'Reading' : `Ask Atlassian’s language model about ${plural(Math.min(open.length, ONE_CALL), 'sentence')}`}
           </button>
-          <p className="ws-small">For sentences not understood or kept in their own words. You accept each reading yourself, and none of them decides a request.</p>
+          <p className="ws-small">Two models read each sentence, and a third where they differ. You accept a reading yourself, and it never decides a request.</p>
           {refused && <p className="ws-diag" role="alert">{refused}</p>}
         </div>
       )}

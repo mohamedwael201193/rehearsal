@@ -16,6 +16,8 @@ const NOT_A_RULE = [
   /^[^.]{0,80}\bis (?:a|an|the)(?! (?:minimum|maximum))\s/iu,
   /^(?:This|These|It|They|He|She)\s/u,
   // How a value is worked out or an offer is judged, and general responsibility for one's own papers.
+  // Pointers to where more is written, a body that keeps its own rules in order, and aims that name no act.
+  W(String.raw`(?:should|may|can|must|shall)\s+(?:also\s+)?(?:be\s+(?:consulted|referred\s+to|read\s+(?:with|alongside|in\s+conjunction))|refer\s+to|consult)|(?:adopt|establish)\s+(?:\p{L}+\s+)?(?:policies|procedures|a\s+policy)|(?:must|shall|should)\s+be\s+(?:both\s+|fully\s+)?(?:achieved|necessary|appropriate|proportionate|fair|transparent|open)`),
   W(String.raw`(?:value|values|thresholds?|cost|price|limits?)\s+(?:[\p{L}-]+\s+){0,6}?(?:must|shall|should|will|are\s+to|is\s+to)\s+(?:be\s+(?:applied|calculated|determined|based|inclusive|evaluated)|include|encompass)|be\s+(?:evaluated|judged|scored|assessed)|responsible\s+for\s+(?:his|her|their)\s+(?:or\s+(?:his|her)\s+)?own`),
 ];
 const HYPOTHETICAL = W('could|might|would|ought');
@@ -27,7 +29,7 @@ const TOPIC = W(String.raw`purchas\w*|procure\w*|procuring|orders?|requisitions?
 const DRAFT_WORDS = 13;
 const APPROVES = W(String.raw`approv\w*|sign[ -]?offs?|review`);
 const MODAL_NOT = String.raw`(?:must|shall|should|will|may|can|do|does|is|are|need)\s*(?:not|never)|cannot|can['’]t|don['’]t|mustn['’]t`;
-const WAIVES = W(String.raw`(?:(?:${MODAL_NOT}|no longer)\s+(?:be\s+)?(?:required?s?|needed|need|necessary|subject)|no\s+(?:\p{L}+\s+){0,5}(?:is|are|be)?\s*(?:required|needed|necessary)|not\s+(?:required|needed|necessary)|never\s+(?:needs?|requires?))`);
+const WAIVES = W(String.raw`(?:(?:${MODAL_NOT}|no longer)\s+(?:be\s+)?(?:required?s?|needed|need|necessary|subject)|no\s+(?:\p{L}+\s+){0,5}(?:is|are|be)?\s*(?:required|needed|necessary)|not\s+(?:required|needed|necessary)|no\s+(?:\p{L}+\s+){1,5}?needs?\s+to\s+be|never\s+(?:needs?|requires?))`);
 const UNBANS = W(String.raw`not\s+(?:strictly\s+)?(?:prohibited|forbidden|banned|limited|restricted)|auto(?:matically)?[ -]?approved`);
 
 // ---------- who ----------
@@ -140,6 +142,7 @@ const MUST = String.raw`(?:must|shall|should|will|needs?\s+to|(?:is|are)\s+to|ha
 const BAN = W(String.raw`(?:strictly\s+|expressly\s+|also\s+)?(?:prohibited|forbidden|banned|unallowable|disallowed)|(?:is|are|be)\s+not\s+(?:\p{L}+\s+)?(?:permitted|allowed|allowable|authori[sz]ed|reimbursable|acceptable|eligible|to\s+be)|(?:must|shall|should|may|can)\s+(?:not|never)|will\s+(?:not|never)\s+(?:be\s+(?:accepted|reimbursed|paid|approved|permitted|allowed|processed|used|honou?red)|reimburse|pay|accept|approve|authori[sz]e|process|enter|be\s+responsible)|cannot|no\s+one\s+(?:may|shall|should|must|can)|no\s+(?:\p{L}+\s+)?(?:employees?|persons?|individuals?|staff|officers?|cardholders?|members?|officials?)\s+[^,;]{1,90}?\s(?:may|shall|should|must|can|will)|under\s+no\s+circumstances?|never|no\s+(?:\p{L}+\s+){1,5}?(?:may|shall|should|must|can|will|is\s+to|are\s+to)|in\s+no\s+(?:instance|event|case)|(?:is|are)\s+(?:un)?authori[sz]ed\s+only`);
 const ONLY = W(String.raw`(?:may|shall|must|can|should|will)\s+only|only\s+(?:be|to|if|when|for|by|the|authori[sz]ed|employees|those)|(?:is|are)\s+(?:limited|restricted)\s+to|be\s+(?:limited|restricted)\s+to|(?:must|shall|should|may|can)\s+[^,;]{0,40}?\s+only|solely`);
 const STRONG = W(String.raw`must|shall|require[sd]?(?!\s+by(?!\s+the\s+end))|(?:is|are)\s+(?:mandatory|responsible\s+for|subject\s+to|needed|necessary|to\s+be)|needs?\s+to|(?:has|have)\s+to|should|mandatory|obligated`);
+const PLAIN = W(String.raw`must|shall|mandatory|obligated|needs?\s+to|(?:has|have)\s+to|(?:is|are)\s+(?:required\s+to|responsible\s+for|to\s+be)`);
 const ALLOW = W(String.raw`(?:may|can)\s+(?:be\s+(?:used|made|purchased|authori[sz]ed|awarded|waived|solicited|reimbursed|paid|charged|issued|obtained|approved|granted|accepted|requested)|approve|authori[sz]e|waive|delegate|use|purchase|request|grant|award|claim|make|obtain|solicit|enter)|(?:is|are)\s+(?:also\s+)?(?:authori[sz]ed|permitted|allowed|delegated|empowered)\s+to|(?:is|are)\s+(?:permitted|allowed|allowable|reimbursable)|(?:has|have)\s+(?:the\s+)?(?:delegated\s+)?(?:authority|discretion)`);
 // "will" says what is required only beside one of these; alone it often describes what an office does.
 const WILL_DUTY = W(String.raw`(?:will|are|is)\s+(?:be\s+)?(?:(?:${APPROVED})|required|subject\s+to|reviewed|obtained|submitted|documented|used|supported)|will\s+(?:require|need|follow)|(?:quotes|quotations|bids)\s+(?:are|is|will\s+be)\s+obtained|for\s+(?:a\s+|final\s+)?(?:vote|approval)`);
@@ -163,6 +166,8 @@ function approvalsIn(text) {
     if (!asked) return;
     const who = whoAt(after(m));
     if (!who) refuse('The approver named after "by" is not a role this reader knows.');
+    // "staff with the right level of authority", "Head of Purchase": the name goes on past what was read.
+    if (/^\s*(?:with|having|of\s+(?:the\s+)?\p{Lu})/u.test(after(m, who.length))) refuse('The name of this approver was read only in part.');
     found.push({ who, at: m.index });
   });
   take(new RegExp(String.raw`(?<![\p{L}-])${APPROVAL}\s+(?:(?:in\s+writing|in\s+advance|is|are|must|shall|be|obtained|required|needed|should)\s+)*(?:from|by|of)\s+`, 'giu'), (m) => {
@@ -319,7 +324,9 @@ function read(raw) {
     if (needed && !actions.length) add('conduct');
     if (!actions.length) {
       if (ONLY.test(main)) add('conduct');
-      else if (STRONG.test(main)) add('other');
+      // A duty of no known kind is claimed only on plain words. "Should" and a bare "required" are left to a person.
+      else if (PLAIN.test(main)) add('other');
+      else if (STRONG.test(main)) refuse('It was not clear whether this sentence asks for something.');
       else if (ALLOW.test(main)) add('permission');
       else refuse(NOT_A_RULE_MESSAGE, 'NOT_A_RULE');
     }
@@ -345,7 +352,7 @@ function read(raw) {
   return body;
 }
 
-const NAMES_APPROVAL = W(String.raw`(?:approved|authori[sz]ed|ratified)\s+by|approvals?\s+(?:of|from|by)|for\s+(?:\p{L}+\s+)?approval`);
+const NAMES_APPROVAL = W(String.raw`(?:approved|authori[sz]ed|ratified)\s+by|approvals?\s+(?:of|from|by)|for\s+(?:\p{L}+\s+)?approval|(?:review|checking|evaluation)\s+and\s+approval|,\s*(?:and\s+)?approved(?:\s+and|,)|approved\s+and\s+(?:submitted|sent|forwarded|returned)`);
 const UNNAMED_APPROVAL = new RegExp(String.raw`(?<![\p{L}-])(?:(?:prior|advance|written|appropriate|proper)\s+)*${APPROVAL}(?![\p{L}])[^,;]{0,40}?(?:must|shall|should|is|are)\s+(?:be\s+)?(?:required|obtained|sought|received|needed|secured)|(?:require[sd]?|obtain|obtaining|secure|receive|seek|subject\s+to|need)\s+(?:\p{L}+\s+){0,3}?${APPROVAL}(?![\p{L}])|${MUST}\s+be\s+(?:\p{L}+\s+and\s+)?(?:pre-?)?(?:approved|authori[sz]ed)(?![\p{L}])`, 'iu');
 
 /* The one amount of the sentence. The same figure written twice counts once. */
@@ -355,7 +362,7 @@ function amountsOf(original) {
   if (amounts.length > 1) refuse('Two amounts cannot be attached to the right parts of this sentence.');
   if (!amounts.length && WORDED_MONEY.test(original)) refuse('An amount written in words is not read. Write it in figures, such as $5,000.');
   if (!amounts.length && OTHER_MONEY.test(original)) refuse('Only US dollars, euros and pounds are read.');
-  if (/(?![$€£])\p{Sc}/u.test(original)) refuse('Only US dollars, euros and pounds are read.');
+  if (/(?![$€£])\p{Sc}/u.test(original) || /(?<![\p{L}])(?!US\$)\p{L}{1,3}\$/u.test(original)) refuse('Only US dollars, euros and pounds are read.');
   if (amounts.length && PERIOD.test(original)) refuse('A total over a period is not read from this wording.');
   return amounts;
 }

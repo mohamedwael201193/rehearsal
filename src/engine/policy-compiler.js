@@ -5,7 +5,7 @@ import { FX_RATE_LIMITS } from './fx.js';
 import { APPROVERS, THRESHOLD_UNITS, formatThreshold } from './units.js';
 import { readSentence } from './sentence-reader.js';
 import { readDuty } from './duty-reader.js';
-import { checkReading, sentenceKey } from './assisted-reading.js';
+import { checkReading, isUnsure, sentenceKey, settleReadings } from './assisted-reading.js';
 
 const VERDICTS = ['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED'];
 
@@ -956,6 +956,17 @@ function analyse(clauses, parseDiagnostics, siteTeams = null) {
 
 // ---------- compile ----------
 
+export const UNSURE_MESSAGE = 'The readings of this sentence do not agree, so it is left to you. Write it as a shorter rule, or leave it out.';
+
+/* Sentences worth a second reading: not understood, or a duty. A sentence that decides requests is not among them. */
+export const wantsSecondReading = (clause) => clause.enabled && !clause.assisted && ['unparsed', 'requirement'].includes(clause.kind);
+
+/* The models' answers beside the app's own reading. See settleReadings. */
+export function secondReading(sentence, proposals) {
+  const { clauses } = compilePolicy(sentence);
+  return settleReadings(sentence, proposals, clauses.length === 1 && clauses[0].kind === 'requirement' ? clauses[0] : null);
+}
+
 /* `readings`: proposals a person accepted, by sentenceKey. Each is checked again here before it is used. */
 export function compilePolicy(text, { knownTeams = [], siteTeams, readings = {} } = {}) {
   if (typeof text !== 'string') throw new TypeError('Policy text must be a string');
@@ -1039,11 +1050,15 @@ export function compilePolicy(text, { knownTeams = [], siteTeams, readings = {} 
     // Only a sentence the strict parser does not understand reaches the wider reader.
     let read = readSentence(raw, { categories: CATEGORIES, teams: teams.names });
     // What that reader refuses may still state a duty. It is kept in its own words and decides nothing.
-    if (!read.body) {
+    // A sentence that decides requests is never handed to a second reading.
+    if (read.body?.kind !== 'rule') {
       const key = sentenceKey(raw);
-      const accepted = Object.hasOwn(readings, key) ? checkReading(raw, readings[key]).body : null;
-      if (accepted) used[key] = readings[key];
-      read = accepted ? { body: accepted } : readDuty(raw, read);
+      const second = Object.hasOwn(readings, key) ? readings[key] : null;
+      const accepted = second && !isUnsure(second) ? checkReading(raw, second).body : null;
+      if (accepted || isUnsure(second)) used[key] = second;
+      if (accepted) read = { body: accepted };
+      else if (isUnsure(second)) read = { reason: UNSURE_MESSAGE, unsure: true };
+      else if (!read.body) read = readDuty(raw, read);
     }
     if (read.body) {
       const clause = addClause(segment.start, segment.end, read.body);
@@ -1054,7 +1069,8 @@ export function compilePolicy(text, { knownTeams = [], siteTeams, readings = {} 
     const clause = addClause(segment.start, segment.end, { ...unparsed(segment), ...(notRule && { reasonCode: 'NOT_A_RULE' }) });
     if (ambiguous) diagnose('AMBIGUOUS_WORDING', 'warning', `"${ambiguous[0]}" has no precise meaning. State an exact amount or condition.`, clause);
     let why = whyUnparsed(parts ?? [{ lexed: lex(raw, teams) }]);
-    if (why === NOT_UNDERSTOOD) why = notRule ? `${read.reason}, so it is not applied.` : `${why} ${read.reason}`;
+    if (read.unsure) why = read.reason;
+    else if (why === NOT_UNDERSTOOD) why = notRule ? `${read.reason}, so it is not applied.` : `${why} ${read.reason}`;
     diagnose('UNPARSED_CLAUSE', 'error', why, clause);
     if (notRule) parseDiagnostics.at(-1).reasonCode = 'NOT_A_RULE';
   }
