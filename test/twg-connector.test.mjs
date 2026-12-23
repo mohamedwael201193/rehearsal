@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { BACKOFF_MS, MAX_TRIES, OBJECT_TYPE, createTwgConnector, decisionObject, policyObject, tally } from '../src/forge/twg-connector.js';
+import { BACKOFF_MS, MAX_TRIES, OBJECT_TYPE, createTwgConnector, decisionObject, policyObject, ruleName, tally } from '../src/forge/twg-connector.js';
 import { createStorage } from '../src/forge/storage.js';
 import { fakeKvs } from './fake-kvs.mjs';
 import { createLab, loadApp } from './gate-lab.mjs';
@@ -114,4 +114,24 @@ test('a copy that changed in the graph is seen, and a withdrawal is written', as
   await lab.withdraw('PUR-1', 'fin', receipt.id);
   const after = await lab.connector.readBack(id);
   assert.deepEqual([after.state, after.withdrawn], ['MATCHES', true]);
+});
+
+test('two rules published on one day have different names, and a copy written under the old name still matches', async () => {
+  assert.equal(ruleName('2026-12-23T09:36:59.265Z', '4003cdd9a2ff'), 'Spending rule of 2026-12-23 · 4003cdd9');
+  assert.equal(ruleName('2026-12-23T09:36:59.265Z', 'sha256:4003cdd9a2ff'), 'Spending rule of 2026-12-23 · 4003cdd9');
+  const s = await setup();
+  await s.connector.publishPolicy(RULE);
+  const [sent] = s.sent[0].objects;
+  assert.equal(sent.displayName, 'Spending rule of 2026-12-01 · abc123');
+  // As an earlier version left it: the same object, named by its day only, here and in the graph.
+  const old = 'Spending rule of 2026-12-01';
+  s.world.held.get(sent.id).displayName = old;
+  const entry = await s.storage.getOutbox(sent.id);
+  await s.storage.saveOutbox({ ...entry, object: { ...entry.object, displayName: old } });
+  const [row] = (await s.connector.status()).readBack;
+  assert.deepEqual([row.name, row.state], [old, 'MATCHES']);
+  // Written again, it is the same object under the new name.
+  await s.connector.publishPolicy(RULE);
+  const status = await s.connector.status();
+  assert.deepEqual([status.policies, status.readBack[0].name], [1, 'Spending rule of 2026-12-01 · abc123']);
 });

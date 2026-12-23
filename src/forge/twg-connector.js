@@ -19,6 +19,9 @@ export const decisionObjectId = (record) => `decision-${receiptId(record)}`;
 const user = (accountId) => ({ type: 'USER', atlassianAccountId: accountId });
 const day = (iso) => String(iso ?? '').slice(0, 10);
 
+/* The day alone does not tell two rules of one day apart, so the start of the digest follows it. */
+export const ruleName = (publishedAt, digest) => `Spending rule of ${day(publishedAt)} · ${String(digest).replace(/^sha256[-:]/, '').slice(0, 8)}`;
+
 /* What the copy must still say when it is read back. */
 export const contentHash = (text) => sha256(text).slice(0, 32);
 
@@ -31,7 +34,7 @@ export function policyObject({ rule, issueKeys = [], sequence, pageUrl }) {
   ].filter(Boolean).join('\n');
   return {
     schemaVersion: SCHEMA, id: policyObjectId(rule.digest), updateSequenceNumber: sequence,
-    displayName: `Spending rule of ${day(rule.publishedAt)}`,
+    displayName: ruleName(rule.publishedAt, rule.digest),
     description: `Spending rule published with Rehearsal${rule.projectKey ? ` for project ${rule.projectKey}` : ''}.`,
     url: pageUrl, createdAt: rule.publishedAt, lastUpdatedAt: new Date(sequence).toISOString(),
     permissions: [{ accessControls: [{ principals: [{ type: 'ATLASSIAN_WORKSPACE' }] }] }],
@@ -53,7 +56,7 @@ export function decisionObject({ record, rule, request, clauseText, withdrawn = 
   return {
     schemaVersion: SCHEMA, id: decisionObjectId(record), updateSequenceNumber: sequence,
     displayName: `${withdrawn ? 'Withdrawn' : 'Approved'}: ${b.issueKey} · ${b.roleName}`,
-    description: `Signed approval of ${b.issueKey} under the spending rule of ${day(rule?.publishedAt)}.`,
+    description: `Signed approval of ${b.issueKey} under the spending rule of ${day(rule?.publishedAt)} · ${String(b.policyDigest).replace(/^sha256[-:]/, '').slice(0, 8)}.`,
     url: issueUrl, createdAt: b.issuedAt, lastUpdatedAt: new Date(sequence).toISOString(),
     parentKey: { type: OBJECT_TYPE, value: { entityId: policyObjectId(b.policyDigest) } },
     permissions: [{ accessControls: [{ principals: readers.map(user) }] }],
