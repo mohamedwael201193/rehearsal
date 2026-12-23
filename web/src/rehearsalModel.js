@@ -79,7 +79,7 @@ export function localGraphImpact({ ast, baseRequests, announcementTeam, override
 
 export function publishInput({ ast, result, source, mode, announcementTeam, simulateEmpty, disabledEdges = {}, knownTeams, ownerDecisions, target = {} }) {
   const open = new Set(result.traces.filter((t) => t.rehearsedOutcome === 'UNDECIDED').map((t) => t.requestId));
-  const { spaceId, pageId, parentId, title } = target;
+  const { spaceId, pageId, parentId, title, projectKey } = target;
   const disabledList = Object.entries(disabledEdges).filter(([, on]) => on).map(([k]) => k);
   return {
     text: ast.source,
@@ -94,6 +94,8 @@ export function publishInput({ ast, result, source, mode, announcementTeam, simu
     disabledClauseIds: ast.clauses.filter((c) => !c.enabled).map((c) => c.id),
     knownTeams,
     spaceId, pageId, parentId, title,
+    // Where the gate enforces the rule. Left out, it is the whole site.
+    ...(projectKey ? { projectKey } : {}),
     undecidedDecisions: Object.fromEntries(Object.entries(ownerDecisions).filter(([id]) => open.has(id))),
   };
 }

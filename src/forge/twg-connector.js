@@ -164,10 +164,12 @@ export function createTwgConnector({ graph, storage, siteUrl = async () => null,
     return { connected: true, accepted, refused };
   }
 
-  /* An administrator puts set-aside objects back in line. */
+  /* An administrator puts set-aside objects back in line and writes everything that waits, without the pause between tries. */
   async function requeue() {
-    const aside = (await storage.listOutbox(1000)).filter((e) => e.state === 'SET_ASIDE');
+    const all = await storage.listOutbox(1000);
+    const aside = all.filter((e) => e.state === 'SET_ASIDE');
     for (const e of aside) await storage.saveOutbox({ ...e, state: 'PENDING', tries: 0, nextAt: 0 });
+    for (const e of all) if (e.state === 'RETRYING' && e.nextAt > now()) await storage.saveOutbox({ ...e, nextAt: 0 });
     await sync({ deadline: now() + 10000 });
     return aside.length;
   }

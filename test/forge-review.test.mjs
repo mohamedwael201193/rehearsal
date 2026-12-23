@@ -123,3 +123,14 @@ test('index.js loads and exports the resolver', async () => {
   const module = await import('../src/index.js');
   assert.equal(typeof module.uiResolver, 'function');
 });
+
+test('a rule is published for the whole site or for one project, and a wrong key publishes nothing', async () => {
+  const s = setup();
+  const rule = { text: 'Everything goes to Finance.', spaceId: '1' };
+  assert.equal((await s.call('publishToConfluence', { ...rule, projectKey: 'not a key' })).error.code, 'BAD_INPUT');
+  assert.equal(s.pages.length, 0);
+  const one = await s.call('publishToConfluence', { ...rule, projectKey: 'pur' });
+  assert.equal(one.ok, true, JSON.stringify(one.error));
+  assert.deepEqual([one.data.activated, one.data.projectKey], [true, 'PUR']);
+  assert.equal((await s.call('publishToConfluence', rule)).data.projectKey, null);
+});

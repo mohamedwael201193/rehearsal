@@ -134,6 +134,8 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
   const spaceId = r.spaceId;
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const [projects, setProjects] = useState([]);
+  const [projectKey, setProjectKey] = useState('');
   const forge = r.mode === 'forge';
   // What is on screen follows the replay; what may be published is judged on the whole result.
   const shown = readiness(ast, view.traces, r.ownerDecisions);
@@ -145,7 +147,7 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
     const opener = event?.currentTarget;
     setBusy(true);
     setNote('');
-    const response = await r.publish({ spaceId: forge ? spaceId : 'demo', title: r.title });
+    const response = await r.publish({ spaceId: forge ? spaceId : 'demo', title: r.title, projectKey: projectKey || undefined });
     setBusy(false);
     if (!response.ok) setNote(response.error.message);
     // The button was disabled while working; focus it again so the dialog can return there.
@@ -158,9 +160,11 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
     if (!forge) return publish(event);
     setNote('');
     setBusy(true);
-    const response = await r.ensureSpaces();
+    const [response, found] = await Promise.all([r.ensureSpaces(), r.listProjects()]);
     setBusy(false);
     if (!response.ok) return setNote(response.error.message);
+    // Without the list the rule still applies to the whole site, as the choice says.
+    setProjects(found?.ok ? found.data.projects ?? [] : []);
     setAsked(true);
   };
   const sendAll = () => shown.open
@@ -239,6 +243,16 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
             ariaLabel="Announcement space" value={spaceId} placeholder="Choose a space" onChange={(id) => r.chooseSpace(id)}
             options={spaces.map((s) => ({ value: s.id, label: `${s.name} (${s.key})` }))}
           />
+        </div>
+      )}
+      {spaces && spaces.length > 0 && (
+        <div className="ws-field" data-testid="gate-scope">
+          <span aria-hidden="true">The gate checks</span>
+          <Select
+            ariaLabel="The gate checks" value={projectKey} onChange={setProjectKey}
+            options={[{ value: '', label: 'Every project on this site' }, ...projects.map((p) => ({ value: p.key, label: `${p.name} (${p.key}) only` }))]}
+          />
+          <p className="ws-small">One rule is in force at a time. This one replaces it.</p>
         </div>
       )}
       {spaces && !spaces.length && <p className="ws-small">There is no Confluence space you can publish to.</p>}

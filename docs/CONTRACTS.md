@@ -115,7 +115,7 @@ Every call acts as the signed-in user. Publishing recompiles and replays on the 
 
 ## Goal health and new request facts
 
-`atlassianGoalUpdates` fills `goals[].state` before the replay, through `runRehearsal`, publish, the issue check and drift. It needs `read:graph:goal:atlassian` and `read:graph:goal-update:atlassian`. A goal whose update cannot be read, or that lies beyond the lookup limit (40 when a sentence reads health, 12 for display), keeps `state: null`: unknown. Sample goals keep their sample states. Removing goals removes health. The event trigger and workflow gate never query the graph.
+`atlassianGoalUpdates` fills `goals[].state` before the replay, through `runRehearsal`, publish, the issue check and drift. It needs `read:graph:goal:atlassian` and `read:graph:goal-update:atlassian`. A goal whose update cannot be read, or that lies beyond the lookup limit (40 when a sentence reads health, 12 for display), keeps `state: null`: unknown. Sample goals keep their sample states. Removing goals removes health. The event trigger never queries the graph. The workflow gate reads teams and goals as the person moving the issue.
 
 Jira description lines or same-named custom fields give `percent` (`Discount: 18%`), `days` (`Days: 12`, `Leave days: 3`) and `attendees` (`Attendees: 25`). Conflicting or malformed values are left out. The active rule stores the team names its wording uses, so later checks read the same sentences.
 
@@ -144,7 +144,7 @@ Every call returns `{ok: true, data}` or `{ok: false, error: {code, message}}`.
 | `seedSampleJiraRequests` | `{projectKey \| projectId, confirm: true}` | `{status: 'CREATED'\|'PARTIAL'\|'EXISTING', projectKey, keys: string[], jql, message, failed: number, unassigned: string[]}` |
 | `saveTeamOverride` | `{accountId, teams: string[] ([] clears), projectKey?}` | `{override: {accountId,teams,by,at}}` |
 | `listSpaces` | `{}` | `{spaces: [{id,key,name}]}` (max 50, visible to user) |
-| `publishToConfluence` | runRehearsal input plus `{spaceId \| pageId, parentId?, title?, undecidedDecisions?}` | `{page: {pageId,version,url}, receipt, publication: {ownerDecisionsHash,publicationDigest}, ownerDecisions, receiptSaved}` |
+| `publishToConfluence` | runRehearsal input plus `{spaceId \| pageId, parentId?, title?, projectKey?, undecidedDecisions?}`. Without `projectKey` the gate checks the whole site | `{page: {pageId,version,url}, receipt, publication: {ownerDecisionsHash,publicationDigest}, ownerDecisions, receiptSaved, activated, projectKey}` |
 | `getReceiptHistory` | `{limit?}` | `{receipts: [{receiptHash,contentHash,timestamp,mode,source,by,pageId,ownerDecisionsHash,publicationDigest,flipped,undecided,ownerDecisions}]}` |
 
 ```

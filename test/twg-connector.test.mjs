@@ -79,6 +79,17 @@ test('a refused object is tried again with growing gaps, then set aside with its
   assert.deepEqual([status.accepted, status.setAside], [2, 0]);
 });
 
+test('an administrator can write waiting objects without waiting for the next try', async () => {
+  const s = await setup({ answer: () => ({ success: false, error: 'busy' }) });
+  await s.sign();
+  assert.equal((await s.connector.status()).retrying, 2);
+  s.world.answer = (objects) => ({ success: true, results: { accepted: objects.map((o) => ({ entityId: o.id })), rejected: [] } });
+  await s.connector.sync();
+  assert.equal((await s.connector.status()).accepted, 0, 'the timer still holds');
+  await s.connector.requeue();
+  assert.deepEqual(await s.connector.status().then((x) => [x.accepted, x.retrying]), [2, 0]);
+});
+
 test('without a connection objects wait, and connecting sends them with the active rule', async () => {
   const s = await setup({ connected: false });
   await s.storage.saveActiveRule(RULE);

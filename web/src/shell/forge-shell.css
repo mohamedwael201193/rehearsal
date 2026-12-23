@@ -235,6 +235,7 @@ body:has(.fs) { background: #f4f6f9; }
 .fs-gate-how { margin: 0 0 12px; }
 .fs-gate-how summary { cursor: pointer; font-size: 14px; line-height: 24px; font-weight: 600; }
 .fs-graph-counts { margin: 12px 0; }
+.fs-steps { margin: 12px 0; padding-left: 22px; font-size: 14px; line-height: 1.6; }
 .fs-graph-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 @media (max-width: 899px) { .fs-gate-rules { grid-template-columns: minmax(0, 1fr); } }
 

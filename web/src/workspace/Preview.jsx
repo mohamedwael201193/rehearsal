@@ -5,7 +5,7 @@ import { currencyNote, plural } from './model.js';
 import { graphDependence, headline, notCoveredLine, openScopeLines, requirementLines, spaceState, undecidedGroups } from './previewModel.js';
 import './preview.css';
 
-const SHOWN = 6;
+const SHOWN = 4;
 
 function SourceLine({ r }) {
   const [asked, setAsked] = useState(false);
@@ -103,7 +103,7 @@ export default function Preview({ r, ast, result, status, decidingId, openKey, o
                       <button key={q.id} type="button" className="pv-key" title={q.summary} aria-label={`Answer ${q.key}, ${q.summary}`} onClick={() => onPick(q.id)}>{q.key}</button>
                     ))}
                     {g.items.length > SHOWN && <span>and {g.items.length - SHOWN} more.</span>}
-                    <span className="pv-how">{g.how} Or choose a request and record your decision.</span>
+                    <details className="pv-how"><summary>How to fix</summary>{g.how} Or choose a request and record your decision.</details>
                   </li>
                 ))}
               </ul>

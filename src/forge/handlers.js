@@ -624,6 +624,9 @@ export function createHandlers(deps) {
     publishToConfluence: handle(async (payload, viewerId, context) => {
       const title = text(payload.title, 'title', 200, { optional: true });
       if (!payload.pageId && !payload.spaceId) throw fail('BAD_INPUT', 'Choose a space or an existing page.');
+      // No project means the whole site, so a key that is not one is refused before anything is published.
+      const projectKey = text(payload.projectKey, 'projectKey', 60, { optional: true })?.toUpperCase() || null;
+      if (projectKey && !PROJECT_KEY.test(projectKey)) throw fail('BAD_INPUT', 'That is not a project key.');
       // A published page and its receipt never use sample links on live issues, whatever the browser sends.
       const run = await rehearse({ ...payload, useSampleGraph: false }, viewerId, context);
       const { ast, requests, result } = run;
@@ -667,7 +670,6 @@ export function createHandlers(deps) {
           flipped: result.summary.flipped, undecided: result.summary.undecided,
           ownerDecisions: Object.keys(decisions).length
         });
-        const projectKey = typeof payload.projectKey === 'string' && payload.projectKey ? payload.projectKey : null;
         if (await mayActivate(projectKey)) {
           const rule = await storage.saveActiveRule({
             policyText: wording,
@@ -688,7 +690,7 @@ export function createHandlers(deps) {
       } catch {
         receiptSaved = false;
       }
-      return { page, receipt, publication, ownerDecisions: decisions, receiptSaved, activated };
+      return { page, receipt, publication, ownerDecisions: decisions, receiptSaved, activated, projectKey };
     }),
 
     getReceiptHistory: handle(async (payload) => ({ receipts: await storage.listReceipts(payload.limit) }))
