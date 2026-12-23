@@ -4,7 +4,7 @@
 
 export const NOT_A_RULE_MESSAGE = 'No limit, approval or duty was recognised in this sentence';
 
-class Refusal {
+export class Refusal {
   constructor(reason, code = 'NOT_UNDERSTOOD') { Object.assign(this, { reason, code }); }
 }
 const refuse = (reason, code) => { throw new Refusal(reason, code); };
@@ -23,8 +23,8 @@ const OPERATORS = [
 ];
 const OP_ALT = OPERATORS.map(([, , words]) => words).join('|').replaceAll(' ', String.raw`\s+`);
 // The operator that ends where the money starts. "a value of", "valued at" and "for" may lead up to it.
-const LEAD_RE = new RegExp(String.raw`(?:(?<![\p{L}])(?:(?:with|having|of|for)\s+(?:(?:a|an|the)\s+)?(?:(?:total|contract|estimated)\s+)?(?:value|cost|amount|price)\s+(?:of\s+)?|(?:valued|priced|costing|totall?ing|worth)\s+(?:at\s+)?|(?:of|for|at|is|are)\s+))?(?:(?<![\p{L}])(?<op>${OP_ALT})(?![\p{L}])\s*(?:of\s+)?)?$`, 'iu');
-const SUFFIX_RE = /^\s*(?:\((?:ex(?:cl(?:uding|usive of|\.)?)?|inc(?:l(?:uding|usive of|\.)?)?)\.?\s*(?:VAT|GST|tax)\)\s*)?(?:(?<min>or\s+(?:more|over|above|greater|higher)|and\s+(?:above|over|greater|more|higher|up))|(?<max>or\s+(?:less|under|below|lower)|and\s+(?:under|below)))(?![\p{L}])/iu;
+const LEAD_RE = new RegExp(String.raw`(?:(?<![\p{L}])(?:(?:with|having|of|for)\s+(?:(?:a|an|the)\s+)?(?:(?:total|contract|estimated)\s+)?(?:value|cost|amount|price)\s+(?:of\s+)?|(?:valued|priced|costing|totall?ing|worth)\s+(?:at\s+)?|(?:of|for|at|is|are)\s+))?(?:(?<![\p{L}])(?<op>${OP_ALT})(?![\p{L}])\s*(?:of\s+|(?:the|a|an)\s+(?:(?:(?!budget|not|no)\p{L}+\s+){0,6}?(?:value|threshold|amount|limit|sum)s?(?:\s+of|,?\s+currently)?\s+)?)?)?$`, 'iu');
+const SUFFIX_RE = /^\s*(?:\((?:ex(?:cl(?:uding|usive of|\.)?)?|inc(?:l(?:uding|usive of|\.)?)?)\.?\s*(?:VAT|GST|tax)\)\s*)?(?:(?<min>\+|or\s+(?:more|over|above|greater|higher)|and\s+(?:above|over|greater|more|higher|up(?!\s+to(?![\p{L}]))))|(?<max>or\s+(?:less|under|below|lower)|and\s+(?:under|below)))(?![\p{L}])/iu;
 const VAT_RE = /^\s*(?:\(\s*)?(?<vat>(?:ex(?:cl(?:uding|usive of)?)?|inc(?:l(?:uding|usive of)?)?)\.?\s+(?:VAT|GST|tax))(?![\p{L}])(?:\s*\))?/iu;
 const PER_RE = /^\s*(?:per\s+(?:single\s+)?(?:(?<basis>purchase|request|order|transaction|item)|(?<person>person|head|attendee))(?![\p{L}]))/iu;
 
@@ -41,12 +41,12 @@ function moneyValue(text) {
 const currencyOf = (text) => (/€|eur/i.test(text) ? 'EUR' : /£|gbp|pound/i.test(text) ? 'GBP' : 'USD');
 
 /* Every money phrase with its operator, joined into ranges. Returns [{ start, end, bounds, currency, per, op, notes }]. */
-function findAmounts(raw) {
+export function findAmounts(raw) {
   const found = [];
   for (const m of raw.matchAll(MONEY_RE)) {
     let start = m.index;
     const stop = m.index + m[0].length;
-    const lead = LEAD_RE.exec(raw.slice(Math.max(0, start - 80), start));
+    const lead = LEAD_RE.exec(raw.slice(Math.max(0, start - 120), start));
     const op = lead?.groups.op ?? null;
     if (lead) start -= lead[0].length;
     let end = stop;
@@ -534,7 +534,7 @@ function readException(body, whole, offset, ctx) {
   ctx.exceptions.push({ conditions, start: offset, end: offset + whole.replace(/[\s,.]+$/u, '').length });
 }
 
-function amountCondition(a) {
+export function amountCondition(a) {
   return {
     min: a.min, max: a.max, minInclusive: a.minInclusive, maxInclusive: a.maxInclusive,
     ...(a.currency !== 'USD' && { currency: a.currency }), ...(a.per && { per: a.per }),
@@ -954,7 +954,7 @@ function readRest(text, pos, ctx) {
 // ---------- entry ----------
 
 const money = (value, currency) => `${{ USD: '$', EUR: '€', GBP: '£' }[currency]}${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
-function amountWords(a) {
+export function amountWords(a) {
   if (!a) return '';
   const c = a.currency ?? 'USD';
   const parts = [];
@@ -962,7 +962,7 @@ function amountWords(a) {
   if (a.max !== null) parts.push(`${a.maxInclusive ? 'up to' : 'under'} ${money(a.max, c)}`);
   return `${parts.join(' and ')}${a.per ? ` per ${a.per}` : ''}`;
 }
-const DUTY = {
+export const DUTY = {
   quotes: (r) => (r.count ? `${r.count} ${r.count === 1 ? 'quote' : 'quotes'}` : 'quotes'),
   competitive_bid: () => 'a competitive bid or tender', purchase_order: () => 'a purchase order', contract: () => 'a written contract',
   documentation: () => 'written documentation', approval: () => 'an approval (no approver is named)',
@@ -1067,6 +1067,8 @@ function read(raw, categories, teams) {
   if (!ctx.actions.length && !ctx.auto && !ctx.refused) refuse('What must happen here was not understood.');
 
   if (ctx.whole) {
+    // A lifted ban is for the duty reader, which shows the exception or the approval beside it.
+    if (/(?<![\p{L}])(?:unless|except|without)(?![\p{L}])/iu.test(original)) refuse('A ban that an exception can lift was not resolved.');
     const body = blankBody('requirement');
     body.requires = ctx.actions;
     body.reading = readingOf(body);
@@ -1148,7 +1150,7 @@ function read(raw, categories, teams) {
   return body;
 }
 
-function blankBody(kind) {
+export function blankBody(kind) {
   return {
     kind, absolute: false, verdict: null,
     conditions: { amount: null, teams: [], vendorStatus: [], categories: [], recurring: null, emergency: null },

@@ -487,7 +487,9 @@ export function replay({ draft, requests, baseline = null, announcementTeam = nu
       let unknown = 0;
       let amount = 0;
       for (const request of sorted) {
-        const { state } = testClause(clause, request, spend, rates);
+        let { state } = testClause(clause, request, spend, rates);
+        // A sentence kept in its own words has conditions nobody tested, so it is never said to apply.
+        if (clause.verbatim && state === true) state = 'unknown';
         if (state === true) { applies += 1; amount += cents(request); }
         else if (state === 'unknown') unknown += 1;
       }

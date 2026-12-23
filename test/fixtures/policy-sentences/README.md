@@ -10,6 +10,16 @@
 
 Limits of the sample: a person chose where to start and stop in each policy, and one person wrote the expected readings.
 
+## Second blind set: rules written before any of its policies was opened
+
+- **Policies:** at least 8, from organisations not used in the 80 sentences above nor while building the reader (listed below).
+- **Choosing sentences:** `node select.mjs <policy.txt> <count>`. The script decides, by a fixed word rule and the lowest SHA-256 digests. Only text damaged by PDF extraction (two sentences run together, a heading glued to a sentence, a cut-off end) is passed over, for the next one in digest order.
+- **What counts as a spending rule:** a duty, approval, limit, permission or ban on how people buy, pay for or document a purchase. Definitions, descriptions of what an office or a supplier does, and general remarks are not rules.
+- **Labels:** written before the run. `quotes` is used for a stated number of quotes or bids, `documentation` for papers and records that must be made or handed in, `prohibited` for bans and "only", `other` for any other duty or permission. An approval names who approves, when the sentence does.
+- **Scoring:** the script in `test/policy-sentence-score.mjs` and the definitions below, run once. A sentence kept in its own words counts as correct only when the kind of duty and every amount, number, approver and exception is right. Kept whole without the right kind is a miss. Reading a non-rule as a duty is wrong.
+
+Policies read while building, and so barred from the second set: Central State University, University of Hartford, Hamilton College, University of Louisville, City of Alcoa, City of American Canyon, City of Traverse City, IFM, St Joseph's (Emmaus), Culture&, Magistrates Association, Washington State School for the Blind, Butte County Office of Education, Hall County Schools, UT Dallas, South West College, Atlantic Technological University, Marino Institute of Education, Cal Poly Pomona Foundation, Happy Valley Family Center, St. Mary's University.
+
 ## Scoring, fixed before the first run
 
 Each sentence is compared by hand with its expected reading.
@@ -20,7 +30,7 @@ Each sentence is compared by hand with its expected reading.
 
 Target: at least 80% of the sentences that state a rule are correct, with no wrong reading in all 40.
 
-## Result
+## Result of the first set
 
 The reader was committed in `ebf4909` before `locked-40.json` was opened, then run once.
 
@@ -31,7 +41,7 @@ The reader was committed in `ebf4909` before `locked-40.json` was opened, then r
 
 **The 80% target was missed.** The gap between the two sets shows that the reader learned the wording it was built on and does not carry over to other policies. None of the 9 locked sentences that name an amount or an approver was read. What did hold is the safety rule: nothing was misread, and every unread sentence is reported and not applied.
 
-The script first counted 6 correct. The hand check lowered that to 5: only the first part of S054 was read, and the rest was reported as unread. The script now applies the same rule. The reader was not changed after the locked set was opened.
+The script first counted 6 correct. The hand check lowered that to 5: only the first part of S054 was read, and the rest was reported as unread. The script now applies the same rule. The reader was not changed between opening the locked set and recording this result. The file has been used for development since, so later counts on it are not blind.
 
 ### Every miss in the locked set
 

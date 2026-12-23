@@ -68,6 +68,7 @@ const dutyWords = (q) => q.text ?? (q.type === 'quotes' && q.count ? plural(q.co
 export function requirementLines(summary, ast) {
   return (summary?.requirements ?? []).map((row) => {
     const clause = ast.clauses.find((c) => c.id === row.clauseId);
+    if (clause?.verbatim) return `Sentence ${clause.index + 1} is kept in its own words for you to check, and changes no answer. It may concern ${plural(row.unknown ?? 0, 'request')}.`;
     const what = (clause?.requires ?? []).map(dutyWords).join(', ') || 'a further requirement';
     const amount = Number.isFinite(row.amount) && row.amount ? ` (${money(row.amount)})` : '';
     const unknown = row.unknown ? ` Cannot tell for ${plural(row.unknown, 'more request')}.` : '';

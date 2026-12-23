@@ -10,7 +10,7 @@ function hasAction(action, clauses) {
   const duty = (test) => clauses.some((c) => c.requires?.some(test));
   if (action.type === 'approval') {
     if (!action.who) return duty((r) => r.type === 'approval') || clauses.some((c) => DECIDES.has(c.kind) && c.verdict !== 'REFUSED');
-    const named = clauses.flatMap((c) => (DECIDES.has(c.kind) ? c.approvers ?? (c.approver ? [c.approver] : []) : []));
+    const named = clauses.flatMap((c) => [...(DECIDES.has(c.kind) ? c.approvers ?? (c.approver ? [c.approver] : []) : []), ...(c.requires ?? []).flatMap((r) => r.approvers ?? [])]);
     const have = new Set(words(named.join(' ')));
     return words(action.who).every((w) => have.has(w));
   }
@@ -68,6 +68,9 @@ export function compareReading(expected, clauses) {
   differences.push(...extraActions(expected, read));
   const exceptions = read.flatMap((c) => c.exceptions);
   if (Boolean(expected.exceptions) !== Boolean(exceptions.length)) differences.push(expected.exceptions ? 'the exception is missing' : 'adds an exception');
+  // Kept whole and shown, but without saying which kind of duty it is: nothing false is applied, and it is a miss.
+  const untyped = read.every((c) => c.verbatim && c.requires.every((r) => ['other', 'permission', 'conduct'].includes(r.type)));
+  if (untyped && differences.length && differences.every((d) => /^(?:action missing|adds a duty)/.test(d))) return { result: 'not_understood', differences: ['kept in its own words; the kind of duty was not recognised'] };
   if (!differences.length && partly) return { result: 'not_understood', differences: ['only part of it was read; the rest was reported'] };
   return { result: differences.length ? 'wrong' : 'correct', differences };
 }

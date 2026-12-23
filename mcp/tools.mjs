@@ -111,6 +111,7 @@ function compile(args) {
       ...(c.approvers && { approvers: c.approvers }),
       ...(c.approversMode && { approversMode: c.approversMode }),
       ...(c.requires && { requires: c.requires }),
+      ...(c.verbatim && { keptAsWritten: true }),
       ...(c.deadline && { deadline: c.deadline }),
       ...(c.notes && { notes: c.notes }),
       ...(c.reading && { reading: c.reading }),

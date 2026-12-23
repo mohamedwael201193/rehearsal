@@ -4,6 +4,7 @@
 import { FX_RATE_LIMITS } from './fx.js';
 import { APPROVERS, THRESHOLD_UNITS, formatThreshold } from './units.js';
 import { readSentence } from './sentence-reader.js';
+import { readDuty } from './duty-reader.js';
 
 const VERDICTS = ['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED'];
 
@@ -980,7 +981,7 @@ export function compilePolicy(text, { knownTeams = [], siteTeams } = {}) {
     if (body.inherited) clause.inheritsAmountFrom = `c${index}`;
     if (body.approver) clause.approver = body.approver;
     if (body.approvers) clause.approvers = [...body.approvers];
-    for (const k of ['approversMode', 'requires', 'deadline', 'notes', 'reading', 'reasonCode']) if (body[k]) clause[k] = body[k];
+    for (const k of ['approversMode', 'requires', 'deadline', 'notes', 'reading', 'reasonCode', 'verbatim']) if (body[k]) clause[k] = body[k];
     clauses.push(clause);
     return clause;
   };
@@ -1029,9 +1030,12 @@ export function compilePolicy(text, { knownTeams = [], siteTeams } = {}) {
       continue;
     }
     // Only a sentence the strict parser does not understand reaches the wider reader.
-    const read = readSentence(raw, { categories: CATEGORIES, teams: teams.names });
+    let read = readSentence(raw, { categories: CATEGORIES, teams: teams.names });
+    // What that reader refuses may still state a duty. It is kept in its own words and decides nothing.
+    if (!read.body) read = readDuty(raw, read);
     if (read.body) {
-      addClause(segment.start, segment.end, read.body);
+      const clause = addClause(segment.start, segment.end, read.body);
+      if (read.body.verbatim) diagnose('KEPT_AS_WRITTEN', 'info', 'This sentence is kept in its own words for a person to check. It decides no request.', clause);
       continue;
     }
     const notRule = read.code === 'NOT_A_RULE';
@@ -1065,7 +1069,7 @@ const withClauses = (ast, clauses) => {
   return {
     ...rest,
     clauses,
-    diagnostics: analyse(clauses, ast.diagnostics.filter((d) => ['UNPARSED_CLAUSE', 'AMBIGUOUS_WORDING', 'IGNORED_HEADING'].includes(d.code)), ast.siteTeams),
+    diagnostics: analyse(clauses, ast.diagnostics.filter((d) => ['UNPARSED_CLAUSE', 'AMBIGUOUS_WORDING', 'IGNORED_HEADING', 'KEPT_AS_WRITTEN'].includes(d.code)), ast.siteTeams),
     ...(rates && { fxRates: rates }),
   };
 };
