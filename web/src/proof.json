@@ -1,7 +1,7 @@
 {
   "tests": {
-    "passed": 538,
-    "total": 538
+    "passed": 580,
+    "total": 580
   },
   "fuzz": {
     "cases": 23000,
@@ -77,13 +77,13 @@
     "passed": 27,
     "total": 27
   },
-  "externalHosts": 0,
-  "runsOnAtlassian": true,
-  "generatedAt": "2026-12-23T00:00:56.746Z",
   "attacks": {
     "blocked": 40,
     "total": 40,
     "honest": 6,
     "removals": 37
-  }
+  },
+  "externalHosts": 0,
+  "runsOnAtlassian": true,
+  "generatedAt": "2026-12-23T04:10:30.378Z"
 }
