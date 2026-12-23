@@ -26,7 +26,7 @@ The times are a plan, not a measurement. Steps 1 and 2 need no install.
 | 0:00 | [Web demo](https://rehearsal-policy.vercel.app) | Read the first screen, then click an amount in the rule and change it | The number of changed requests and the dollar total move with it |
 | 1:00 | Web demo | Press a request under "cannot be decided" | The missing fact, and a place to record your decision |
 | 2:00 | Jira → Apps → Rehearsal | **Jira & Setup**: create the sample issues in a test project, then open **Workspace** | The same first screen on live Jira issues |
-| 3:00 | Workspace → Publish readiness | Answer what is undecided, choose a space and the project the gate checks, and publish | A Confluence page with the rule and its receipt |
+| 3:00 | Workspace → Publish readiness | Answer what is undecided, choose a space and the project the gate checks. With sample issues only, tick the box that puts the rule in force anyway. Publish | A Confluence page with the rule and its receipt |
 | 4:00 | **Jira & Setup** → Decisions in Teamwork Graph | Press **Read again** | With the connector on: accepted, waiting and set-aside counts, and the object read back from the graph. Otherwise the object waits, and the card says where to turn the connector on |
 | 5:00 | A Jira issue in that project | Add the gate to a transition as **Jira & Setup** shows. Try to move a request, open **Rule check**, sign, move it again | Blocked with the reason, then allowed once everyone the rule names has signed |
 
@@ -39,12 +39,12 @@ Each figure has its own data set and its own count. They measure different thing
 | Reading real policy sentences, blind, with the second reading | 40 sentences from 26 public organisations, locked by hash before the reader was run on them, scored once | **26 of 32** rules read (81%; target 88%, missed). **3 wrong readings** (target at most 1, missed). None of them decides a request | `node --test test/policy-sentences-locked-v4.test.mjs` |
 | The same sentences, the app's own reader alone | As above | 13 of 32 rules read (41%), 3 wrong | As above |
 | Three earlier blind sets, each on its own reader version | 120 sentences | With an earlier second reading 30 of 34 rules, 5 wrong. Own reader alone: 16 of 34, 6 wrong; 19 of 30, 7 wrong; 5 of 32, 0 wrong | [all results](test/fixtures/policy-sentences/README.md) |
-| Getting past the approval gate | 44 scripted attacks: false labels, amounts changed after approval, missing facts, forged and copied receipts, the wrong approver, an approver who left the team. Jira, storage and the graph are stand-ins | **44 of 44** blocked, and 6 of 6 honest requests pass. Every attack has a removal test: with its check taken out, it gets through, 44 of 44 | `npm run attacks` |
+| Getting past the approval gate | 60 scripted attacks: false labels, amounts, descriptions and comments changed after approval, missing facts, forged and copied receipts, the wrong approver, a withdrawal undone by a signature at the same moment, settings changed without the right to, a restricted rule read by the whole site. Jira, storage and the graph are stand-ins | **60 of 60** blocked, and 10 of 10 honest requests pass. Every attack has a removal test: with its check taken out, it gets through, 60 of 60 | `npm run attacks` |
 | Replay on real spending records | 581 purchase orders of the District of Columbia. Public records, not a customer | Raising a $10,000 limit to $25,000 changes **54 of 581** answers, **$959,243**; 0 undecided. A separate calculation agrees on 581 of 581 | `npm run replay:public` |
 | What team data decides | The same 581 records, publishing agency standing in for team | **0** undecided with the agency known, **79** without it | `npm run replay:public` |
 | What Teamwork Graph decides | 48 invented requests, goal-backed draft | Undecided: **2** with the full graph, **6** without teams, **21** without goal links, **23** without both | `npm run proof` (`goalAblation`) |
 | Same answer alone or in a batch | 1,000 random batches of 72 generated requests, mocked graph with failed and hidden reads | Every answer equals the single check | `npm test` |
-| Automated tests | This repository | **601** tests, including **23,000** generated cases, and **27** verifier checks | `npm test && npm run verify` |
+| Automated tests | This repository | **616** tests, including **23,000** generated cases, and **27** verifier checks | `npm test && npm run verify` |
 
 The purchase orders come from the Office of Contracting and Procurement under CC BY 4.0. The what-if limit is ours, not the District's. Source, licence, omissions and file hash: [data/public](data/public/README.md). Sentence sources, scoring rules and every miss: [policy-sentences](test/fixtures/policy-sentences/README.md).
 
@@ -64,7 +64,7 @@ The one undecided request has no amount. With the goal off track, the first sent
 <img src="docs/screenshots/live-goal-on-track.png" alt="Goal on track: 5 of 24 past requests would change, $12,500; 3 approved, 20 to Finance, 1 undecided" width="100%">
 <img src="docs/screenshots/live-goal-off-track.png" alt="Goal off track: 2 of 24 past requests would change, $10,790; none approved, 24 to Finance, none undecided" width="100%">
 
-**Published rules and approvals reach Teamwork Graph.** Publishing a rule raised the accepted count from 2 to 3, with none waiting or set aside. All three objects read back the same as sent. Search had not indexed them after about 12 minutes. The approval among them was signed earlier through the test hook described below.
+**Published rules and approvals reach Teamwork Graph.** Publishing a rule raised the accepted count from 2 to 3, with none waiting or set aside. All three objects read back the same as sent. Search had not indexed them: looked at again at 13:55 Cairo time, more than two hours after they were accepted, all three still said **Not yet**. The approval among them was signed earlier through the test hook described below.
 
 <img src="docs/screenshots/live-twg-accepted.png" alt="Decisions in Teamwork Graph: connected, 3 accepted, 0 waiting, 0 set aside, three objects read back the same as sent and not yet in search" width="100%">
 
@@ -118,13 +118,27 @@ Rules it reads:
 A Jira administrator adds **Rehearsal spending policy gate** as a validator on a workflow transition. A request then moves only if the published rule approves it by itself, or everyone the rule names has signed.
 
 - **It fails closed.** No published rule, a missing fact, an unread sentence or a check that could not finish all block, and the message names the reason.
-- **Labels and comments prove nothing.** An approver signs in **Rule check** on the issue. The receipt is signed with HMAC-SHA256, with a key kept in Forge's secret storage. It covers the issue, rule, amount, currency, other request facts, approver, team and expiry (30 days). If any of them changes, the receipt stops counting.
+- **Labels and comments prove nothing.** An approver signs in **Rule check** on the issue. The receipt is signed with HMAC-SHA256, with a key kept in Forge's secret storage. It covers the issue, rule, amount, currency, other request facts, the whole description, every comment open to all, approver, team and expiry (30 days). If any of them changes, the receipt stops counting. A new comment counts as a change too, so the approver signs again.
 - **Roles come from Atlassian teams.** An administrator picks the team that approves for each role in the rule. The approver's membership is read from Teamwork Graph when they sign and again at the gate. Someone who has left the team no longer counts. If the graph cannot be read at the gate, a signature counts only for its first day. Requesters cannot approve their own requests.
 - **Team and goal facts are read at the gate** as the person moving the issue. If that read fails, facts signed within the last day by someone's Rule check are used. If there are none, the transition is blocked.
 
+- **A withdrawal stays withdrawn.** Approvals are stored as numbered revisions that are each written once, so a signature given at the same moment cannot bring a withdrawn one back.
 - **Limiting words count wherever they stand.** When the rule names something the app cannot check as a field, such as weapons, the gate looks for it in the title, description, details and comments.
 
-**Workspace** can show the requests of one project, and the receipt then covers only those. When you publish, you choose whether the gate checks every project or one; the project you were looking at is suggested. One rule is in force at a time, and other projects are not checked. Anyone who can edit the workflow can remove the gate, and a signature proves what this app recorded, not a legal signature.
+**Workspace** can show the requests of one project, and the receipt then covers only those. When you publish, you choose whether the gate checks every project or one; the project you were looking at is suggested. One rule is in force at a time, and other projects are not checked.
+
+### Who can change what
+
+| Action | Who | What to know |
+|---|---|---|
+| Set a person's team by hand | Jira administrators | It counts in every project and replaces what Teamwork Graph says, so it can decide whether a request needs approval at all. Each change is logged with who and when; the log has no screen yet |
+| Put a rule in force | Jira administrators, or a project's administrator for that project when no other rule is in force | Others can publish the page, and the gate does not change |
+| Put a rule in force that was rehearsed on invented requests only | Jira administrators, after ticking a box for it | Logged before the rule takes effect, and shown beside the rule in Jira & Setup |
+| Choose the team that approves for a role | Jira administrators, or the administrator of the project the rule covers | Signatures given for the earlier team stop counting. The choice stays when a rule for the whole site follows, so check it then |
+| Sign | Current members of that team, never the requester or creator | |
+| Remove the gate | Anyone who can edit the workflow | The app cannot prevent this |
+
+A signature proves what this app recorded, not a legal signature. It does not cover attachments, Jira fields the app does not read, comments limited to a role or group, or a comment typed on the transition screen itself.
 
 ## Teamwork Graph
 
@@ -144,10 +158,12 @@ A failed, partial or hidden read leaves the request undecided. A completed read 
 
 | Object | Linked to | Who can read it |
 |---|---|---|
-| Published rule | The Jira issues approved under it; its address is the Confluence page | Everyone on the site |
+| Published rule | The Jira issues approved under it; its address is the Confluence page | Its publisher. Everyone on the site only if the publisher ticks that, and the page, the pages above it and its space were read and none is restricted |
 | Signed approval | Its Jira issue, and the rule it was signed under | The approver, the requester and the publisher |
 
-An object counts as written only when the graph lists it as accepted. Refused or failed objects are tried 5 times over about 15 hours, then set aside with the reason until an administrator sends them again. **Jira & Setup** shows accepted, waiting and set-aside objects, reads the newest back, says whether search has indexed them, and lets an administrator write waiting objects at once. The gate also reads a receipt's copy: one that differs or was withdrawn does not count. The graph has no association from a document to a Confluence page, so that link is the object's address.
+An object counts as written only when the graph lists it as accepted. Refused or failed objects are tried 5 times over about 15 hours, then set aside with the reason until an administrator sends them again. **Jira & Setup** shows accepted, waiting and set-aside objects, reads the newest back, says whether search has indexed them, and lets an administrator write waiting objects at once. If restrictions cannot be read, the wording stays with the publisher. This is checked at every write, so a restriction added later takes effect at the next approval or publication, not at once. The app sees that a space is open to a group, not who is in the group. Rules that earlier versions opened to the whole site are written again for the publisher only.
+
+The gate also reads a receipt's copy: one that differs or was withdrawn does not count, and neither does one the graph took but cannot show now. A receipt the graph never took is judged without a copy. The graph has no association from a document to a Confluence page, so that link is the object's address.
 
 An organisation administrator has to connect it once, in Atlassian Administration → Apps → your site → Connected apps → Rehearsal → Connections. Until then objects wait, and the gate works without them.
 
@@ -185,10 +201,10 @@ forge install --site <your-site> --product jira
 - Period totals read up to 300 earlier issues; beyond that a cap stays undecided.
 - Not yet seen live:
   - **A person pressing Sign in Jira.** It needs a second Finance member on the test site.
-  - **Our objects in Rovo Search.** The graph accepted them, but still reported them as not indexed after about 12 minutes.
+  - **Our objects in Rovo Search.** The graph accepted them, but still reported all three as not indexed more than two hours later (23 December 2026, 13:55 in Cairo).
   - **The Rovo agent in chat.** Rovo chat is not available on the test site. Tests cover the agent's actions with mocked replies.
   - **A space with linked teams.**
-  - **This build's newest changes:** the digest page without marker lines, rule names that carry the start of the digest, the project filter, and the reminder for a role without a team. They are tested, and came after the screenshots above.
+  - **This build's newest changes:** approvals that cover the description and comments, numbered approval revisions, the check of page restrictions, the confirmation for invented requests, and rule and digest pages without marker lines. They are tested against stand-ins, and came after the screenshots above.
 - One new test issue could not be linked to a goal, because Atlassian Home for Jira Cloud is turned off on the test site. The goal test used issues that were already linked.
 
 The manifest declares no external hosts, and the language model runs on Atlassian's platform. Every scope is listed in [manifest.yml](manifest.yml).
