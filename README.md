@@ -26,7 +26,7 @@ Each figure has its own data set and its own count. They measure different thing
 | Reading real policy sentences, unseen | 40 sentences from 11 public organisations, locked by hash before the reader was written | **0 misread.** Only **5 of 32** rules read (target 80%, missed); the other 27 were reported as unread and not applied | `node --test test/policy-sentences-locked.test.mjs` |
 | Replay on real spending records | 581 purchase orders of the District of Columbia. Public records, not a customer | Raising a $10,000 limit to $25,000 changes **54 of 581** answers, **$959,243**; 0 undecided. A separate calculation agrees on 581 of 581 | `npm run replay:public` |
 | What team data decides | The same 581 records, publishing agency standing in for team | **0** undecided with the agency known, **79** without it | `npm run replay:public` |
-| What Teamwork Graph decides | 48 invented requests, goal-backed draft | Undecided: **2** with the full graph, **6** without teams, **21** without goal links, **23** without both | `npm run verify` |
+| What Teamwork Graph decides | 48 invented requests, goal-backed draft | Undecided: **2** with the full graph, **6** without teams, **21** without goal links, **23** without both | `npm run proof` (`goalAblation`) |
 | Same answer alone or in a batch | 1,000 random batches of 72 generated requests, mocked graph with failed and hidden reads | Every answer equals the single check | `npm test` |
 | Automated tests | This repository | **538** tests, including **23,000** generated cases, and **27** verifier checks | `npm test && npm run verify` |
 

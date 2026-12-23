@@ -47,12 +47,12 @@ test('the announcement space tells apart not chosen, no teams, unreadable and li
 
 test('what was read, not covered, required and left open is said in plain lines', () => {
   assert.equal(readAs({ kind: 'rule', conditions: {} }), null);
-  assert.equal(readAs({
-    kind: 'rule', reading: 'Over $100 needs a sign-off', approvers: ['Legal', 'CFO'], approversMode: 'any',
-    conditions: { scopeText: ['construction contracts'] }, requires: [{ text: 'three quotes' }],
-    deadline: { value: 2, unit: 'business_days', text: 'within 2 business days' }, notes: ['keep the file'],
-  }), 'Read as: Over $100 needs a sign-off. Covers only construction contracts. Either Legal or CFO can approve. Also requires three quotes. '
-    + 'Deadline: within 2 business days (shown, does not change an answer). Noted, does not change an answer: keep the file.');
+  const long = compile('All procurement requests over $25,000 require Finance Director approval and Legal sign-off within 48 hours.').clauses[0];
+  assert.equal(readAs(long), 'Read as: Purchases over $25,000 need approval from Finance Director and Legal. Deadline: 48 hours.'
+    + ' Deadlines and notes are shown, and do not change an answer.');
+  assert.match(readAs(compile('Purchases over $5,000 need VP or CFO approval.').clauses[0]), /from VP or CFO\.$/);
+  const quotes = compile('Purchases of $5,000 or more require three quotes.');
+  assert.match(requirementLines({ requirements: [{ clauseId: 'c1', applies: 3, unknown: 0, amount: 900 }] }, quotes)[0], /also requires 3 price quotes: applies to 3 requests/);
   assert.equal(approverOf({ approvers: ['Legal', 'CFO'], approversMode: 'any' }), 'Legal or CFO');
   assert.equal(notCoveredLine({ notCovered: { count: 2, kept: 2 } }), '2 requests this rule does not mention keep today’s answer.');
   assert.deepEqual(openScopeLines({ openScope: [{ clauseId: 'c1', text: 'construction contracts', mentioned: 0, notMentioned: 48 }] }),

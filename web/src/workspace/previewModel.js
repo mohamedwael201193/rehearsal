@@ -59,34 +59,27 @@ export function openScopeLines(summary) {
   return [...rows].map(([text, n]) => `${plural(n, 'request')} ${n === 1 ? 'does' : 'do'} not mention '${text}', so this sentence was not applied to ${n === 1 ? 'it' : 'them'}.`);
 }
 
+const DUTIES = {
+  quotes: 'price quotes', competitive_bid: 'a competitive bid or tender', purchase_order: 'a purchase order',
+  contract: 'a written contract', documentation: 'written documentation', approval: 'an approval',
+};
+const dutyWords = (q) => q.text ?? (q.type === 'quotes' && q.count ? plural(q.count, 'price quote') : DUTIES[q.type] ?? 'a further duty');
+
 export function requirementLines(summary, ast) {
   return (summary?.requirements ?? []).map((row) => {
     const clause = ast.clauses.find((c) => c.id === row.clauseId);
-    const what = (clause?.requires ?? []).map((q) => q.text).join(', ') || 'a further requirement';
+    const what = (clause?.requires ?? []).map(dutyWords).join(', ') || 'a further requirement';
     const amount = Number.isFinite(row.amount) && row.amount ? ` (${money(row.amount)})` : '';
     const unknown = row.unknown ? ` Cannot tell for ${plural(row.unknown, 'more request')}.` : '';
     return `Sentence ${clause ? clause.index + 1 : ''} also requires ${what}: applies to ${plural(row.applies ?? 0, 'request')}${amount}.${unknown}`;
   });
 }
 
-const stop = (s) => (/[.!?]$/.test(s) ? s : `${s}.`);
-const UNIT_WORDS = { hours: 'hour', days: 'day', business_days: 'business day' };
-
-/* One readable line on how a sentence was understood, or null when there is nothing more to say. */
+/* How the engine says it read a sentence, or null when there is nothing more to say. */
 export function readAs(clause) {
-  if (clause.kind === 'unparsed') return null;
-  const out = [];
-  if (clause.reading) out.push(stop(clause.reading));
-  const scope = clause.conditions?.scopeText ?? [];
-  if (scope.length) out.push(`Covers only ${scope.join(', ')}.`);
-  if (clause.approversMode === 'any' && clause.approvers?.length) out.push(`Either ${clause.approvers.join(' or ')} can approve.`);
-  if (clause.requires?.length) out.push(`Also requires ${clause.requires.map((q) => q.text).join(', ')}.`);
-  if (clause.deadline) {
-    const { value, unit, text } = clause.deadline;
-    out.push(`Deadline: ${text ?? plural(value, UNIT_WORDS[unit] ?? unit)} (shown, does not change an answer).`);
-  }
-  if (clause.notes?.length) out.push(`Noted, does not change an answer: ${clause.notes.join('; ')}.`);
-  return out.length ? `Read as: ${out.join(' ')}` : null;
+  if (clause.kind === 'unparsed' || !clause.reading) return null;
+  const aside = clause.deadline || clause.notes?.length ? ' Deadlines and notes are shown, and do not change an answer.' : '';
+  return `Read as: ${clause.reading}${aside}`;
 }
 
 /*
