@@ -38,6 +38,7 @@ function Approvers({ r, gate }) {
               options={[{ value: '', label: 'No team' }, ...(role.teamId && !gate.teams?.some((t) => t.id === role.teamId) ? [{ value: role.teamId, label: role.teamName }] : []),
                 ...(gate.teams ?? []).map((t) => ({ value: t.id, label: t.displayName }))]}
               onChange={(v) => { setTeams({ ...teams, [role.key]: v }); setNote(''); }} />
+            {!teams[role.key] && <span className="fs-gate-hint" data-testid="no-team-hint">Nobody can approve as {role.name} until you choose a team.</span>}
           </label>
         ) : <p key={role.key} className="fs-note"><strong>{role.name}</strong>: {role.teamName ?? 'no team chosen, so nobody can sign'}</p>))}
       </div>

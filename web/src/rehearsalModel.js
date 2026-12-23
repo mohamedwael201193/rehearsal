@@ -77,7 +77,7 @@ export function localGraphImpact({ ast, baseRequests, announcementTeam, override
   return computeGraphImpact({ draft: ast, requests: baseRequests, announcementTeam, peopleTeams: overrides, spaceTeams });
 }
 
-export function publishInput({ ast, result, source, mode, announcementTeam, simulateEmpty, disabledEdges = {}, knownTeams, ownerDecisions, target = {} }) {
+export function publishInput({ ast, result, source, mode, announcementTeam, simulateEmpty, disabledEdges = {}, knownTeams, ownerDecisions, onlyProject = null, target = {} }) {
   const open = new Set(result.traces.filter((t) => t.rehearsedOutcome === 'UNDECIDED').map((t) => t.requestId));
   const { spaceId, pageId, parentId, title, projectKey } = target;
   const disabledList = Object.entries(disabledEdges).filter(([, on]) => on).map(([k]) => k);
@@ -85,6 +85,7 @@ export function publishInput({ ast, result, source, mode, announcementTeam, simu
     text: ast.source,
     acceptedReadings: Object.keys(ast.readings ?? {}),
     ...(mode === 'ledger' ? {} : source),
+    ...(mode !== 'ledger' && onlyProject ? { onlyProject } : {}),
     mode,
     announcementTeam,
     simulateEmptyGraph: Boolean(simulateEmpty || disabledEdges.teams),

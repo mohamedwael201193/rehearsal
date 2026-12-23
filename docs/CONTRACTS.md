@@ -144,7 +144,7 @@ Every call returns `{ok: true, data}` or `{ok: false, error: {code, message}}`.
 | `seedSampleJiraRequests` | `{projectKey \| projectId, confirm: true}` | `{status: 'CREATED'\|'PARTIAL'\|'EXISTING', projectKey, keys: string[], jql, message, failed: number, unassigned: string[]}` |
 | `saveTeamOverride` | `{accountId, teams: string[] ([] clears), projectKey?}` | `{override: {accountId,teams,by,at}}` |
 | `listSpaces` | `{}` | `{spaces: [{id,key,name}]}` (max 50, visible to user) |
-| `publishToConfluence` | runRehearsal input plus `{spaceId \| pageId, parentId?, title?, projectKey?, undecidedDecisions?}`. Without `projectKey` the gate checks the whole site | `{page: {pageId,version,url}, receipt, publication: {ownerDecisionsHash,publicationDigest}, ownerDecisions, receiptSaved, activated, projectKey}` |
+| `publishToConfluence` | runRehearsal input plus `{spaceId \| pageId, parentId?, title?, projectKey?, onlyProject?, undecidedDecisions?}`. `onlyProject` keeps the requests of one project out of those read. Without `projectKey` the gate checks the whole site | `{page: {pageId,version,url}, receipt, publication: {ownerDecisionsHash,publicationDigest}, ownerDecisions, receiptSaved, activated, projectKey}` |
 | `getReceiptHistory` | `{limit?}` | `{receipts: [{receiptHash,contentHash,timestamp,mode,source,by,pageId,ownerDecisionsHash,publicationDigest,flipped,undecided,ownerDecisions}]}` |
 
 ```

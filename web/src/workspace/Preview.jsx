@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import Select from '../ui/Select.jsx';
 import DraftBar, { History } from './DraftBar.jsx';
 import PolicyEditor from './PolicyEditor.jsx';
 import { currencyNote, plural } from './model.js';
@@ -28,6 +29,15 @@ function SourceLine({ r }) {
       <p className="pv-label" data-testid="source-label">
         {live ? <><b>Live Jira</b> {plural(n, 'purchase request')}</> : <><b>Sample data</b> {plural(n, 'invented request')}, already rehearsed</>}
       </p>
+      {live && r.projects?.length > 1 && (
+        <div className="pv-project">
+          <Select
+            variant="compact" prefix="Project" ariaLabel="Project" testId="project-filter"
+            value={r.projectFilter} onChange={r.chooseProject}
+            options={[{ value: '', label: 'All projects' }, ...r.projects.map((key) => ({ value: key, label: key }))]}
+          />
+        </div>
+      )}
       <div className="pv-actions">
         <button type="button" className="pv-button is-primary" data-testid="write-own" onClick={write}>Write your own rule</button>
         {live

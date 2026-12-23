@@ -229,6 +229,7 @@ body:has(.fs) { background: #f4f6f9; }
 .fs-gate code { font-size: .92em; padding: 1px 5px; border-radius: 5px; background: var(--fs-canvas); border: 1px solid var(--fs-line); }
 .fs-gate-part { margin: 0 0 14px; padding-top: 12px; border-top: 1px solid var(--fs-line); }
 .fs-gate-part h3 { margin: 0 0 6px; font-size: 14px; line-height: 20px; }
+.fs-gate-hint { font-size: 13px; line-height: 18px; font-weight: 600; color: #1e3a8a; }
 .fs-gate-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 10px 0 12px; }
 .fs-gate-log th, .fs-gate-log td, .fs-gate-log td:nth-child(2) { text-align: left; white-space: normal; }
 [data-testid='gate-decisions'] tbody th, [data-testid='gate-decisions'] td:last-child { white-space: nowrap; }

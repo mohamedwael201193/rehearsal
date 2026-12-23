@@ -5,6 +5,7 @@ import { createReceipt as defaultReceipt, canonicalJson, sha256 } from '../engin
 import { suggestFixes as defaultSuggestFixes } from '../engine/smallest-fix.js';
 import { SAMPLE_POLICIES, LEDGER_LABEL, Q4_FINANCE_LEDGER } from '../data/q4-finance-ledger.js';
 import { applySampleGoalLinks, SAMPLE_SPACE_TEAMS } from '../data/sample-graph.js';
+import { projectOf } from '../engine/project-filter.js';
 import { ledgerResult, ISSUE_KEY, PROJECT_KEY } from './jira-adapter.js';
 import { renderReceiptStorage } from './confluence-adapter.js';
 import { cloudIdFromContext } from './twg-client.js';
@@ -80,6 +81,9 @@ export function createHandlers(deps) {
     const useSampleGraph = payload.useSampleGraph === true;
     const scopeProjectKey = text(payload.scopeProjectKey, 'scopeProjectKey', 50, { optional: true }) || null;
     if (scopeProjectKey && !PROJECT_KEY.test(scopeProjectKey)) throw fail('BAD_INPUT', 'That is not a project key.');
+    // One project out of the issues that were read. Unlike the scope above, it does not change the search.
+    const onlyProject = text(payload.onlyProject, 'onlyProject', 50, { optional: true }) || null;
+    if (onlyProject && !PROJECT_KEY.test(onlyProject)) throw fail('BAD_INPUT', 'That is not a project key.');
     const cloudId = cloudIdFromContext(context);
 
     let issueKeys;
@@ -246,6 +250,8 @@ export function createHandlers(deps) {
       else if (requests.some((r) => r.goalProvenance === 'DEMO_GRAPH' && r.goals.length)) goalUpdates = { status: 'sample', rows: {} };
     }
 
+    if (onlyProject && !ledger) requests = requests.filter((r) => projectOf(r) === onlyProject);
+
     // With no understood approval rule there is nothing to replay, so no outcome is counted.
     const result = replayable ? replay({ draft: ast, requests, announcementTeam, peopleTeams, spaceTeams: activeSpaceTeams }) : null;
     const graphImpact = replayable ? computeGraphImpact({ draft: ast, requests, announcementTeam, peopleTeams, spaceTeams: activeSpaceTeams }) : null;
@@ -319,7 +325,7 @@ export function createHandlers(deps) {
     return {
       ...read,
       mode: ledger ? 'ledger' : 'jira', source: fetched.source,
-      label: sampleOverlay ? `${fetched.label} (${SAMPLE_OVERLAY_LABEL})` : fetched.label,
+      label: `${fetched.label}${onlyProject && !ledger ? ` (project ${onlyProject} only)` : ''}${sampleOverlay ? ` (${SAMPLE_OVERLAY_LABEL})` : ''}`,
       ...(sampleOverlay ? { sampleOverlay } : {}),
       fetched: fetched.fetched, skipped: fetched.skipped, truncated: fetched.truncated,
       ...(fetched.jql ? { jql: fetched.jql } : {}),

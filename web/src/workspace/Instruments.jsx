@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Counter, Meter, Press, SPRING_UI, SPRING_VALUE, EASE_DRAW } from '../motion/index.js';
 import { currencyNote, dollarSegments, financeFlows, financeWords, flowWords, hasDollars, money, readiness, verdictWords } from './model.js';
@@ -135,7 +135,9 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [projects, setProjects] = useState([]);
-  const [projectKey, setProjectKey] = useState('');
+  const [projectKey, setProjectKey] = useState(r.projectFilter ?? '');
+  // A rule previewed on one project is meant for that project, until the publisher says otherwise.
+  useEffect(() => { setProjectKey(r.projectFilter ?? ''); }, [r.projectFilter]);
   const forge = r.mode === 'forge';
   // What is on screen follows the replay; what may be published is judged on the whole result.
   const shown = readiness(ast, view.traces, r.ownerDecisions);
@@ -250,7 +252,8 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
           <span aria-hidden="true">The gate checks</span>
           <Select
             ariaLabel="The gate checks" value={projectKey} onChange={setProjectKey}
-            options={[{ value: '', label: 'Every project on this site' }, ...projects.map((p) => ({ value: p.key, label: `${p.name} (${p.key}) only` }))]}
+            options={[{ value: '', label: 'Every project on this site' }, ...(projectKey && !projects.some((p) => p.key === projectKey) ? [{ value: projectKey, label: `${projectKey} only` }] : []),
+              ...projects.map((p) => ({ value: p.key, label: `${p.name} (${p.key}) only` }))]}
           />
           <p className="ws-small">One rule is in force at a time. This one replaces it.</p>
         </div>

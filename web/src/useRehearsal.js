@@ -5,6 +5,7 @@ import {
   namedFirstApprover, sampleOverlayActive,
 } from './rehearsalModel.js';
 import { policyStatus } from './workspace/previewModel.js';
+import { projectOf, projectsOf } from '../../src/engine/project-filter.js';
 import { createReceipt } from '../../src/engine/receipt.js';
 import { POLICY_PACKS, getPolicyPack, DEFAULT_PACK_ID } from '../../src/data/policy-packs.js';
 
@@ -50,6 +51,7 @@ export function useRehearsal(bridge) {
   const [error, setError] = useState(null);
   const [, setVersion] = useState(0);
   const [stamp, setStamp] = useState(0);
+  const [chosenProject, setChosenProject] = useState('');
   const histories = useRef(new Map());
   const sequence = useRef(0);
   // The announcement space, kept for the session. A ref too, so a load started now already sends it.
@@ -93,14 +95,21 @@ export function useRehearsal(bridge) {
 
   const isLedger = data.mode === 'ledger' || data.source === 'DEMO_LEDGER';
   const sampleId = data.packId ?? DEFAULT_PACK_ID;
+  // Live issues only: the projects that were read, and the one chosen. A project no longer in the list falls back to all.
+  const projects = useMemo(() => (isLedger ? NONE : projectsOf(data.requests)), [isLedger, data.requests]);
+  const projectFilter = projects.includes(chosenProject) ? chosenProject : '';
+  const loaded = useMemo(
+    () => (projectFilter ? data.requests.filter((q) => projectOf(q) === projectFilter) : data.requests),
+    [data.requests, projectFilter],
+  );
   const requests = useMemo(
-    () => applyGraphEdges(data.requests, { overrides, disabledEdges, useSampleGraph, isLedger, packId: sampleId }),
-    [data.requests, overrides, disabledEdges, useSampleGraph, isLedger, sampleId],
+    () => applyGraphEdges(loaded, { overrides, disabledEdges, useSampleGraph, isLedger, packId: sampleId }),
+    [loaded, overrides, disabledEdges, useSampleGraph, isLedger, sampleId],
   );
   // The same requests with all edge-removal switches off (for ablation counts).
   const baseRequests = useMemo(
-    () => applyGraphEdges(data.requests, { overrides, disabledEdges: { teams: false, goals: false, space: false }, useSampleGraph, isLedger, packId: sampleId }),
-    [data.requests, overrides, useSampleGraph, isLedger, sampleId],
+    () => applyGraphEdges(loaded, { overrides, disabledEdges: { teams: false, goals: false, space: false }, useSampleGraph, isLedger, packId: sampleId }),
+    [loaded, overrides, useSampleGraph, isLedger, sampleId],
   );
   // Sample space teams never carry over to live Jira data once the sample switch is off.
   const serverSample = data.graphEdges?.space?.sample && !isLedger && !useSampleGraph;
@@ -137,7 +146,7 @@ export function useRehearsal(bridge) {
       if (value) return value;
       // A receipt for live issues is always computed without sample links or sample space teams.
       const live = overlayActive
-        ? applyGraphEdges(data.requests, { overrides, disabledEdges, useSampleGraph: false, isLedger, packId: sampleId })
+        ? applyGraphEdges(loaded, { overrides, disabledEdges, useSampleGraph: false, isLedger, packId: sampleId })
         : requests;
       const replayed = overlayActive
         ? localReplay({ ast, requests: live, announcementTeam, overrides, simulateEmpty, serverGap: data.audienceGap, spaceTeams: [] })
@@ -356,7 +365,7 @@ export function useRehearsal(bridge) {
     const local = receiptBox();
     const response = await bridge.publishToConfluence(publishInput({
       ast, result, source: source.current, mode: data.mode, announcementTeam, simulateEmpty, disabledEdges,
-      knownTeams, ownerDecisions, target: { spaceId, pageId, parentId, title, projectKey },
+      knownTeams, ownerDecisions, onlyProject: projectFilter || null, target: { spaceId, pageId, parentId, title, projectKey },
     }));
     if (!response.ok) {
       fail(response.error);
@@ -437,6 +446,8 @@ export function useRehearsal(bridge) {
     publish, status, error,
     loadFromJira, loadFromJql, useSample, seed,
     hasCustom: histories.current.has('custom'),
+    projects, projectFilter,
+    chooseProject: (key) => { setChosenProject(key); select(null); },
     listProjects: () => list('listProjects'),
     spaceId, spaces, spacesError, chooseSpace, ensureSpaces,
   };
