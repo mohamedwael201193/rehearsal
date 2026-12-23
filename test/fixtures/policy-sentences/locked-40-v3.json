@@ -1,0 +1,1017 @@
+{
+ "description": "Third blind set: 40 verbatim sentences from 16 public purchasing policies used neither before nor while building the reader. Drawn by script, labelled and locked before the reader was run on any of them.",
+ "selectionRule": "16 of 44 collected policies were set aside by the lowest SHA-256 of their address before any was read. select.mjs ranks the sentences of each. The policies take turns, each giving its next sentence in that order, passing over only text damaged in extraction (listed in passedOver).",
+ "labels": "Two separate automated labelling passes from a written guide, 75 of 80 candidates labelled alike; a third pass settled the other 5. None saw the reader or its output.",
+ "passedOver": [
+  {
+   "org": "Gardeen Housing Association",
+   "sentence": "Delegation of Authority Where the proposed expenditure is already included in the approved annual budget, the Committee may delegate the authority to incur that expenditure to the appropriate member of staff, as detailed in the Association’s Financial Regulations and per the Association’s scheme of delegation summarised in Tables 1&2."
+  },
+  {
+   "org": "Coast Community College District",
+   "sentence": "References: Education Code Sections 81641, and 81656; Public Contracts Code Sections 20650 and 20651 The Board of Trustees, in exercising its fiduciary responsibility, requires competitive processes for the purchase of materials, supplies, public works projects, and contracted services."
+  },
+  {
+   "org": "Coast Community College District",
+   "sentence": "Service Maintenance Agreements: Service Maintenance Agreements or SMA’s are contracts which outline specific terms of service for a piece of equipment, software, or other items that may require routine service/maintenance."
+  },
+  {
+   "org": "Coast Community College District",
+   "sentence": "The New PO Total field should reflect the original purchase order total minus the amount of the cancelled items. **Please note: The revised PO will show the cancellation notice, but the dollar amount(s) for the closed line(s) will not be brought down to zero with the change notice."
+  },
+  {
+   "org": "Cockermouth School",
+   "sentence": "Claiming Expenses Payments for the personal expenditure incurred by staff must be made using an Employee Expense claim form for inclusion within the next payroll."
+  },
+  {
+   "org": "Carleton University",
+   "sentence": "A Certificate of Missing Documentation is required in the absence of supporting documentation; and Be obtained for each transaction and uploaded to FAST Pcard during the monthly reconciliation process as part of the statement approvals submitted."
+  },
+  {
+   "org": "City of Kyle",
+   "sentence": "Mandatory Training Requirements Training is required before any individual may be issued a P-Card or assigned as an approver."
+  }
+ ],
+ "sentences": [
+  {
+   "id": "V001",
+   "sentence": "Only the cardholders may place orders, and they shall not provide their account details to other employees.",
+   "source": {
+    "org": "State of Oklahoma",
+    "url": "https://aem-prod.oklahoma.gov/content/dam/ok/en/omes/documents/p-card-policy-procedures-UA.pdf",
+    "country": "US",
+    "type": "state",
+    "textSha256": "5b43d788ffe1d1f902cf7f8141b92f6310f8fc9246d34418b15c04af036d16bc"
+   },
+   "expected": {
+    "scope": "placing orders and account details",
+    "amount": null,
+    "actions": [
+     {
+      "type": "prohibited",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V002",
+   "sentence": "The Executive Director of Procurement, Central Services, and Risk Management shall make available electronically, at no cost to the prospective bidders, bid forms with sets of specifications and drawings and shall provide a convenient place where bidders, subcontractors, and material personnel may examine the specifications and drawings.",
+   "source": {
+    "org": "South Orange County Community College District",
+    "url": "https://socccd.edu/sites/default/files/2024-12/6340-AR_Purchasing%20Contracts%20and%20Bids%2012.5.24.pdf",
+    "country": "US",
+    "type": "college",
+    "textSha256": "c39f337ae398c315239c73b99122da35299e7331f07c07950c8071a9895380a6"
+   },
+   "expected": {
+    "scope": "bid forms, specifications and drawings",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V003",
+   "sentence": "Request Submission: The department director or supervisor must submit a P-Card request form to the Finance Department, indicating the business need, recommended transaction limits, and any special considerations.",
+   "source": {
+    "org": "City of Kyle",
+    "url": "https://www.cityofkyle.gov/media/eelln1ql/city-of-kyle-p-card-policy.pdf",
+    "country": "US",
+    "type": "city",
+    "textSha256": "c3779fbbfc99cc16fd19dd9350ebe03afece82ffd7bf1755a71016a65e53504d"
+   },
+   "expected": {
+    "scope": "P-Card requests",
+    "amount": null,
+    "actions": [
+     {
+      "type": "documentation",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V004",
+   "sentence": "In accordance with the Procurement Requirements of Section 271 of the Municipal Act, 2001, S.O. 2001, the Board of Health shall adopt policies with respect to its procurement of goods and services.",
+   "source": {
+    "org": "Simcoe Muskoka District Health Unit",
+    "url": "https://www.simcoemuskokahealth.org/docs/default-source/policies-procedures/fi0107procurement.pdf?sfvrsn=4",
+    "country": "Canada",
+    "type": "health",
+    "textSha256": "ac691970c5951f73b0c467d9225ee264d2eddd94d4fedc508ee996fc7f99a3ea"
+   },
+   "expected": null
+  },
+  {
+   "id": "V005",
+   "sentence": "Where such joint procurement is undertaken, the joint element shall end at completion of the tender evaluation report stage.",
+   "source": {
+    "org": "Gardeen Housing Association",
+    "url": "https://gardeen.org.uk/data/Procurement_Policy_2026_08_24_09_54_07_077.pdf",
+    "country": "UK",
+    "type": "charity",
+    "textSha256": "2199d7b9f0f40c00c44a8384aad7eb242bc896e4b45e76f01639942c50ee9f30"
+   },
+   "expected": {
+    "scope": "joint procurement",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V006",
+   "sentence": "Contracts above the value of R10 million may only be recommended for award to the preferred bidder after the Chief Financial Officer has verified in writing that budgetary provision exists for the acquisition of the goods, infrastructure projects and/or services and that it is consistent with the Integrated Development Plan.",
+   "source": {
+    "org": "Matatiele Local Municipality",
+    "url": "https://www.matatiele.gov.za/wp-content/uploads/2025/10/SCM-POLICY-2025.pdf",
+    "country": "South Africa",
+    "type": "city",
+    "textSha256": "e9f22aa9361ddf61977abdc3d3c7634c5a6ceb8c255348e19aeadbeb4e42de53"
+   },
+   "expected": {
+    "scope": "contract award recommendations",
+    "amount": {
+     "min": 10000000,
+     "minInclusive": false,
+     "max": null,
+     "maxInclusive": false,
+     "currency": "ZAR",
+     "per": null
+    },
+    "actions": [
+     {
+      "type": "approval",
+      "who": "Chief Financial Officer",
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V007",
+   "sentence": "The Previous Total field should be the original total of the purchase order including any previous change orders done to the total, such as increases or decreases.",
+   "source": {
+    "org": "Coast Community College District",
+    "url": "https://www.orangecoastcollege.edu/about_occ/Accreditation/2019_Institutional_Self_Evaluation_Report/Evidence/Standard_III_C/III.C.4-08_Purchasing_Handbook_2018.pdf",
+    "country": "US",
+    "type": "college",
+    "textSha256": "7438d2a1de5a3b04c0c345a875ef0092dde80233404c9ecaf56a3e27ef0f2902"
+   },
+   "expected": {
+    "scope": "purchase order change field",
+    "amount": null,
+    "actions": [
+     {
+      "type": "documentation",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V008",
+   "sentence": "Allowances of up to £20 for dinner and £10 for breakfast, when these are not included in the accommodation cost, may be paid.",
+   "source": {
+    "org": "Cockermouth School",
+    "url": "https://files.schudio.com/cockermouth-school/files/documents/Staff_Expenses_and_Benefits_Policy_2024(1).pdf",
+    "country": "UK",
+    "type": "school",
+    "textSha256": "710aec05d3bda087da9946fced5597ec9f0e44a87046c0a63a75a9d5f83cb38a"
+   },
+   "expected": {
+    "scope": "dinner and breakfast allowances",
+    "amount": {
+     "min": null,
+     "minInclusive": false,
+     "max": 20,
+     "maxInclusive": true,
+     "currency": "GBP",
+     "per": null
+    },
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "SEVERAL AMOUNTS; when these are not included in the accommodation cost"
+   }
+  },
+  {
+   "id": "V009",
+   "sentence": "EU Directives require that all purchase requirements (tenders) above “Threshold Values” are open to European Competition.",
+   "source": {
+    "org": "Dublin and Dun Laoghaire Education and Training Board",
+    "url": "https://ddletb.ie/wp-content/uploads/2025/03/DDLETB-PROCUREMENT-POLICY-2024.pdf",
+    "country": "Ireland",
+    "type": "other",
+    "textSha256": "af136f4da257f5faa96ed8fe59ec60fc415b63a69ca625ac75e5960cb0b2f000"
+   },
+   "expected": {
+    "scope": "purchases above Threshold Values",
+    "amount": null,
+    "actions": [
+     {
+      "type": "competitive_bid",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V010",
+   "sentence": "Procurement Officer may not change unit price.",
+   "source": {
+    "org": "Town of Whitby",
+    "url": "https://www.whitby.ca/media/lbco1giz/f-080-purchasing-policy-may-25-2026.pdf",
+    "country": "Canada",
+    "type": "city",
+    "textSha256": "acf8b50a03242a16bf755b3f32335e73e541c8cb7fb68e6f05fe30db392138f0"
+   },
+   "expected": {
+    "scope": "unit price",
+    "amount": null,
+    "actions": [
+     {
+      "type": "prohibited",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V011",
+   "sentence": "Review and may authorize all Single, Sole and Emergency Purchase Acquisitions with the approval of the CAO that meet or exceed the thresholds outlined in Schedule B.",
+   "source": {
+    "org": "Town of Midland",
+    "url": "https://www.midland.ca/media/hnvjw5s1/procurement-bylaw.pdf",
+    "country": "Canada",
+    "type": "city",
+    "textSha256": "65b997af0c30f8cfcbbc83a4e4ec382f2284259ad69d034d22997cc265863666"
+   },
+   "expected": {
+    "scope": "Single, Sole and Emergency Purchase Acquisitions",
+    "amount": null,
+    "actions": [
+     {
+      "type": "approval",
+      "who": null,
+      "count": null
+     },
+     {
+      "type": "approval",
+      "who": "CAO",
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "meet or exceed the thresholds outlined in Schedule B"
+   }
+  },
+  {
+   "id": "V012",
+   "sentence": "The City shall maintain a banking contract which allows for the administration of a Purchasing Card Program.",
+   "source": {
+    "org": "City of Sacramento",
+    "url": "https://www.cityofsacramento.gov/content/dam/portal/city-government/policies-procedures/PurchaseCardProgram.pdf",
+    "country": "US",
+    "type": "city",
+    "textSha256": "b0987159a268e05dba4412ae46a577fb31a0eec10b45656db194cec4284a084a"
+   },
+   "expected": {
+    "scope": "banking contract",
+    "amount": null,
+    "actions": [
+     {
+      "type": "contract",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V013",
+   "sentence": "The P-Card may be used on Statewide contracts when the contract or subsequent amendment indicates that P-Card use is allowed.",
+   "source": {
+    "org": "State of Wisconsin",
+    "url": "https://doa.wi.gov/DEO/PCMANUAL.pdf",
+    "country": "US",
+    "type": "state",
+    "textSha256": "a4d284de30a829f6e3f3b1f024283ea0e023ac2ee4a48b88c95b9be2e1f1ebc7"
+   },
+   "expected": {
+    "scope": "Statewide contracts",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "when the contract or subsequent amendment indicates that P-Card use is allowed"
+   }
+  },
+  {
+   "id": "V014",
+   "sentence": "A copy of the Purchase Card Account Distribution Summary Report, with any bid information, must be sent to the District monthly.",
+   "source": {
+    "org": "Alpine School District",
+    "url": "https://schools.utah.gov/financialoperations/resources/bestpracticesandmodelpolicies/AlpineSDPurchasingCardPolicy.pdf",
+    "country": "US",
+    "type": "school",
+    "textSha256": "ea2dfa2f234a813474d8d3ca47cdd485e4d2fd36a8c8230e16f88a28d4ba6072"
+   },
+   "expected": {
+    "scope": "Purchase Card Account Distribution Summary Report",
+    "amount": null,
+    "actions": [
+     {
+      "type": "documentation",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": "monthly",
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V015",
+   "sentence": "Pcards must never be used for personal purchases.",
+   "source": {
+    "org": "Carleton University",
+    "url": "https://carleton.ca/secretariat/wp-content/uploads/sites/158/2022/11/Procurement-Card-Policy-2026.pdf",
+    "country": "Canada",
+    "type": "university",
+    "textSha256": "9ce2b2013b31464db5f868e6b375b51fe2c85acb8d3bf1d8fafdb1f84262d5fe"
+   },
+   "expected": {
+    "scope": "Pcard personal purchases",
+    "amount": null,
+    "actions": [
+     {
+      "type": "prohibited",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V016",
+   "sentence": "Employees must follow the guidance and procedures provided by Procurement.",
+   "source": {
+    "org": "CARE International",
+    "url": "https://www.care.org/wp-content/uploads/2026/03/CARE-International-Procurement-Policy-EN.pdf",
+    "country": "International",
+    "type": "charity",
+    "textSha256": "8d021e1f7610a2ac4689c2d2beca2dad4cd1d5d859968e963dd20b5f41a8790c"
+   },
+   "expected": {
+    "scope": "procurement guidance",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V017",
+   "sentence": "Local suppliers – Upon obtaining required documentation that the above sources cannot supply the required items, the purchaser may proceed to local supplier sources.",
+   "source": {
+    "org": "State of Oklahoma",
+    "url": "https://aem-prod.oklahoma.gov/content/dam/ok/en/omes/documents/p-card-policy-procedures-UA.pdf",
+    "country": "US",
+    "type": "state",
+    "textSha256": "5b43d788ffe1d1f902cf7f8141b92f6310f8fc9246d34418b15c04af036d16bc"
+   },
+   "expected": {
+    "scope": "local suppliers",
+    "amount": null,
+    "actions": [
+     {
+      "type": "documentation",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "upon obtaining required documentation that the above sources cannot supply the required items"
+   }
+  },
+  {
+   "id": "V018",
+   "sentence": "If a contemplated expenditure exceeds the formal bid limits as specified in Public Contract Code 20651, et seq., the competitive bidding process must be utilized.",
+   "source": {
+    "org": "South Orange County Community College District",
+    "url": "https://socccd.edu/sites/default/files/2024-12/6340-AR_Purchasing%20Contracts%20and%20Bids%2012.5.24.pdf",
+    "country": "US",
+    "type": "college",
+    "textSha256": "c39f337ae398c315239c73b99122da35299e7331f07c07950c8071a9895380a6"
+   },
+   "expected": {
+    "scope": "expenditures over formal bid limits",
+    "amount": null,
+    "actions": [
+     {
+      "type": "competitive_bid",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "If a contemplated expenditure exceeds the formal bid limits as specified in Public Contract Code 20651, et seq."
+   }
+  },
+  {
+   "id": "V019",
+   "sentence": "Temporary increases may be granted for specific purchases but must be documented and approved in advance.",
+   "source": {
+    "org": "City of Kyle",
+    "url": "https://www.cityofkyle.gov/media/eelln1ql/city-of-kyle-p-card-policy.pdf",
+    "country": "US",
+    "type": "city",
+    "textSha256": "c3779fbbfc99cc16fd19dd9350ebe03afece82ffd7bf1755a71016a65e53504d"
+   },
+   "expected": {
+    "scope": "temporary increases for specific purchases",
+    "amount": null,
+    "actions": [
+     {
+      "type": "documentation",
+      "who": null,
+      "count": null
+     },
+     {
+      "type": "approval",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": "in advance",
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V020",
+   "sentence": "Depending on the nature of the conflict of interest, immediate supervisors must engage with their Vice-Presidents or the CFO to determine how to mitigate real or perceived conflict of interest in the particular procurement activity.",
+   "source": {
+    "org": "Simcoe Muskoka District Health Unit",
+    "url": "https://www.simcoemuskokahealth.org/docs/default-source/policies-procedures/fi0107procurement.pdf?sfvrsn=4",
+    "country": "Canada",
+    "type": "health",
+    "textSha256": "ac691970c5951f73b0c467d9225ee264d2eddd94d4fedc508ee996fc7f99a3ea"
+   },
+   "expected": {
+    "scope": "conflicts of interest in procurement",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "Depending on the nature of the conflict of interest"
+   }
+  },
+  {
+   "id": "V021",
+   "sentence": "Where procurement relates to works and construction related projects, the Scottish Government’s Construction Procurement Manual should be consulted for detailed guidance.",
+   "source": {
+    "org": "Gardeen Housing Association",
+    "url": "https://gardeen.org.uk/data/Procurement_Policy_2026_08_24_09_54_07_077.pdf",
+    "country": "UK",
+    "type": "charity",
+    "textSha256": "2199d7b9f0f40c00c44a8384aad7eb242bc896e4b45e76f01639942c50ee9f30"
+   },
+   "expected": null
+  },
+  {
+   "id": "V022",
+   "sentence": "If a tender other than the one recommended in the normal course of implementing the supply chain management policy is approved, the Accounting Officer must, in writing, notify the Auditor-General, the Provincial Treasury and the National Treasury of the reasons for deviating from such recommendation.",
+   "source": {
+    "org": "Matatiele Local Municipality",
+    "url": "https://www.matatiele.gov.za/wp-content/uploads/2025/10/SCM-POLICY-2025.pdf",
+    "country": "South Africa",
+    "type": "city",
+    "textSha256": "e9f22aa9361ddf61977abdc3d3c7634c5a6ceb8c255348e19aeadbeb4e42de53"
+   },
+   "expected": {
+    "scope": "tender approved against recommendation",
+    "amount": null,
+    "actions": [
+     {
+      "type": "documentation",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": "other than the one recommended in the normal course of implementing the supply chain management policy",
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V023",
+   "sentence": "Any department wishing to secure a product presentation or demonstration should invite a Purchasing representative to attend the presentation.",
+   "source": {
+    "org": "Coast Community College District",
+    "url": "https://www.orangecoastcollege.edu/about_occ/Accreditation/2019_Institutional_Self_Evaluation_Report/Evidence/Standard_III_C/III.C.4-08_Purchasing_Handbook_2018.pdf",
+    "country": "US",
+    "type": "college",
+    "textSha256": "7438d2a1de5a3b04c0c345a875ef0092dde80233404c9ecaf56a3e27ef0f2902"
+   },
+   "expected": {
+    "scope": "product presentations and demonstrations",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V024",
+   "sentence": "We will compare standard class public transport costs, and, if cheaper and practical, should opt for rail travel when a direct rail service is available.",
+   "source": {
+    "org": "Cockermouth School",
+    "url": "https://files.schudio.com/cockermouth-school/files/documents/Staff_Expenses_and_Benefits_Policy_2024(1).pdf",
+    "country": "UK",
+    "type": "school",
+    "textSha256": "710aec05d3bda087da9946fced5597ec9f0e44a87046c0a63a75a9d5f83cb38a"
+   },
+   "expected": {
+    "scope": "rail travel",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": "if cheaper and practical and a direct rail service is available"
+   }
+  },
+  {
+   "id": "V025",
+   "sentence": "Proportionality: All measures used must be both necessary and appropriate in relation to the objective i.e. the award of contract.",
+   "source": {
+    "org": "Dublin and Dun Laoghaire Education and Training Board",
+    "url": "https://ddletb.ie/wp-content/uploads/2025/03/DDLETB-PROCUREMENT-POLICY-2024.pdf",
+    "country": "Ireland",
+    "type": "other",
+    "textSha256": "af136f4da257f5faa96ed8fe59ec60fc415b63a69ca625ac75e5960cb0b2f000"
+   },
+   "expected": null
+  },
+  {
+   "id": "V026",
+   "sentence": "Vendor Performance: The performance of a Vendor under contract must be monitored and tracked in accordance with the Vendor Performance Procedure.",
+   "source": {
+    "org": "Town of Whitby",
+    "url": "https://www.whitby.ca/media/lbco1giz/f-080-purchasing-policy-may-25-2026.pdf",
+    "country": "Canada",
+    "type": "city",
+    "textSha256": "acf8b50a03242a16bf755b3f32335e73e541c8cb7fb68e6f05fe30db392138f0"
+   },
+   "expected": {
+    "scope": "vendor performance",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V027",
+   "sentence": "A Limited Competition, where bids are solicited from a limited number of suppliers when an Open Competition would normally be required.",
+   "source": {
+    "org": "Town of Midland",
+    "url": "https://www.midland.ca/media/hnvjw5s1/procurement-bylaw.pdf",
+    "country": "Canada",
+    "type": "city",
+    "textSha256": "65b997af0c30f8cfcbbc83a4e4ec382f2284259ad69d034d22997cc265863666"
+   },
+   "expected": null
+  },
+  {
+   "id": "V028",
+   "sentence": "The individual named on the card is the only one authorized to use the Purchasing Card.",
+   "source": {
+    "org": "City of Sacramento",
+    "url": "https://www.cityofsacramento.gov/content/dam/portal/city-government/policies-procedures/PurchaseCardProgram.pdf",
+    "country": "US",
+    "type": "city",
+    "textSha256": "b0987159a268e05dba4412ae46a577fb31a0eec10b45656db194cec4284a084a"
+   },
+   "expected": {
+    "scope": "use of the Purchasing Card",
+    "amount": null,
+    "actions": [
+     {
+      "type": "prohibited",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V029",
+   "sentence": "Purchasing Cards shall not be issued to undergraduate student employees.",
+   "source": {
+    "org": "State of Wisconsin",
+    "url": "https://doa.wi.gov/DEO/PCMANUAL.pdf",
+    "country": "US",
+    "type": "state",
+    "textSha256": "a4d284de30a829f6e3f3b1f024283ea0e023ac2ee4a48b88c95b9be2e1f1ebc7"
+   },
+   "expected": {
+    "scope": "undergraduate student employees",
+    "amount": null,
+    "actions": [
+     {
+      "type": "prohibited",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V030",
+   "sentence": "The US Bank Visa Purchasing Card is similar to any other Visa Card, except that all statements must be paid off monthly.",
+   "source": {
+    "org": "Alpine School District",
+    "url": "https://schools.utah.gov/financialoperations/resources/bestpracticesandmodelpolicies/AlpineSDPurchasingCardPolicy.pdf",
+    "country": "US",
+    "type": "school",
+    "textSha256": "ea2dfa2f234a813474d8d3ca47cdd485e4d2fd36a8c8230e16f88a28d4ba6072"
+   },
+   "expected": {
+    "scope": "card statements",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": "monthly",
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V031",
+   "sentence": "Purchases must not be split to circumvent Pcard or Procurement Policy limits.",
+   "source": {
+    "org": "Carleton University",
+    "url": "https://carleton.ca/secretariat/wp-content/uploads/sites/158/2022/11/Procurement-Card-Policy-2026.pdf",
+    "country": "Canada",
+    "type": "university",
+    "textSha256": "9ce2b2013b31464db5f868e6b375b51fe2c85acb8d3bf1d8fafdb1f84262d5fe"
+   },
+   "expected": {
+    "scope": "split purchases",
+    "amount": null,
+    "actions": [
+     {
+      "type": "prohibited",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V032",
+   "sentence": "Procurement must proactively review and follow any donor requirements on supplier clearing.",
+   "source": {
+    "org": "CARE International",
+    "url": "https://www.care.org/wp-content/uploads/2026/03/CARE-International-Procurement-Policy-EN.pdf",
+    "country": "International",
+    "type": "charity",
+    "textSha256": "8d021e1f7610a2ac4689c2d2beca2dad4cd1d5d859968e963dd20b5f41a8790c"
+   },
+   "expected": {
+    "scope": "donor requirements on supplier clearing",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V033",
+   "sentence": "P-card administrators are required to submit the State of Oklahoma Purchase Card Policy and Procedures Acknowledgment (OMES Form CP143) within 60 days of each statewide policy update.",
+   "source": {
+    "org": "State of Oklahoma",
+    "url": "https://aem-prod.oklahoma.gov/content/dam/ok/en/omes/documents/p-card-policy-procedures-UA.pdf",
+    "country": "US",
+    "type": "state",
+    "textSha256": "5b43d788ffe1d1f902cf7f8141b92f6310f8fc9246d34418b15c04af036d16bc"
+   },
+   "expected": {
+    "scope": "P-card administrators",
+    "amount": null,
+    "actions": [
+     {
+      "type": "documentation",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": "within 60 days of each statewide policy update",
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V034",
+   "sentence": "Failure to provide such documentation shall cause any such bid to be deemed incomplete.",
+   "source": {
+    "org": "South Orange County Community College District",
+    "url": "https://socccd.edu/sites/default/files/2024-12/6340-AR_Purchasing%20Contracts%20and%20Bids%2012.5.24.pdf",
+    "country": "US",
+    "type": "college",
+    "textSha256": "c39f337ae398c315239c73b99122da35299e7331f07c07950c8071a9895380a6"
+   },
+   "expected": null
+  },
+  {
+   "id": "V035",
+   "sentence": "Certain purchases may require additional documentation or advance written justification.",
+   "source": {
+    "org": "City of Kyle",
+    "url": "https://www.cityofkyle.gov/media/eelln1ql/city-of-kyle-p-card-policy.pdf",
+    "country": "US",
+    "type": "city",
+    "textSha256": "c3779fbbfc99cc16fd19dd9350ebe03afece82ffd7bf1755a71016a65e53504d"
+   },
+   "expected": null
+  },
+  {
+   "id": "V036",
+   "sentence": "No purchases shall be made by the Health Unit on behalf of elected members and/or employees of the Health Unit through the quotation or tender process.",
+   "source": {
+    "org": "Simcoe Muskoka District Health Unit",
+    "url": "https://www.simcoemuskokahealth.org/docs/default-source/policies-procedures/fi0107procurement.pdf?sfvrsn=4",
+    "country": "Canada",
+    "type": "health",
+    "textSha256": "ac691970c5951f73b0c467d9225ee264d2eddd94d4fedc508ee996fc7f99a3ea"
+   },
+   "expected": {
+    "scope": "purchases on behalf of elected members and employees",
+    "amount": null,
+    "actions": [
+     {
+      "type": "prohibited",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V037",
+   "sentence": "In either case, an authorised member of staff will ensure that sufficient detail is provided to those invited to quote to enable accurate, comparable quotes to be received.",
+   "source": {
+    "org": "Gardeen Housing Association",
+    "url": "https://gardeen.org.uk/data/Procurement_Policy_2026_08_24_09_54_07_077.pdf",
+    "country": "UK",
+    "type": "charity",
+    "textSha256": "2199d7b9f0f40c00c44a8384aad7eb242bc896e4b45e76f01639942c50ee9f30"
+   },
+   "expected": {
+    "scope": "invitations to quote",
+    "amount": null,
+    "actions": [
+     {
+      "type": "other",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V038",
+   "sentence": "A municipality or municipal entity that cancelled a bid invitation as a result of sub – paragraph i and ii, must re-invite bids and in the “fresh” bid documents, stipulate the revised preference point system to be applied.",
+   "source": {
+    "org": "Matatiele Local Municipality",
+    "url": "https://www.matatiele.gov.za/wp-content/uploads/2025/10/SCM-POLICY-2025.pdf",
+    "country": "South Africa",
+    "type": "city",
+    "textSha256": "e9f22aa9361ddf61977abdc3d3c7634c5a6ceb8c255348e19aeadbeb4e42de53"
+   },
+   "expected": {
+    "scope": "cancelled bid invitations",
+    "amount": null,
+    "actions": [
+     {
+      "type": "competitive_bid",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V039",
+   "sentence": "If there are benefits to the Trust by being a member of an organisation, payment may be allowable but this must be agreed prior to the expense being incurred by the Headteacher.",
+   "source": {
+    "org": "Cockermouth School",
+    "url": "https://files.schudio.com/cockermouth-school/files/documents/Staff_Expenses_and_Benefits_Policy_2024(1).pdf",
+    "country": "UK",
+    "type": "school",
+    "textSha256": "710aec05d3bda087da9946fced5597ec9f0e44a87046c0a63a75a9d5f83cb38a"
+   },
+   "expected": {
+    "scope": "organisation membership payments",
+    "amount": null,
+    "actions": [
+     {
+      "type": "approval",
+      "who": "Headteacher",
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": "prior to the expense being incurred",
+    "otherConditions": null
+   }
+  },
+  {
+   "id": "V040",
+   "sentence": "Tenders with a value above the applicable Threshold Value must be published in the supplement to the Official Journal of the European Union (OJEU), and a set process with prescribed timescales for tendering etc. must be followed.",
+   "source": {
+    "org": "Dublin and Dun Laoghaire Education and Training Board",
+    "url": "https://ddletb.ie/wp-content/uploads/2025/03/DDLETB-PROCUREMENT-POLICY-2024.pdf",
+    "country": "Ireland",
+    "type": "other",
+    "textSha256": "af136f4da257f5faa96ed8fe59ec60fc415b63a69ca625ac75e5960cb0b2f000"
+   },
+   "expected": {
+    "scope": "tenders above the Threshold Value",
+    "amount": null,
+    "actions": [
+     {
+      "type": "competitive_bid",
+      "who": null,
+      "count": null
+     }
+    ],
+    "alternatives": null,
+    "exceptions": null,
+    "deadline": null,
+    "otherConditions": null
+   }
+  }
+ ]
+}

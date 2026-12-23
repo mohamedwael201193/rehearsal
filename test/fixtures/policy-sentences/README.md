@@ -22,6 +22,16 @@ Limits of the sample: a person chose where to start and stop in each policy, and
 
 Policies read while building, and so barred from the second set: Central State University, University of Hartford, Hamilton College, University of Louisville, City of Alcoa, City of American Canyon, City of Traverse City, IFM, St Joseph's (Emmaus), Culture&, Magistrates Association, Washington State School for the Blind, Butte County Office of Education, Hall County Schools, UT Dallas, South West College, Atlantic Technological University, Marino Institute of Education, Cal Poly Pomona Foundation, Happy Valley Family Center, St. Mary's University.
 
+## Third blind set, locked before the reader was run on it
+
+- **Policies:** 44 public purchasing policies from organisations used in neither earlier set. 16 were set aside by the lowest SHA-256 of their address, before any of the 44 was read. The other 28 were used for development.
+- **Choosing sentences:** by `select.mjs`, unchanged. The 16 policies take turns until there are 40 sentences. Only text damaged in extraction is passed over; the 7 cases are listed in the file.
+- **Labels:** two separate automated passes from [label-guide.md](label-guide.md), which agreed on 75 of 80 candidates, and a third pass for the other 5. No person checked them before the run. The passes saw neither the reader nor its output.
+- **Difference from the second set:** `other` is used only when no more specific kind fits, and a bare "$" means US dollars.
+- **Two readings are scored**, once each: the app's own reader alone, and the app with the second reading by the language model, along the path the product uses (`test/policy-second-reading.mjs`).
+
+`locked-40-v3.json` SHA-256: `85a845e77c7fe982b55f7f5a2ad66832f96cc6ad34f644c13ecbe2d25422f2d7`. 40 sentences from 16 organisations; 34 state a rule.
+
 ## Scoring, fixed before the first run
 
 Each sentence is compared by hand with its expected reading.
