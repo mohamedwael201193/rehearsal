@@ -8,9 +8,9 @@ export function teamNames(base, overrides = {}) {
 }
 
 // Disabled sentences go through toggleClause, as on the server, so diagnostics and digest agree.
-export function compileDraft(stored, knownTeams, siteTeams) {
+export function compileDraft(stored, knownTeams, siteTeams, readings = {}) {
   return stored.clauses.reduce((ast, clause, i) => (clause.enabled || !ast.clauses[i]
-    ? ast : toggleClause(ast, ast.clauses[i].id, false)), compilePolicy(stored.source, { knownTeams, ...(siteTeams ? { siteTeams } : {}) }));
+    ? ast : toggleClause(ast, ast.clauses[i].id, false)), compilePolicy(stored.source, { knownTeams, readings, ...(siteTeams ? { siteTeams } : {}) }));
 }
 
 export function applyTeams(requests, overrides, simulateEmpty) {
@@ -83,6 +83,7 @@ export function publishInput({ ast, result, source, mode, announcementTeam, simu
   const disabledList = Object.entries(disabledEdges).filter(([, on]) => on).map(([k]) => k);
   return {
     text: ast.source,
+    acceptedReadings: Object.keys(ast.readings ?? {}),
     ...(mode === 'ledger' ? {} : source),
     mode,
     announcementTeam,

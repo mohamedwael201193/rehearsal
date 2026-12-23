@@ -10,7 +10,8 @@ import { Q4_FINANCE_LEDGER, SAMPLE_POLICIES, LEDGER_LABEL } from '../../src/data
 import { weeklyDigestFrom } from './workspace/cw33.js';
 
 export const HANDLERS = ['getWorkspaceContext', 'compilePolicy', 'runRehearsal', 'suggestFixes',
-  'getIssueCheck', 'getWeeklyDrift', 'getWeeklyDigest', 'getNewlyUnlinkedGoals', 'getWorkflowGate', 'listProjects', 'seedSampleJiraRequests', 'saveTeamOverride',
+  'getIssueCheck', 'getWeeklyDrift', 'getWeeklyDigest', 'getNewlyUnlinkedGoals', 'getWorkflowGate', 'saveApprovers', 'getApprovalState', 'approveRequest', 'withdrawApproval',
+  'getGraphConnector', 'retryGraphObjects', 'readSentences', 'listProjects', 'seedSampleJiraRequests', 'saveTeamOverride',
   'listSpaces', 'publishToConfluence', 'getReceiptHistory',
   'getDigestDelivery', 'enableDigestDelivery', 'disableDigestDelivery', 'sendDigestNow'];
 
@@ -98,9 +99,15 @@ export function createDemoBridge() {
     },
     getIssueCheck: () => ok({ hasActiveRule: false, issueKey: null }),
     getWorkflowGate: () => ok({
-      validatorName: 'Rehearsal spending policy gate', bypassLabels: ['rehearsal-approved', 'finance-approved'],
-      blocks: ['REFUSED', 'NEEDS_VP', 'NEEDS_FINANCE'], hasActiveRule: false, activeRule: null, demo: true,
+      validatorName: 'Rehearsal spending policy gate', failClosed: true, canManage: false, hasActiveRule: false, activeRule: null, roles: [], demo: true,
     }),
+    getGraphConnector: () => ok({ demo: true, connected: false }),
+    saveApprovers: unavailable,
+    getApprovalState: unavailable,
+    approveRequest: unavailable,
+    withdrawApproval: unavailable,
+    retryGraphObjects: unavailable,
+    readSentences: unavailable,
     getWeeklyDrift: (input) => {
       const pack = getPolicyPack(input.packId ?? DEFAULT_PACK_ID);
       const run = rehearse({

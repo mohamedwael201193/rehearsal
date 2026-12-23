@@ -8,7 +8,7 @@ const OUTCOMES = [...Object.keys(SEVERITY), 'UNDECIDED'];
 const DIRECTIONS = ['TIGHTENED', 'NEWLY_BLOCKED', 'LOOSENED', 'UNCHANGED', 'UNRESOLVED'];
 const FLIPS = new Set(['TIGHTENED', 'NEWLY_BLOCKED', 'LOOSENED']);
 const FACT_ORDER = ['amount', 'currency', 'cadence', 'percent', 'days', 'hours', 'attendees', 'team_membership', 'goal_link', 'goal_health', 'vendor_status', 'category', 'scope', 'vendor', 'requester', 'created_at', 'period_spend', 'policy_coverage'];
-const FACT_WORDS = {
+export const FACT_WORDS = {
   amount: 'the amount', currency: 'a US dollar amount', team_membership: "the requester's team",
   percent: 'the discount percentage', days: 'the number of days', hours: 'the number of hours', cadence: 'whether it is billed monthly, yearly or once', attendees: 'the number of attendees',
   goal_link: 'whether it is linked to a goal', goal_health: "the linked goal's health", vendor_status: 'the vendor status', category: 'the category', scope: 'what the purchase is for', vendor: 'the vendor name', requester: 'who asked', created_at: 'when it was requested', period_spend: 'the total spent in the period', policy_coverage: 'a clause that covers it',
@@ -219,36 +219,6 @@ function evaluateOrdered(order, request, spend, rates = null) {
 /* The request's totals are read against the earlier requests given, if any. */
 const spendFor = (ast, request, history) => (history
   ? buildPeriodSpend(ast, [...history.filter((r) => r.id !== request.id), request]) : null);
-
-/* Workflow gate only. The gate never reads Teamwork Graph, and an issue often leaves vendor,
-   category or team unstated, so the rehearsal verdict is often UNDECIDED. The gate may still block
-   when the outcome is certainly a blocking one: the first clause that definitely matches is blocking,
-   and every earlier clause that could still match (unknown) is blocking too. Then whichever clause
-   finally decides, the transition needs an approval. Anything else stays allowed (fail-open). */
-export function gateOutcome(ast, request, blocking, { history = null } = {}) {
-  const outcome = evaluateRequest(ast, request, { history });
-  const spend = spendFor(ast, request, history);
-  if (blocking.has(outcome.verdict)) return { ...outcome, certain: true };
-  if (outcome.verdict !== 'UNDECIDED') return { ...outcome, certain: false };
-  const order = evaluationOrder(ast);
-  const unknownBefore = [];
-  for (const clause of order) {
-    const result = testClause(clause, request, spend, ast.fxRates ?? null);
-    if (result.state === true) {
-      if (blocking.has(clause.verdict) && unknownBefore.every((c) => blocking.has(c.verdict))) {
-        return {
-          verdict: clause.verdict, matchedClauseId: clause.id, missingFacts: outcome.missingFacts, certain: true,
-          ...approverOf(clause, unknownBefore),
-          ...(result.periodSpend && { periodSpend: result.periodSpend }),
-          explanation: `Clause ${clause.id} gives ${clause.verdict}: "${clause.rawText}"${result.sentence ? ` ${result.sentence()}` : ''}`,
-        };
-      }
-      return { ...outcome, certain: false };
-    }
-    if (result.state === 'unknown') unknownBefore.push(clause);
-  }
-  return { ...outcome, certain: false };
-}
 
 export function evaluateRequest(ast, request, { history = null } = {}) {
   assertAst(ast, 'ast');

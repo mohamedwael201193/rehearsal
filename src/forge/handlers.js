@@ -16,6 +16,9 @@ import { visibleDigest } from './digest.js';
 import { findUnlinkedGoals } from './unlinked.js';
 import { attachGoalStates, goalFacts, DISPLAY_GOAL_LIMIT } from './goal-health.js';
 import { readStatus } from '../engine/policy-status.js';
+import { rolesInRule } from './approvals.js';
+import { compileRule } from './rule.js';
+import { checkReading, sentenceKey } from '../engine/assisted-reading.js';
 
 const OWNER_VERDICTS = new Set(['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED']);
 const SAFE_CODES = new Set([
@@ -33,7 +36,7 @@ export function createHandlers(deps) {
   const {
     twg, jira, confluence, storage, drift = null, now = Date.now,
     compilePolicy = defaultCompile, replay = defaultReplay, createReceipt = defaultReceipt,
-    suggestFixes = defaultSuggestFixes, delivery = null,
+    suggestFixes = defaultSuggestFixes, delivery = null, approvals = null, connector = null, readWithModel = null,
   } = deps;
 
   const handle = (fn) => async ({ payload, context } = {}) => {
@@ -215,13 +218,14 @@ export function createHandlers(deps) {
     ].filter(Boolean))].sort() : null;
     // The published wording is read with the published team names, as the single issue check reads it.
     let published = null;
+    const readings = await acceptedReadings(payload);
     if (!ledger) {
       try {
         const rule = await storage.getActiveRule();
-        if (rule?.policyText === policyText) published = rule.knownTeams ?? [];
+        if (rule?.policyText === policyText) { published = rule.knownTeams ?? []; Object.assign(readings, rule.readings); }
       } catch { /* storage is optional for a rehearsal */ }
     }
-    let ast = compilePolicy(policyText, { knownTeams: published ?? knownTeams, ...(siteTeams ? { siteTeams } : {}) });
+    let ast = compilePolicy(policyText, { knownTeams: published ?? knownTeams, readings, ...(siteTeams ? { siteTeams } : {}) });
     for (const id of strings(payload.disabledClauseIds)) {
       if (ast.clauses.some((c) => c.id === id)) ast = toggleClause(ast, id, false);
     }
@@ -348,6 +352,46 @@ export function createHandlers(deps) {
     if (!delivery || !found.admin) throw fail('FORBIDDEN', 'Only a Jira administrator can change digest delivery.');
     return found;
   };
+  /* Readings the person accepted. The browser sends keys only; an unknown key gives nothing. */
+  async function acceptedReadings(payload) {
+    const keys = strings(payload.acceptedReadings).filter((k) => /^[0-9a-f]{32}$/.test(k));
+    if (!keys.length) return {};
+    try { return await storage.getProposals([...new Set(keys)]); } catch { return {}; }
+  }
+  const issueOf = (payload, context) => {
+    const key = text(payload.issueKey ?? context?.extension?.issue?.key, 'issueKey', 60);
+    if (!ISSUE_KEY.test(key)) throw fail('BAD_INPUT', 'That is not an issue key.');
+    return key.toUpperCase();
+  };
+  /* Teams this administrator can read: their own, and those of people on recent requests. */
+  async function teamChoices(viewerId) {
+    const people = [viewerId];
+    try {
+      const { requests } = await jira.fetchRequests({ maxResults: 50 });
+      people.push(...requests.flatMap((r) => [r.requester?.accountId, r.approver?.accountId]).filter(Boolean));
+    } catch (err) { if (needsConsent(err)) throw err; }
+    const found = await twg.resolveTeams(people, { viewerId, timeLimitMs: 8000 });
+    return (found.teamAris ?? []).filter((t) => t.id && t.displayName).sort((a, b) => (a.displayName < b.displayName ? -1 : 1));
+  }
+  async function recentDecisions() {
+    try {
+      const all = await storage.listGateDecisions(30);
+      if (!all.length) return [];
+      const allowed = await readableIssueKeys(jira)([...new Set(all.map((d) => d.issueKey))]);
+      return all.filter((d) => allowed.has(d.issueKey)).slice(0, 10);
+    } catch (err) {
+      if (needsConsent(err)) throw err;
+      return [];
+    }
+  }
+  /* The active rule is what the gate enforces, so replacing it takes an administrator: of Jira, or of the one project
+     when no wider rule is in force. Anyone who can write the page may still publish a page. */
+  async function mayActivate(projectKey) {
+    if (await jira.canEditTeams()) return true;
+    if (!projectKey || !(await jira.canEditTeams(projectKey))) return false;
+    const current = await storage.getActiveRule();
+    return !current?.policyText || current.projectKey === projectKey;
+  }
   const needRule = (rule) => {
     if (!rule?.policyText) throw fail('BAD_INPUT', 'Publish a spending rule first.');
   };
@@ -404,6 +448,28 @@ export function createHandlers(deps) {
       ast: compilePolicy(text(payload.text, 'text', 20000), { knownTeams: strings(payload.knownTeams, 50) })
     })),
 
+    // Forge's language model proposes a reading for sentences the app's own reader left open. Code checks it, a person
+    // accepts it, and it becomes a duty that is shown and decides nothing.
+    readSentences: handle(async (payload) => {
+      const sentences = [...new Set(Array.isArray(payload.sentences) ? payload.sentences : [])].filter((s) => typeof s === 'string' && s.trim() && s.length <= 700).slice(0, 12);
+      if (!sentences.length || !readWithModel) throw fail('BAD_INPUT', 'Choose a sentence to read.');
+      const known = await storage.getProposals(sentences.map(sentenceKey)).catch(() => ({}));
+      const fresh = sentences.filter((s) => !known[sentenceKey(s)]);
+      const read = fresh.length ? await readWithModel(fresh) : [];
+      const found = [];
+      for (const sentence of sentences) {
+        const key = sentenceKey(sentence);
+        const answer = read.find((r) => r.sentence === sentence);
+        const proposal = known[key] ?? answer?.proposal ?? null;
+        if (!proposal) { found.push({ key, sentence, state: 'NO_ANSWER', reason: answer?.reason ?? 'The model did not answer. Try again later.' }); continue; }
+        if (!known[key]) await storage.saveProposal(key, proposal);
+        const checked = checkReading(sentence, proposal);
+        found.push(checked.body ? { key, sentence, state: 'PROPOSED', reading: checked.body.reading, proposal }
+          : checked.notARule ? { key, sentence, state: 'NOT_A_RULE' } : { key, sentence, state: 'NOT_CONFIRMED', reason: checked.dropped });
+      }
+      return { readings: found };
+    }),
+
     runRehearsal: handle(async (payload, viewerId, context) => {
       const run = await rehearse(payload, viewerId, context);
       if (payload.saveAs) {
@@ -442,14 +508,15 @@ export function createHandlers(deps) {
       return drift.getIssueCheck({ issueKey, viewerId, cloudId: cloudIdFromContext(context) });
     }),
 
-    // Status for the optional workflow gate shown in Jira & Setup. Reads app storage only.
-    getWorkflowGate: handle(async () => {
+    // The workflow gate as an administrator needs to see it: what it enforces, who approves, and its last answers.
+    getWorkflowGate: handle(async (_payload, viewerId) => {
       let rule = null;
       try { rule = await storage.getActiveRule(); } catch { rule = null; }
+      const admin = Boolean(await jira.canEditTeams(rule?.projectKey ?? undefined));
+      const approvers = await storage.getApprovers().catch(() => ({}));
+      const roles = rule?.policyText ? rolesInRule(compileRule(rule)) : [];
       return {
-        validatorName: 'Rehearsal spending policy gate',
-        bypassLabels: ['rehearsal-approved', 'finance-approved'],
-        blocks: ['REFUSED', 'NEEDS_VP', 'NEEDS_FINANCE'],
+        validatorName: 'Rehearsal spending policy gate', failClosed: true, canManage: admin,
         hasActiveRule: Boolean(rule?.policyText),
         activeRule: rule?.policyText ? {
           firstSentence: String(rule.policyText).split('\n').map((l) => l.trim()).find(Boolean) ?? null,
@@ -458,7 +525,53 @@ export function createHandlers(deps) {
           projectKey: rule.projectKey ?? null,
           publishedAt: rule.publishedAt ?? null,
         } : null,
+        roles: roles.map((r) => ({ ...r, teamName: approvers[r.key]?.teamName ?? null, teamId: approvers[r.key]?.teamId ?? null })),
+        ...(admin ? { teams: await teamChoices(viewerId), decisions: await recentDecisions() } : {}),
       };
+    }),
+
+    // Which Atlassian team approves for a role. Administrators only, and only a team they can read in the graph.
+    saveApprovers: handle(async (payload, viewerId) => {
+      const rule = await storage.getActiveRule();
+      if (!(await jira.canEditTeams(rule?.projectKey ?? undefined))) throw fail('FORBIDDEN', 'Only a Jira administrator can choose who approves.');
+      needRule(rule);
+      const roles = rolesInRule(compileRule(rule));
+      const given = payload.teams && typeof payload.teams === 'object' && !Array.isArray(payload.teams) ? payload.teams : {};
+      const choices = await teamChoices(viewerId);
+      const held = await storage.getApprovers();
+      const saved = {};
+      for (const { key, name } of roles) {
+        const teamId = Object.hasOwn(given, key) ? given[key] : null;
+        if (!teamId) continue;
+        // A choice made earlier stays, even when this administrator cannot see that team.
+        if (held[key]?.teamId === teamId) { saved[key] = { ...held[key], name }; continue; }
+        const team = choices.find((t) => t.id === teamId);
+        if (!team) throw fail('BAD_INPUT', `Choose a team you can see for ${name}.`);
+        saved[key] = { name, teamId: team.id, teamName: team.displayName };
+      }
+      await storage.saveApprovers(saved, viewerId);
+      return { roles: roles.map((r) => ({ ...r, teamName: saved[r.key]?.teamName ?? null, teamId: saved[r.key]?.teamId ?? null })) };
+    }),
+
+    getApprovalState: handle(async (payload, viewerId, context) => approvals.state({ issueKey: issueOf(payload, context), viewerId, cloudId: cloudIdFromContext(context) })),
+    approveRequest: handle(async (payload, viewerId, context) => {
+      if (payload.confirm !== true) throw fail('CONFIRM_REQUIRED', 'Approving needs confirm: true. Nothing was signed.');
+      return approvals.approve({ issueKey: issueOf(payload, context), viewerId, cloudId: cloudIdFromContext(context), seen: payload.seen });
+    }),
+    withdrawApproval: handle(async (payload, viewerId, context) => approvals.withdraw({
+      issueKey: issueOf(payload, context), viewerId, cloudId: cloudIdFromContext(context), id: text(payload.id, 'id', 40),
+    })),
+
+    // What was written to Teamwork Graph, what was refused, and the newest objects read back. Names of issues only for administrators.
+    getGraphConnector: handle(async () => {
+      const admin = Boolean(await jira.canEditTeams());
+      const { problems, readBack, ...counts } = await connector.status({ newest: admin ? 4 : 0 });
+      return { ...counts, canManage: admin, ...(admin ? { problems, readBack } : {}) };
+    }),
+    retryGraphObjects: handle(async () => {
+      if (!(await jira.canEditTeams())) throw fail('FORBIDDEN', 'Only a Jira administrator can do this.');
+      const requeued = await connector.requeue();
+      return { requeued, ...(await connector.status()), canManage: true };
     }),
 
     getWeeklyDrift: handle(async (payload) => {
@@ -541,6 +654,7 @@ export function createHandlers(deps) {
         title: title || `Rehearsal receipt ${timestamp}`, section
       });
       let receiptSaved = true;
+      let activated = false;
       try {
         await storage.saveReceipt({
           receiptHash: receipt.receiptHash, contentHash: receipt.contentHash, timestamp, mode: run.mode,
@@ -548,22 +662,28 @@ export function createHandlers(deps) {
           flipped: result.summary.flipped, undecided: result.summary.undecided,
           ownerDecisions: Object.keys(decisions).length
         });
-        if (typeof storage.saveActiveRule === 'function') {
-          await storage.saveActiveRule({
+        const projectKey = typeof payload.projectKey === 'string' && payload.projectKey ? payload.projectKey : null;
+        if (await mayActivate(projectKey)) {
+          const rule = await storage.saveActiveRule({
             policyText: wording,
             // Team names the wording relies on, so a later check reads the same sentences the same way.
             knownTeams: run.knownTeams.filter((t) => wording.toLowerCase().includes(t.toLowerCase())),
+            readings: ast.readings ?? {},
             digest: publication.publicationDigest,
             pageId: page.pageId,
-            projectKey: typeof payload.projectKey === 'string' ? payload.projectKey : null,
+            pageUrl: page.url,
+            projectKey,
             publishedAt: timestamp,
             publishedBy: viewerId,
           });
+          activated = true;
+          // The outbox keeps what the graph does not take now, so publishing never waits on it or fails with it.
+          await connector?.publishPolicy(rule).catch(() => {});
         }
       } catch {
         receiptSaved = false;
       }
-      return { page, receipt, publication, ownerDecisions: decisions, receiptSaved };
+      return { page, receipt, publication, ownerDecisions: decisions, receiptSaved, activated };
     }),
 
     getReceiptHistory: handle(async (payload) => ({ receipts: await storage.listReceipts(payload.limit) }))

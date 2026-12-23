@@ -5,6 +5,7 @@ import { FX_RATE_LIMITS } from './fx.js';
 import { APPROVERS, THRESHOLD_UNITS, formatThreshold } from './units.js';
 import { readSentence } from './sentence-reader.js';
 import { readDuty } from './duty-reader.js';
+import { checkReading, sentenceKey } from './assisted-reading.js';
 
 const VERDICTS = ['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED'];
 
@@ -951,7 +952,8 @@ function analyse(clauses, parseDiagnostics, siteTeams = null) {
 
 // ---------- compile ----------
 
-export function compilePolicy(text, { knownTeams = [], siteTeams } = {}) {
+/* `readings`: proposals a person accepted, by sentenceKey. Each is checked again here before it is used. */
+export function compilePolicy(text, { knownTeams = [], siteTeams, readings = {} } = {}) {
   if (typeof text !== 'string') throw new TypeError('Policy text must be a string');
   if (!Array.isArray(knownTeams) || knownTeams.some((t) => typeof t !== 'string')) throw new TypeError('knownTeams must be an array of strings');
   if (siteTeams != null && (!Array.isArray(siteTeams) || siteTeams.some((t) => typeof t !== 'string'))) throw new TypeError('siteTeams must be an array of strings');
@@ -960,6 +962,7 @@ export function compilePolicy(text, { knownTeams = [], siteTeams } = {}) {
   const teams = teamMatcher(extra);
   const clauses = [];
   const parseDiagnostics = [];
+  const used = {};
 
   const addClause = (start, end, body) => {
     const index = clauses.length;
@@ -981,7 +984,7 @@ export function compilePolicy(text, { knownTeams = [], siteTeams } = {}) {
     if (body.inherited) clause.inheritsAmountFrom = `c${index}`;
     if (body.approver) clause.approver = body.approver;
     if (body.approvers) clause.approvers = [...body.approvers];
-    for (const k of ['approversMode', 'requires', 'deadline', 'notes', 'reading', 'reasonCode', 'verbatim']) if (body[k]) clause[k] = body[k];
+    for (const k of ['approversMode', 'requires', 'deadline', 'notes', 'reading', 'reasonCode', 'verbatim', 'assisted']) if (body[k]) clause[k] = body[k];
     clauses.push(clause);
     return clause;
   };
@@ -1032,7 +1035,12 @@ export function compilePolicy(text, { knownTeams = [], siteTeams } = {}) {
     // Only a sentence the strict parser does not understand reaches the wider reader.
     let read = readSentence(raw, { categories: CATEGORIES, teams: teams.names });
     // What that reader refuses may still state a duty. It is kept in its own words and decides nothing.
-    if (!read.body) read = readDuty(raw, read);
+    if (!read.body) {
+      const key = sentenceKey(raw);
+      const accepted = Object.hasOwn(readings, key) ? checkReading(raw, readings[key]).body : null;
+      if (accepted) used[key] = readings[key];
+      read = accepted ? { body: accepted } : readDuty(raw, read);
+    }
     if (read.body) {
       const clause = addClause(segment.start, segment.end, read.body);
       if (read.body.verbatim) diagnose('KEPT_AS_WRITTEN', 'info', 'This sentence is kept in its own words for a person to check. It decides no request.', clause);
@@ -1050,6 +1058,7 @@ export function compilePolicy(text, { knownTeams = [], siteTeams } = {}) {
   const ast = { version: 1, source: text, clauses, diagnostics: analyse(clauses, parseDiagnostics, site) };
   if (extra.length) ast.knownTeams = extra;
   if (site.length) ast.siteTeams = site;
+  if (Object.keys(used).length) ast.readings = used;
   const { rates } = readRates(clauses);
   if (rates) ast.fxRates = rates;
   return ast;
@@ -1076,7 +1085,7 @@ const withClauses = (ast, clauses) => {
 
 function editSource(ast, token, replacement) {
   const source = ast.source.slice(0, token.start) + replacement + ast.source.slice(token.end);
-  const next = compilePolicy(source, { knownTeams: ast.knownTeams ?? [], siteTeams: ast.siteTeams });
+  const next = compilePolicy(source, { knownTeams: ast.knownTeams ?? [], siteTeams: ast.siteTeams, readings: ast.readings });
   const clauses = next.clauses.map((c, i) => ({ ...c, enabled: ast.clauses[i]?.enabled ?? true }));
   return withClauses(next, clauses);
 }
@@ -1168,7 +1177,7 @@ export function renderPolicyText(ast) {
   const meaning = (clauses) => JSON.stringify(clauses.map((c) => [c.kind, c.verdict, c.absolute, c.conditions, c.exceptions.map((x) => x.conditions), c.approver, c.approvers, c.approversMode, c.requires?.map((r) => [r.type, r.count, r.optional]), ...(c.setting ? [c.setting] : [])]));
   const enabled = ast.clauses.filter((c) => c.enabled);
   if (enabled.length !== ast.clauses.length
-    && meaning(compilePolicy(out, { knownTeams: ast.knownTeams ?? [] }).clauses) !== meaning(enabled)) {
+    && meaning(compilePolicy(out, { knownTeams: ast.knownTeams ?? [], readings: ast.readings }).clauses) !== meaning(enabled)) {
     throw new TypeError('The enabled rules cannot be written out on their own, because one of them depends on a disabled part of the same sentence. Put each rule in its own sentence, or disable both.');
   }
   return out;

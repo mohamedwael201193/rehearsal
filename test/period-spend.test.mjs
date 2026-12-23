@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateRequest, gateOutcome, replay } from '../src/engine/replay-engine.js';
+import { evaluateRequest, replay } from '../src/engine/replay-engine.js';
 import { createReceipt, verifyReceipt } from '../src/engine/receipt.js';
 import { compilePolicy } from '../src/engine/policy-compiler.js';
 import { suggestFixes } from '../src/engine/smallest-fix.js';
@@ -69,9 +69,8 @@ test('ties in time are ordered by id and input order does not matter', () => {
   assert.deepEqual(replay({ draft: policy(), requests: [...requests].reverse() }), one);
 });
 
-test('the gate reads history too', () => {
-  const out = gateOutcome(policy(), req('z', 0, 60), new Set(['NEEDS_VP']), { history: [req('a', DAY, 50)] });
-  assert.deepEqual([out.verdict, out.certain], ['NEEDS_VP', true]);
+test('one request is checked against its history, as at the gate', () => {
+  assert.equal(evaluateRequest(policy(), req('z', 0, 60), { history: [req('a', DAY, 50)] }).verdict, 'NEEDS_VP');
 });
 
 test('300 seeded histories agree with a plain re-count', () => {

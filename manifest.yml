@@ -31,8 +31,30 @@ modules:
   jira:workflowValidator:
     - key: rehearsal-policy-gate
       name: Rehearsal spending policy gate
-      description: Block transitions that violate the active published Confluence spending rule.
+      description: Blocks a transition unless the published spending rule lets it through or the approvers it names have signed.
       function: policyGate
+      projectTypes:
+        - company-managed
+        - team-managed
+  llm:
+    - key: sentence-reader
+      model:
+        - claude
+  graph:connector:
+    - key: rehearsal-graph
+      name: Rehearsal spending rules
+      icons:
+        light: https://rehearsal-policy.vercel.app/favicon.svg
+        dark: https://rehearsal-policy.vercel.app/favicon.svg
+      objectTypes:
+        - atlassian:document
+      capabilities:
+        replicatesPermissions: false
+        syncFidelity: upsert
+        supportsIncrementalSync: true
+      datasource:
+        onConnectionChange:
+          function: graphConnection
   trigger:
     - key: rehearsal-request-events
       function: onRequestEvent
@@ -43,6 +65,9 @@ modules:
     - key: rehearsal-weekly-digest
       function: weeklyDigest
       interval: week
+    - key: rehearsal-graph-sync
+      function: graphSync
+      interval: fiveMinute
   rovo:agent:
     - key: rehearsal-policy-agent
       name: Rehearsal Policy Advisor
@@ -156,24 +181,37 @@ modules:
       handler: index.weeklyDigest
     - key: policyGate
       handler: index.validatePolicyTransition
+    - key: graphConnection
+      handler: index.graphConnection
+    - key: graphSync
+      handler: index.graphSync
+      timeoutSeconds: 60
 resources:
   - key: rehearsal-ui
     path: static/rehearsal-ui
 permissions:
   scopes:
-    - storage:app
-    - read:jira-work
-    - write:jira-work
-    - read:jira-user
-    - read:graph:user:atlassian
-    - read:graph:team:atlassian
-    - read:graph:issue:jira
-    - read:graph:goal:atlassian
-    - read:graph:goal-update:atlassian
-    - read:graph:space:confluence
-    - read:page:confluence
-    - write:page:confluence
-    - read:space:confluence
+    storage:app: {}
+    read:jira-work: {}
+    write:jira-work: {}
+    read:jira-user: {}
+    read:graph:user:atlassian:
+      allowImpersonation: true
+    read:graph:team:atlassian:
+      allowImpersonation: true
+    read:graph:issue:jira:
+      allowImpersonation: true
+    read:graph:goal:atlassian:
+      allowImpersonation: true
+    read:graph:goal-update:atlassian:
+      allowImpersonation: true
+    read:graph:space:confluence: {}
+    read:page:confluence: {}
+    write:page:confluence: {}
+    read:space:confluence: {}
+    read:object:jira: {}
+    write:object:jira: {}
+    delete:object:jira: {}
 app:
   runtime:
     name: nodejs24.x

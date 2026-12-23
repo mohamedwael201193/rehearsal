@@ -55,6 +55,7 @@ function setup({ issues = [issue(1)], searchStatus = 200, teams = { rep1: ['Mark
       searches.push(JSON.parse(init.body).jql);
       return res({ issues, isLast: true }, searchStatus);
     }
+    if (url.value.includes('/mypermissions')) return res({ permissions: { ADMINISTER: { havePermission: true } } });
     const key = /^\/rest\/api\/3\/issue\/([A-Z]+-\d+)/.exec(url.value)?.[1];
     if (key) {
       if (searchStatus >= 400) return res({}, searchStatus);
@@ -301,17 +302,18 @@ test('new facts are read from description lines and named fields; conflicts and 
   assert.ok(!Object.hasOwn(read(['Amount: $1']), 'percent'));
 });
 
-test('the workflow gate treats missing new facts as unknown and never blocks on them', async () => {
-  const s = setup();
-  for (const policy of [
-    'Discounts over 15% need VP approval.\nEverything else is auto-approved.',
-    'Leave over 10 days needs VP approval.\nEverything else is auto-approved.',
-    'Purchases over $50 per person need VP approval.\nEverything else is auto-approved.',
-    HEALTH_POLICY.replace('Everything else goes to Finance.', 'Everything else is auto-approved.'),
+test('the workflow gate blocks when a new fact is missing, and names it', async () => {
+  for (const [policy, fact] of [
+    ['Discounts over 15% need VP approval.\nEverything else is auto-approved.', /Missing: .*percent/],
+    ['Leave over 10 days needs VP approval.\nEverything else is auto-approved.', /Missing: .*days/],
+    ['Purchases over $50 per person need VP approval.\nEverything else is auto-approved.', /Missing: .*(?:attendees|people)/],
+    [HEALTH_POLICY, /Missing: .*goal/],
   ]) {
+    const s = setup();
     await publishRule(s, policy);
     const gate = createPolicyValidator({ storage: s.storage, appJira: s.jira, log: { error: assert.fail } });
-    assert.deepEqual(await gate({ issue: { key: 'PUR-1' } }), { result: true }, policy);
-    assert.ok(compilePolicy(policy).clauses.length);
+    const out = await gate({ issue: { key: 'PUR-1' } });
+    assert.equal(out.result, false, policy);
+    assert.match(out.errorMessage, fact);
   }
 });

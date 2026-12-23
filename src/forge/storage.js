@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 // Persistence over the Forge KVS client from @forge/kvs ({get, set, query}), injected.
 import { RESERVED_KEYS } from './http.js';
 
@@ -118,8 +119,10 @@ export function createStorage({ kvs, now = Date.now, beginsWith = (value) => ({ 
         policyText: rule.policyText,
         knownTeams: (Array.isArray(rule.knownTeams) ? rule.knownTeams : [])
           .filter((t) => typeof t === 'string' && t && t.length <= 100).slice(0, 100),
+        readings: rule.readings && typeof rule.readings === 'object' ? rule.readings : {},
         digest: text(rule.digest, 'digest', 120),
         pageId: text(rule.pageId, 'pageId', 100, { optional: true }) || null,
+        pageUrl: text(rule.pageUrl, 'pageUrl', 1000, { optional: true }) || null,
         projectKey: text(rule.projectKey, 'projectKey', 60, { optional: true }) || null,
         publishedAt: rule.publishedAt || iso(),
         publishedBy: text(rule.publishedBy, 'publishedBy', 128, { optional: true }) || null,
@@ -128,6 +131,75 @@ export function createStorage({ kvs, now = Date.now, beginsWith = (value) => ({ 
     async getActiveRule() {
       return (await need().get('active-rule:current')) ?? null;
     },
+
+    // The signing key lives in Forge's encrypted secret store. It is made once and is never returned to a screen.
+    async getSigningKey() {
+      return (await need().getSecret('approval-signing-key'))?.key ?? null;
+    },
+    async ensureSigningKey() {
+      const held = await this.getSigningKey();
+      if (held) return held;
+      // Two first approvals at once: the second write is refused and both use the key that was stored.
+      try {
+        await need().setSecret('approval-signing-key', { key: randomBytes(32).toString('hex') }, { keyPolicy: 'FAIL_IF_EXISTS' });
+      } catch { /* another call made it */ }
+      const key = await this.getSigningKey();
+      if (!key) throw new StorageError('STORAGE_UNAVAILABLE', 'The signing key could not be stored.');
+      return key;
+    },
+    async getApprovals(issueKey) {
+      return (await need().get(`approval:${safe(text(issueKey, 'issueKey', 60))}`))?.records ?? [];
+    },
+    async saveApprovals(issueKey, records) {
+      return put(`approval:${safe(text(issueKey, 'issueKey', 60))}`, { records: records.slice(-20) });
+    },
+    async getGateFacts(issueKey) {
+      return (await need().get(`gatefacts:${safe(text(issueKey, 'issueKey', 60))}`)) ?? null;
+    },
+    async saveGateFacts(issueKey, record) {
+      return put(`gatefacts:${safe(text(issueKey, 'issueKey', 60))}`, record);
+    },
+    // { roleKey: { name, teamId, teamName } }: the Atlassian team that approves for each role in the rule.
+    async getApprovers() {
+      return (await need().get('approvers:current'))?.roles ?? {};
+    },
+    async saveApprovers(roles, by) {
+      const record = { roles, by: text(by, 'by', 128), at: iso() };
+      await put(timeKey('approverslog:', 'set'), record);
+      return put('approvers:current', record);
+    },
+    // Newest first, one per attempt, so a blocked attempt stays on record.
+    async saveGateDecision(record) {
+      return put(timeKey('gatelog:', record.issueKey ?? 'none'), { ...record, at: iso() });
+    },
+    listGateDecisions: (limit = 20) => list('gatelog:', limit, 300),
+
+    // What the model proposed for a sentence. The browser names a sentence; the proposal itself is only ever read from here.
+    async saveProposal(key, proposal) {
+      return put(`reading:${safe(key)}`, proposal);
+    },
+    async getProposals(keys) {
+      const found = await Promise.all(keys.map(async (key) => [key, await need().get(`reading:${safe(key)}`)]));
+      return Object.fromEntries(found.filter(([, v]) => v));
+    },
+
+    async getConnection() {
+      return (await need().get('twgconn:current')) ?? null;
+    },
+    async saveConnection(record) {
+      return put('twgconn:current', { ...record, at: iso() });
+    },
+    async deleteConnection() {
+      return need().delete('twgconn:current');
+    },
+    // The outbox: one record per object to write to Teamwork Graph, kept with its own history of attempts.
+    async getOutbox(id) {
+      return (await need().get(`twgout:${safe(id)}`)) ?? null;
+    },
+    async saveOutbox(entry) {
+      return put(`twgout:${safe(entry.id)}`, entry);
+    },
+    listOutbox: (limit = 500) => list('twgout:', limit, 1000),
 
     async saveDigest(digest) {
       return put('digest:current', digest);

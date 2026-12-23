@@ -7,6 +7,7 @@ import { createJiraAdapter } from '../src/forge/jira-adapter.js';
 import { createStorage } from '../src/forge/storage.js';
 import { canonicalJson, sha256 } from '../src/engine/receipt.js';
 import { fakeKvs } from './fake-kvs.mjs';
+import { stubForge } from './forge-stubs.mjs';
 
 const POLICY = 'Marketing requests up to $1,000 are auto-approved.\nEverything else goes to Finance.';
 const ID = '557058:0a1b2c3d-1111-2222-3333-444455556666';
@@ -31,7 +32,11 @@ function setup() {
 
 test('only the intended resolver functions are exposed', () => {
   assert.deepEqual(Object.keys(setup().handlers).sort(), [
-    'compilePolicy', 'disableDigestDelivery', 'enableDigestDelivery', 'getDigestDelivery', 'getIssueCheck', 'getNewlyUnlinkedGoals', 'getReceiptHistory', 'getWeeklyDigest', 'getWeeklyDrift', 'getWorkflowGate', 'getWorkspaceContext', 'listProjects', 'listSpaces', 'publishToConfluence', 'runRehearsal', 'saveTeamOverride', 'seedSampleJiraRequests', 'sendDigestNow', 'suggestFixes'
+    'approveRequest', 'compilePolicy', 'disableDigestDelivery', 'enableDigestDelivery', 'getApprovalState', 'getDigestDelivery',
+    'getGraphConnector', 'getIssueCheck', 'getNewlyUnlinkedGoals', 'getReceiptHistory', 'getWeeklyDigest', 'getWeeklyDrift',
+    'getWorkflowGate', 'getWorkspaceContext', 'listProjects', 'listSpaces', 'publishToConfluence', 'readSentences',
+    'retryGraphObjects', 'runRehearsal', 'saveApprovers', 'saveTeamOverride', 'seedSampleJiraRequests', 'sendDigestNow',
+    'suggestFixes', 'withdrawApproval'
   ]);
 });
 
@@ -114,6 +119,7 @@ test('a slow Jira search stops paging and says it was truncated', async () => {
 });
 
 test('index.js loads and exports the resolver', async () => {
+  stubForge();
   const module = await import('../src/index.js');
   assert.equal(typeof module.uiResolver, 'function');
 });

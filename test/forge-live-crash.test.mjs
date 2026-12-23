@@ -132,26 +132,29 @@ async function gateFor(ruleText, issue) {
 const PUR4 = { id: '10004', key: 'PUR-4', fields: { summary: 'Quarterly vendor renewal — $25,000', reporter: { accountId: 'u1', displayName: 'U' }, created: '2026-12-20T00:00:00Z', status: { name: 'To Do' }, project: { key: 'PUR' }, labels: [], description: null }, changelog: { histories: [] } };
 
 test('rehearsal-policy-gate blocks PUR-4 "Quarterly vendor renewal — $25,000" under every published sample rule', async () => {
+  const known = { ...PUR4, fields: { ...PUR4.fields, description: doc('Vendor status: approved\nCategory: hardware') } };
   for (const p of SAMPLE_POLICIES) {
-    const validate = await gateFor(p.text, PUR4);
+    // Facts an earlier sentence needs come first, and are named.
+    assert.match((await (await gateFor(p.text, PUR4))({ issue: { key: 'PUR-4' } })).errorMessage, /Missing: .*the category/);
+    const validate = await gateFor(p.text, known);
     const out = await validate({ issue: { key: 'PUR-4' }, transition: { name: 'Done' } });
     assert.equal(out.result, false, p.id);
-    assert.match(out.errorMessage, /^Blocked by Rehearsal policy \(/);
-    assert.match(out.errorMessage, /Needs VP approval — Requests over \$10,000 need VP approval\./);
-    assert.match(out.errorMessage, /Receipt: [0-9a-f]{10}\./);
+    assert.match(out.errorMessage, /^Blocked by Rehearsal \(/);
+    assert.match(out.errorMessage, /Needs VP approval: Requests over \$10,000 need VP approval\./);
+    assert.match(out.errorMessage, /Reference: [0-9a-f]{10}\./);
   }
 });
 
-test('rehearsal-policy-gate still allows PUR-4 when no rule is published or a bypass label is present', async () => {
-  assert.deepEqual(await (await gateFor(null, PUR4))({ issue: { key: 'PUR-4' } }), { result: true });
-  const labelled = { ...PUR4, fields: { ...PUR4.fields, labels: ['rehearsal-approved'] } };
-  assert.deepEqual(await (await gateFor(SAMPLE_POLICIES[0].text, labelled))({ issue: { key: 'PUR-4' } }), { result: true });
+test('rehearsal-policy-gate blocks PUR-4 when no rule is published, and a label changes nothing', async () => {
+  assert.match((await (await gateFor(null, PUR4))({ issue: { key: 'PUR-4' } })).errorMessage, /No spending rule is published/);
+  const labelled = { ...PUR4, fields: { ...PUR4.fields, description: doc('Vendor status: approved\nCategory: hardware'), labels: ['rehearsal-approved', 'finance-approved'] } };
+  assert.match((await (await gateFor(SAMPLE_POLICIES[0].text, labelled))({ issue: { key: 'PUR-4' } })).errorMessage, /Needs VP approval/);
 });
 
-test('rehearsal-policy-gate stays fail-open when an earlier auto-approve sentence could still apply', async () => {
-  const small = { ...PUR4, fields: { ...PUR4.fields, summary: 'Office snacks — $300' } };
-  const out = await (await gateFor(SAMPLE_POLICIES[0].text, small))({ issue: { key: 'PUR-4' } });
-  assert.deepEqual(out, { result: true });
-  const unknown = { ...PUR4, fields: { ...PUR4.fields, summary: 'Quarterly vendor renewal' } };
-  assert.deepEqual(await (await gateFor(SAMPLE_POLICIES[0].text, unknown))({ issue: { key: 'PUR-4' } }), { result: true });
+test('rehearsal-policy-gate fails closed when a fact an earlier sentence needs is unknown', async () => {
+  for (const summary of ['Office snacks — $300', 'Quarterly vendor renewal']) {
+    const out = await (await gateFor(SAMPLE_POLICIES[0].text, { ...PUR4, fields: { ...PUR4.fields, summary } }))({ issue: { key: 'PUR-4' } });
+    assert.equal(out.result, false, summary);
+    assert.match(out.errorMessage, /Missing: /);
+  }
 });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ApprovalPanel from './ApprovalPanel.jsx';
 import { approverOf, fxLine, periodLine } from './cw33.js';
 import { fxNote } from '../../../src/engine/fx.js';
 import { FACT_WORDS, howToAdd, valueWords } from './model.js';
@@ -69,6 +70,7 @@ export default function IssueRuleCheck({ bridge, issueKey }) {
       {d.humanOutcome && (
         <p className="ws-ic-sub">Human decision: {VERDICT_LABELS[d.humanOutcome] ?? d.humanOutcome}</p>
       )}
+      <ApprovalPanel bridge={bridge} issueKey={d.issueKey ?? issueKey} />
     </div>
   );
 }

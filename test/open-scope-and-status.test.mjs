@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compilePolicy } from '../src/engine/policy-compiler.js';
-import { replay, evaluateRequest, gateOutcome } from '../src/engine/replay-engine.js';
+import { replay, evaluateRequest } from '../src/engine/replay-engine.js';
 import { policyStatus } from '../src/engine/policy-status.js';
 import { testOpenScope } from '../src/engine/open-scope.js';
 import { suggestFixes } from '../src/engine/smallest-fix.js';
@@ -27,7 +27,6 @@ test('an uncovered request keeps today\'s answer and names no approver', () => {
   assert.deepEqual(out.summary.notCovered, { count: 2, kept: 1 });
   const single = evaluateRequest(draft, request('a', 10));
   assert.deepEqual([single.verdict, single.notCovered, single.missingFacts], ['UNDECIDED', true, ['policy_coverage']]);
-  assert.equal(gateOutcome(draft, request('a', 10), new Set(['NEEDS_VP'])).certain, false);
   const unknown = evaluateRequest(draft, request('d', null));
   assert.deepEqual([unknown.missingFacts, unknown.notCovered], [['amount'], undefined]);
 });

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compilePolicy, patchClauseThreshold, renderPolicyText } from '../src/engine/policy-compiler.js';
-import { replay, evaluateRequest, gateOutcome } from '../src/engine/replay-engine.js';
+import { replay, evaluateRequest } from '../src/engine/replay-engine.js';
 import { suggestFixes, FIX_GOALS } from '../src/engine/smallest-fix.js';
 import { createReceipt, verifyReceipt } from '../src/engine/receipt.js';
-import { createPolicyValidator, BLOCKING_VERDICTS, BYPASS_LABELS } from '../src/forge/validator.js';
+import { createPolicyValidator } from '../src/forge/validator.js';
 
 export const FUZZ_SEED = 20261222;
 export const FUZZ_TOTAL_CASES = 23_000;
@@ -179,64 +179,30 @@ test('fuzz 3/4 (500 cases): soundness of Smallest Fix suggestions', () => {
   }
 });
 
-test('fuzz 4/4 (2,500 cases): workflow validator 100% consistency with replay engine', async () => {
+test('fuzz 4/4 (2,500 cases): the gate lets a request through only when the engine says no approval is needed', async () => {
   const rng = mulberry32(FUZZ_SEED + 3);
-  let undecidedSeen = 0;
-  let certainUndecidedBlocks = 0;
+  const seen = {};
   for (let i = 0; i < 2500; i++) {
     const text = randomPolicy(rng);
     const req = randomRequest(rng, i);
-    const hasBypass = rng() < 0.15;
-    const labels = [
-      ...(req.category ? [req.category] : []),
-      ...(req.vendorStatus ? [`vendor-${req.vendorStatus}`] : []),
-      ...(hasBypass ? [pick(rng, BYPASS_LABELS)] : []),
-    ];
-
-    const activeRule = {
-      policyText: text,
-      digest: 'sha256-fuzz',
-      pageId: 'pg-1',
-      title: 'Fuzz Rule',
-      knownTeams: TEAMS,
-    };
-
+    const labels = rng() < 0.5 ? ['rehearsal-approved', 'finance-approved'] : [];
     const validator = createPolicyValidator({
-      storage: { getActiveRule: async () => activeRule },
-      appJira: {
-        fetchGateIssue: async () => ({ request: req, labels }),
+      storage: {
+        getActiveRule: async () => ({ policyText: text, digest: 'sha256-fuzz', pageId: 'pg-1', knownTeams: TEAMS }),
+        getSigningKey: async () => null, getGateFacts: async () => null, getOverrides: async () => ({}),
+        getApprovers: async () => ({}), getApprovals: async () => [], saveGateDecision: async () => {},
       },
-      log: { warn: () => {}, error: () => {} },
+      appJira: { fetchGateIssue: async () => ({ ...req, labels }) },
+      log: { error: (message) => assert.fail(message) },
     });
-
     const gate = await validator({ issue: { key: req.key } });
-    assert.equal(typeof gate.result, 'boolean');
-
-    if (hasBypass) {
-      assert.equal(gate.result, true, 'bypass label must always allow transition');
-    } else {
-      // Compare against engine on the exact same issue (teams/goals unknown inside stateless validator)
-      const ast = compilePolicy(text, { knownTeams: TEAMS });
-      const evalReq = {
-        ...req,
-        teams: null,
-        teamProvenance: 'UNKNOWN',
-        goalLinked: null,
-        goals: [],
-        goalProvenance: 'UNKNOWN',
-      };
-      const outcome = evaluateRequest(ast, evalReq);
-      if (outcome.verdict === 'UNDECIDED') undecidedSeen++;
-      // The gate blocks a decided blocking verdict, and an UNDECIDED one only when every sentence that
-      // could still decide it is blocking (gateOutcome.certain). Otherwise it stays fail-open.
-      const gateView = gateOutcome(ast, evalReq, BLOCKING_VERDICTS);
-      const shouldBlock = BLOCKING_VERDICTS.has(outcome.verdict) || (outcome.verdict === 'UNDECIDED' && gateView.certain && BLOCKING_VERDICTS.has(gateView.verdict));
-      if (outcome.verdict === 'UNDECIDED' && shouldBlock) certainUndecidedBlocks++;
-      assert.equal(gate.result, !shouldBlock, `validator mismatch for verdict ${outcome.verdict}`);
-    }
+    const ast = compilePolicy(text, { knownTeams: TEAMS });
+    const unread = ast.clauses.some((c) => c.kind === 'unparsed');
+    const { verdict } = evaluateRequest(ast, { ...req, teams: null, teamProvenance: 'UNKNOWN', goalLinked: null, goals: [], goalProvenance: 'UNKNOWN' });
+    seen[verdict] = (seen[verdict] ?? 0) + 1;
+    assert.equal(gate.result, verdict === 'AUTO_APPROVED' && !unread, `${verdict}: ${text}`);
   }
-  assert.ok(undecidedSeen > 0, 'fuzz must reach UNDECIDED verdicts');
-  assert.ok(certainUndecidedBlocks > 0, 'fuzz must reach UNDECIDED cases the gate can still block');
+  for (const verdict of ['AUTO_APPROVED', 'NEEDS_FINANCE', 'NEEDS_VP', 'REFUSED', 'UNDECIDED']) assert.ok(seen[verdict] > 0, verdict);
 });
 
 /* ---- New units, checked against an oracle that never reads the compiled AST. ----

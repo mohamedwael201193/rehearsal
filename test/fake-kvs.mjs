@@ -8,9 +8,18 @@ const check = (key) => {
 export function fakeKvs() {
   const map = new Map();
   const options = new Map();
+  const secrets = new Map();
   return {
     map,
     options,
+    secrets,
+    delete: async (key) => { check(key); map.delete(key); },
+    getSecret: async (key) => { check(key); return structuredClone(secrets.get(key)); },
+    setSecret: async (key, value, opts) => {
+      check(key);
+      if (opts?.keyPolicy === 'FAIL_IF_EXISTS' && secrets.has(key)) reject('KEY_ALREADY_EXISTS');
+      secrets.set(key, structuredClone(value));
+    },
     get: async (key) => { check(key); return structuredClone(map.get(key)); },
     set: async (key, value, opts) => {
       check(key);

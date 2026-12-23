@@ -42,6 +42,8 @@ export function useRehearsal(bridge) {
   // Live Atlassian Teams read from Teamwork Graph, kept when the sample quarter is shown instead of an empty Jira.
   const [liveTeams, setLiveTeams] = useState(null);
   const [overrides, setOverrides] = useState({});
+  // Model readings a person accepted, by sentence. Each is checked again by the compiler.
+  const [readings, setReadings] = useState({});
   const [ownerDecisions, setDecisions] = useState({});
   const [selectedId, select] = useState(null);
   const [status, setStatus] = useState(forge ? 'loading' : 'ready');
@@ -75,7 +77,7 @@ export function useRehearsal(bridge) {
   );
   // Present only on live Jira runs whose team lookup finished.
   const siteTeams = useMemo(() => (data.siteTeams ? teamNames(data.siteTeams, overrides) : undefined), [data.siteTeams, overrides]);
-  const compile = useCallback((text) => compilePolicy(text, { knownTeams, ...(siteTeams ? { siteTeams } : {}) }), [knownTeams, siteTeams]);
+  const compile = useCallback((text) => compilePolicy(text, { knownTeams, readings, ...(siteTeams ? { siteTeams } : {}) }), [knownTeams, siteTeams, readings]);
 
   if (!histories.current.has(policyId)) {
     const policy = policies.find((p) => p.id === policyId);
@@ -84,7 +86,7 @@ export function useRehearsal(bridge) {
   const history = histories.current.get(policyId);
   const stored = history.current;
   // Team names learned after a load can change how a sentence reads; enabled flags are kept.
-  const ast = useMemo(() => compileDraft(stored, knownTeams, siteTeams), [stored, knownTeams, siteTeams]);
+  const ast = useMemo(() => compileDraft(stored, knownTeams, siteTeams, readings), [stored, knownTeams, siteTeams, readings]);
   const bump = () => setVersion((v) => v + 1);
   // Whether the draft can be replayed at all, and which sentences are left out.
   const policy = useMemo(() => policyStatus(ast), [ast]);
@@ -157,6 +159,7 @@ export function useRehearsal(bridge) {
     const response = await bridge.runRehearsal({
       // A draft that cannot be replayed must not stop the issues loading, so the sample draft fetches them.
       text: policy.canReplay ? ast.source : getPolicyPack(DEFAULT_PACK_ID).policies[0].text, announcementTeam, useSampleGraph,
+      acceptedReadings: Object.keys(ast.readings ?? {}),
       ...(forge && spaceRef.current ? { spaceId: spaceRef.current } : {}), ...input,
     });
     if (ticket !== sequence.current) return response;
@@ -300,6 +303,8 @@ export function useRehearsal(bridge) {
     bump();
   };
 
+  const acceptReading = ({ key, proposal }) => setReadings((now) => ({ ...now, [key]: proposal }));
+
   const setAst = (next) => {
     history.push(next);
     bump();
@@ -333,6 +338,12 @@ export function useRehearsal(bridge) {
     return next;
   });
 
+  const refreshGate = async () => {
+    const response = await bridge.getWorkflowGate?.({});
+    if (response?.ok) setWorkflowGate(response.data);
+    return response;
+  };
+
   const publish = async ({ spaceId, pageId, parentId, title } = {}) => {
     if (overlayActive) {
       const problem = { code: 'PUBLISH_REFUSED', message: 'Turn off the sample goal links before publishing. They are not from your site.' };
@@ -353,6 +364,7 @@ export function useRehearsal(bridge) {
     setStatus('ready');
     const driftRes = await bridge.getWeeklyDrift?.({});
     if (driftRes?.ok) setWeeklyDrift(driftRes.data);
+    refreshGate();
     const differs = response.data.receipt?.contentHash !== local.contentHash;
     return { ...response, data: { ...response.data, differs } };
   };
@@ -403,7 +415,7 @@ export function useRehearsal(bridge) {
     packId, activePack, packs: POLICY_PACKS, selectPack,
     policies, policyId, selectPolicy,
     title: policies.find((p) => p.id === policyId)?.title ?? 'Your own policy',
-    setCustomText, keepCustomText, acceptWording,
+    setCustomText, keepCustomText, acceptWording, acceptReading,
     ast, setAst,
     policy,
     undo: () => { history.undo(); bump(); },
@@ -415,7 +427,7 @@ export function useRehearsal(bridge) {
     simulateEmpty, setSimulateEmpty,
     disabledEdges, toggleEdge,
     useSampleGraph, setUseSampleGraph,
-    graphImpact, spaceTeams, weeklyDrift, weeklyDigest, unlinked, workflowGate, forge,
+    graphImpact, spaceTeams, weeklyDrift, weeklyDigest, unlinked, workflowGate, refreshGate, forge,
     announcementTeam, setAnnouncementTeam,
     assignTeam, ownerDecisions, setOwnerDecision,
     selectedId, select,

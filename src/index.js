@@ -2,6 +2,8 @@
 import resolverModule from '@forge/resolver';
 import apiModule from '@forge/api';
 import { kvs, WhereConditions } from '@forge/kvs';
+import { graph } from '@forge/teamwork-graph';
+import { chat } from '@forge/llm';
 import { createTwgClient } from './forge/twg-client.js';
 import { createJiraAdapter } from './forge/jira-adapter.js';
 import { createConfluenceAdapter } from './forge/confluence-adapter.js';
@@ -12,6 +14,9 @@ import { createDigestJob, createDigestBuilder } from './forge/digest.js';
 import { createDigestDelivery } from './forge/digest-delivery.js';
 import { createHandlers } from './forge/handlers.js';
 import { createRovoActions } from './forge/rovo-actions.js';
+import { createApprovalService } from './forge/approvals.js';
+import { createModelReader } from './forge/model-reader.js';
+import { createTwgConnector } from './forge/twg-connector.js';
 
 // Both packages are CommonJS: the bundler unwraps `default`, plain Node does not.
 const Resolver = resolverModule.default ?? resolverModule;
@@ -32,7 +37,15 @@ const drift = createDriftService({ storage, appJira, userJira, twg });
 const appConfluence = createConfluenceAdapter({ requestConfluence: (url, init) => api.asApp().requestConfluence(url, init) });
 const delivery = createDigestDelivery({ storage, confluence: appConfluence, build: createDigestBuilder({ storage, appJira }) });
 
-const handlers = createHandlers({ twg, jira: userJira, confluence, storage, drift, delivery });
+// Writes published rules and signed approvals into Teamwork Graph and reads them back.
+const connector = createTwgConnector({ graph, storage, siteUrl: () => appJira.siteUrl() });
+export const graphConnection = (request) => connector.onConnectionChange(request);
+export const graphSync = () => connector.sync({ deadline: Date.now() + 45000 });
+
+// Signing runs in the approver's own session.
+const approvals = createApprovalService({ storage, jira: userJira, twg, publish: connector.publishDecision });
+
+const handlers = createHandlers({ twg, jira: userJira, confluence, storage, drift, delivery, approvals, connector, readWithModel: createModelReader({ chat }) });
 
 const digestJob = createDigestJob({ storage, appJira, delivery });
 export const weeklyDigest = () => digestJob();
@@ -43,12 +56,16 @@ for (const [name, handler] of Object.entries(handlers)) resolver.define(name, ha
 export const uiResolver = resolver.getDefinitions();
 export const onRequestEvent = (event) => drift.onRequestEvent(event);
 
-// Optional Jira workflow gate: runs as the app and never queries Teamwork Graph.
-const validatePolicy = createPolicyValidator({ storage, appJira });
+// Jira workflow gate. Jira is read as the app. Teamwork Graph is read as the person moving the issue.
+const graphAs = (accountId) => (accountId ? createTwgClient({
+  requestTeamworkGraph: (query, variables, operationName) => api.asUser(accountId).requestTeamworkGraph(query, variables, operationName),
+  budgetMs: 5000,
+}) : null);
+const validatePolicy = createPolicyValidator({ storage, appJira, graphAs, witness: connector.witness });
 export const validatePolicyTransition = (event) => validatePolicy(event);
 
 // Read-only Rovo agent actions, run as the person asking.
-const rovo = createRovoActions({ twg, jira: userJira, confluence, storage, drift });
+const rovo = createRovoActions({ twg, jira: userJira, confluence, storage, drift, approvals });
 export const rehearsePolicyDraft = (payload, context) => rovo.rehearsePolicyDraft(payload, context);
 export const checkIssuePolicy = (payload, context) => rovo.checkIssuePolicy(payload, context);
 export const ablateTeamworkGraph = (payload, context) => rovo.ablateTeamworkGraph(payload, context);

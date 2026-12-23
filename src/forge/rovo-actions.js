@@ -61,7 +61,7 @@ function issueKeyFrom(payload) {
 
 export function createRovoActions(deps) {
   const {
-    jira, storage, drift, now = Date.now, deadlineMs = ACTION_DEADLINE_MS,
+    jira, storage, drift, approvals = null, now = Date.now, deadlineMs = ACTION_DEADLINE_MS,
     suggestFixes = defaultSuggestFixes,
   } = deps;
   const handlers = createHandlers(deps);
@@ -228,6 +228,8 @@ export function createRovoActions(deps) {
       throw new ActionError(err.code, err.message);
     }
     if (check.error) return { source: 'JIRA_LIVE', published: true, issueKey, verdict: null, message: clip(check.error, 300) };
+    // Shown when it can be read; the answer above never waits on it.
+    const signed = await approvals?.state({ issueKey, viewerId: who.accountId, cloudId: who.cloudId ?? null, record: false }).catch((err) => { if (needsConsent(err)) throw err; return null; });
     return {
       source: 'JIRA_LIVE',
       published: true,
@@ -247,6 +249,7 @@ export function createRovoActions(deps) {
       decidingSentence: check.decidingSentence === null ? null : clip(check.decidingSentence),
       missingFacts: check.missingFacts,
       ...(check.notUnderstood?.length ? { notUnderstood: check.notUnderstood.slice(0, MAX_ROWS).map((s) => clip(s)) } : {}),
+      ...(signed ? { approval: { stillNeeded: signed.needs.missing, signed: signed.receipts.map((x) => ({ role: x.role, amount: x.amount, currency: x.currency, counts: x.valid, ...(x.valid ? {} : { reason: x.failures[0] }) })) } } : {}),
       requesterTeams: check.teams?.slice(0, MAX_ROWS) ?? null,
       goals: (check.goals ?? []).slice(0, MAX_ROWS).map((g) => ({ name: clip(g.name, 100), health: g.state ?? null })),
       rulePublishedAt: check.publishedAt,

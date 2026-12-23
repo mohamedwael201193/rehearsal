@@ -2,12 +2,13 @@
 // Privacy boundary: event triggers run asApp() and NEVER query Teamwork Graph.
 // Graph-dependent verdicts are resolved asUser() when a person opens the issue, using only their access.
 import { sourcesOf } from '../engine/fact-sources.js';
-import { compilePolicy } from '../engine/policy-compiler.js';
+import { compileRule } from './rule.js';
 import { evaluateRequest, usesGoalHealth } from '../engine/replay-engine.js';
 import { openScopeRows } from '../engine/open-scope.js';
 import { attachGoalStates, goalFacts } from './goal-health.js';
 import { needsConsent } from './http.js';
-import { historyFor, capNeeds } from './history.js';
+import { historyFor } from './history.js';
+import { historyFacts } from './gate-facts.js';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_RECORDS = 1000;
@@ -50,7 +51,7 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
     const request = await appJira.fetchSingleRequest(issueKey, { purchaseOnly: true });
     if (!request) return { skipped: 'unmapped_issue', issueKey };
 
-    const ast = compilePolicy(activeRule.policyText, { knownTeams: activeRule.knownTeams ?? [] });
+    const ast = compileRule(activeRule);
     const outcome = evaluateRequest(ast, request, await historyFor(ast, request, { jira: appJira, projectKey: activeRule.projectKey }));
     const needsGraph = outcome.verdict === 'UNDECIDED'
       && (outcome.missingFacts ?? []).some((f) => GRAPH_FACTS.has(f));
@@ -110,12 +111,12 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
     };
 
     // The published team names only, so the wording reads the same for every request.
-    const ast = compilePolicy(activeRule.policyText, { knownTeams: activeRule.knownTeams ?? [] });
+    const ast = compileRule(activeRule);
     if (usesGoalHealth(ast)) {
       [request] = (await attachGoalStates([request], { twg, needsConsent, limit: Infinity, timeLimitMs: 4000 })).requests;
     }
     const options = await historyFor(ast, request, { jira: userJira, projectKey: activeRule.projectKey });
-    if (options.history) options.history = await withGraphFacts(ast, options.history, { viewerId, cloudId });
+    if (options.history) options.history = await historyFacts(ast, options.history, { twg, viewerId, cloudId });
     let outcome = evaluateRequest(ast, request, options);
     // A published sentence that cannot be read now could change the answer, so no answer is given.
     const notUnderstood = ast.clauses.filter((c) => c.enabled !== false && c.kind === 'unparsed').map((c) => c.rawText);
@@ -155,24 +156,6 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
       teams: request.teams,
       goals: request.goals,
     };
-  }
-
-  /* Team and goal facts for the history, as this viewer, only when a cap counts by them. */
-  async function withGraphFacts(ast, history, { viewerId, cloudId }) {
-    const needs = capNeeds(ast);
-    let out = history;
-    if (needs.teams) {
-      const res = await twg.resolveTeams(out.map((r) => r.requester?.accountId), { viewerId, timeLimitMs: 3000 });
-      out = out.map((r) => ({ ...r, teams: res.byAccount[r.requester?.accountId]?.teams ?? null }));
-    }
-    if (needs.goals) {
-      const res = await twg.requestGoals(out.map((r) => r.id), { cloudId, timeLimitMs: 3000 });
-      out = out.map((r) => ({ ...r, ...goalFacts(res, r.id) }));
-      if (usesGoalHealth(ast)) {
-        out = (await attachGoalStates(out, { twg, needsConsent, limit: Infinity, timeLimitMs: 2000 })).requests;
-      }
-    }
-    return out;
   }
 
   // `selected` returns the keys the preview's purchase request search finds; records outside it count nowhere.

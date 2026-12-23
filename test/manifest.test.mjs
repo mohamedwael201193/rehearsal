@@ -12,18 +12,21 @@ test('app id and runtime are unchanged', () => {
   assert.match(manifest, /name: nodejs24\.x/);
 });
 
-test('scopes are exactly the agreed set', () => {
+// Graph facts are read at the gate as the person moving the issue, so these scopes allow that and no others do.
+const AS_PERSON = ['read:graph:user:atlassian', 'read:graph:team:atlassian', 'read:graph:issue:jira', 'read:graph:goal:atlassian', 'read:graph:goal-update:atlassian'];
+
+test('scopes are exactly the agreed set, and only graph reads may run as a person offline', () => {
   const block = manifest.split('  scopes:\n')[1].split('\napp:')[0];
-  assert.deepEqual(block.split('\n').map((l) => l.trim().replace(/^- /, '')).filter(Boolean), [
-    'storage:app', 'read:jira-work', 'write:jira-work', 'read:jira-user',
-    'read:graph:user:atlassian', 'read:graph:team:atlassian', 'read:graph:issue:jira',
-    'read:graph:goal:atlassian', 'read:graph:goal-update:atlassian', 'read:graph:space:confluence',
-    'read:page:confluence', 'write:page:confluence', 'read:space:confluence'
+  assert.deepEqual([...block.matchAll(/^    (\S+):(?: \{\})?$/gm)].map((m) => m[1]), [
+    'storage:app', 'read:jira-work', 'write:jira-work', 'read:jira-user', ...AS_PERSON, 'read:graph:space:confluence',
+    'read:page:confluence', 'write:page:confluence', 'read:space:confluence', 'read:object:jira', 'write:object:jira', 'delete:object:jira',
   ]);
+  assert.deepEqual([...block.matchAll(/^    (\S+):\n      allowImpersonation: true$/gm)].map((m) => m[1]), AS_PERSON);
 });
 
-test('no external permissions and no llm module', () => {
-  assert.doesNotMatch(manifest, /external:|^\s*llm:|remotes:/m);
+test('no external hosts; the only language model is the one Forge runs', () => {
+  assert.doesNotMatch(manifest, /external:|remotes:/m);
+  assert.match(manifest, /^  llm:\n    - key: sentence-reader\n      model:\n        - claude\n/m);
 });
 
 test('all three page modules exist and every resource path does too', () => {
@@ -39,24 +42,28 @@ test('all three page modules exist and every resource path does too', () => {
   }
 });
 
-test('no probe module or model-call code ships', () => {
-  assert.doesNotMatch(manifest, /probe|llm/i);
+const reach = (entry) => {
   const seen = new Set();
   const walk = (file) => {
     if (seen.has(file)) return;
     seen.add(file);
-    const source = readFileSync(file, 'utf8');
-    for (const [, spec] of source.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"](\.[^'"]+)['"]/g)) {
-      walk(resolve(dirname(file), spec));
-    }
+    for (const [, spec] of readFileSync(file, 'utf8').matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"](\.[^'"]+)['"]/g)) walk(resolve(dirname(file), spec));
   };
-  walk(resolve(root, 'src/index.js'));
-  assert.ok(seen.size > 8);
-  assert.ok(![...seen].some((f) => /llm|probe/i.test(f.slice(root.length))));
-  for (const file of seen) {
-    assert.doesNotMatch(readFileSync(file, 'utf8'), /chat\/completions|\/v1\/messages|@forge\/llm|api\.fetch\(/, file);
+  walk(resolve(root, entry));
+  return [...seen];
+};
+
+test('the model is called in one place, and nothing that decides a request can reach it', () => {
+  assert.doesNotMatch(manifest, /probe|webtrigger/i);
+  const all = reach('src/index.js');
+  assert.ok(all.length > 8);
+  assert.ok(!all.some((f) => /probe/i.test(f.slice(root.length))));
+  const calls = (file, re) => re.test(readFileSync(file, 'utf8'));
+  for (const file of all) assert.ok(!calls(file, /chat\/completions|\/v1\/messages|api\.fetch\(/), file);
+  assert.deepEqual(all.filter((f) => calls(f, /@forge\/llm/)).map((f) => f.slice(root.length)), ['src/index.js']);
+  for (const entry of ['src/forge/validator.js', 'src/forge/approvals.js', 'src/forge/drift.js', 'src/engine/replay-engine.js', 'src/engine/policy-compiler.js']) {
+    assert.ok(!reach(entry).some((f) => f.endsWith('model-reader.js') || calls(f, /@forge\/llm/)), entry);
   }
-  assert.ok(!existsSync(resolve(root, 'src/llm-parser.js')));
 });
 
 const moduleBlock = (name) => manifest.split(`\n  ${name}:\n`)[1].split(/\n(?=  \S|\S)/)[0];
@@ -84,7 +91,7 @@ test('every action is read-only and wired to an exported function', () => {
 });
 
 test('graph scopes cover goal updates and nothing asks for Jira projects', () => {
-  assert.ok(manifest.includes('- read:graph:goal-update:atlassian\n'));
+  assert.ok(manifest.includes('    read:graph:goal-update:atlassian:\n'));
   assert.ok(!manifest.includes('read:graph:project:jira'));
   const handlers = readFileSync(resolve(root, 'src/forge/handlers.js'), 'utf8');
   assert.deepEqual([...handlers.matchAll(/const spaceAri = `ari:cloud:(\w+):/g)].map((m) => m[1]), ['confluence']);

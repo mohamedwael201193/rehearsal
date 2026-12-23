@@ -1,6 +1,6 @@
 // The weekly digest. Built as the app from Jira and app storage only: it never queries Teamwork Graph and
 // posts only through the optional delivery an administrator turns on. Stored once, and narrowed to the issues the viewer can open when it is read.
-import { compilePolicy } from '../engine/policy-compiler.js';
+import { compileRule } from './rule.js';
 import { replay, testClause } from '../engine/replay-engine.js';
 import { HISTORY_LIMIT } from './history.js';
 
@@ -64,7 +64,7 @@ export function createDigestBuilder({ storage, appJira, now = Date.now }) {
     const found = await appJira.fetchRequests({
       ...(rule.projectKey ? { projectKey: rule.projectKey } : {}), maxResults: HISTORY_LIMIT
     });
-    const ast = compilePolicy(rule.policyText, { knownTeams: rule.knownTeams ?? [] });
+    const ast = compileRule(rule);
     // No graph facts: team and goal stay unknown.
     const requests = found.requests.map((r) => ({ ...r, teams: null, goalLinked: null, goals: [] }));
     const at = now();

@@ -647,3 +647,18 @@
   position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 .ws-panel .ws-guard-grid { margin-top: 12px; }
+
+/* ---------- Signed approvals on an issue ---------- */
+.ws-approval { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ws-ap-list { width: 100%; margin: 0; padding: 0; list-style: none; }
+.ws-ap-list li { padding: 8px 0 8px 10px; border-left: 2px solid var(--line); }
+.ws-ap-list li.is-valid { border-left-color: var(--emerald); }
+.ws-ap-list p { margin: 0; font-size: 13px; line-height: 19px; }
+.ws-ap-list code { font-family: var(--mono); }
+.ws-ap-button { min-height: 36px; padding: 0 14px; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--ink); color: var(--paper); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ws-ap-button:hover:not(:disabled) { background: var(--stage-line); }
+.ws-ap-button:disabled { opacity: .6; cursor: default; }
+.ws-ap-link { min-height: 32px; padding: 0 8px; border: 0; background: none; color: var(--cobalt); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ws-ap-button:focus-visible, .ws-ap-link:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.ws-ap-confirm p { margin: 0 0 8px; font-size: 13px; line-height: 19px; }
+.ws .ws-second-look { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }

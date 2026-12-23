@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createPolicyValidator, BYPASS_LABELS } from '../src/forge/validator.js';
+import { createPolicyValidator } from '../src/forge/validator.js';
 import { createStorage } from '../src/forge/storage.js';
 import { createJiraAdapter } from '../src/forge/jira-adapter.js';
 import { createTwgClient } from '../src/forge/twg-client.js';
@@ -49,78 +49,60 @@ async function gate({ rule = { policyText: POLICY, digest: 'digest-1' }, issues 
   return { validate, graphCalls };
 }
 
-test('workflow gate: no published rule allows the transition', async () => {
+const HARDWARE = ['Vendor status: approved', 'Category: hardware'];
+
+test('workflow gate: no published rule blocks and says what to do', async () => {
   const { validate } = await gate({ rule: null, issues: { 'PUR-1': issue('PUR-1', ['Amount: $50', 'Category: gift cards']) } });
-  assert.deepEqual(await validate({ issue: { key: 'PUR-1' }, transition: { name: 'Approve' } }), { result: true });
+  const out = await validate({ issue: { key: 'PUR-1' }, transition: { name: 'Approve' } });
+  assert.equal(out.result, false);
+  assert.match(out.errorMessage, /Publish a rule, or remove this gate/);
 });
 
-test('workflow gate: REFUSED blocks with the matched clause and a receipt', async () => {
+test('workflow gate: REFUSED blocks with the matched sentence and a reference', async () => {
   const { validate } = await gate({ issues: { 'PUR-1': issue('PUR-1', ['Amount: $50', 'Category: gift cards']) } });
   const out = await validate({ issue: { key: 'PUR-1' }, transition: { name: 'Approve' } });
   assert.equal(out.result, false);
-  assert.match(out.errorMessage, /^Blocked by Rehearsal policy \(/);
-  assert.match(out.errorMessage, /Refused by policy — Gift cards are always refused\./);
-  assert.match(out.errorMessage, /Receipt: [0-9a-f]{10}\./);
+  assert.match(out.errorMessage, /^Blocked by Rehearsal \(/);
+  assert.match(out.errorMessage, /Refused by policy: Gift cards are always refused/);
+  assert.match(out.errorMessage, /Reference: [0-9a-f]{10}\./);
 });
 
-test('workflow gate: VP approval without a bypass label blocks', async () => {
-  const { validate } = await gate({ issues: { 'PUR-2': issue('PUR-2', ['Amount: $7,500', 'Vendor status: approved', 'Category: hardware']) } });
-  const out = await validate({ issue: { key: 'PUR-2' } });
-  assert.equal(out.result, false);
-  assert.match(out.errorMessage, /Needs VP approval — Purchases over \$5,000 need VP approval\./);
-});
-
-test('workflow gate: Finance review without a bypass label blocks', async () => {
-  const { validate } = await gate({ issues: { 'PUR-3': issue('PUR-3', ['Amount: $3,000', 'Vendor status: approved', 'Category: hardware']) } });
-  const out = await validate({ issue: { key: 'PUR-3' } });
-  assert.equal(out.result, false);
-  assert.match(out.errorMessage, /Needs Finance review/);
-});
-
-test('workflow gate: rehearsal-approved or finance-approved label allows a blocked request', async () => {
-  for (const label of BYPASS_LABELS) {
-    const { validate } = await gate({ issues: { 'PUR-2': issue('PUR-2', ['Amount: $7,500', 'Vendor status: approved', 'Category: hardware'], [label]) } });
-    assert.deepEqual(await validate({ issue: { key: 'PUR-2' } }), { result: true }, label);
+test('workflow gate: an unsigned VP or Finance request blocks, whatever its labels say', async () => {
+  for (const [amount, wanted] of [['$7,500', /Needs VP approval: Purchases over \$5,000 need VP approval/], ['$3,000', /Needs Finance approval/]]) {
+    for (const labels of [[], ['rehearsal-approved'], ['finance-approved']]) {
+      const { validate } = await gate({ issues: { 'PUR-2': issue('PUR-2', [`Amount: ${amount}`, ...HARDWARE], labels) } });
+      const out = await validate({ issue: { key: 'PUR-2' } });
+      assert.equal(out.result, false);
+      assert.match(out.errorMessage, wanted);
+    }
   }
 });
 
 test('workflow gate: AUTO_APPROVED allows the transition', async () => {
-  const { validate } = await gate({ issues: { 'PUR-4': issue('PUR-4', ['Amount: $400', 'Vendor status: approved'], []) } });
-  // Support team is unknown, so use a policy whose auto-approve does not depend on the team.
-  const auto = await gate({
+  const { validate } = await gate({
     rule: { policyText: 'Requests up to $1,000 from approved vendors are auto-approved.\nEverything else needs Finance approval.', digest: 'd' },
     issues: { 'PUR-4': issue('PUR-4', ['Amount: $400', 'Vendor status: approved']) },
   });
-  assert.deepEqual(await auto.validate({ issue: { key: 'PUR-4' } }), { result: true });
-  void validate;
+  assert.deepEqual(await validate({ issue: { key: 'PUR-4' } }), { result: true });
 });
 
-test('workflow gate: a goal-dependent verdict blocks when every possible goal outcome is blocking', async () => {
-  // $1,500: if not linked to a goal it needs VP approval; if linked, "everything else" sends it to Finance.
-  // Either way the transition needs an approval, so the gate blocks without reading the graph.
-  const { validate } = await gate({
-    rule: { policyText: 'Purchases over $1,000 not linked to a goal need VP approval.\nEverything else needs Finance approval.', digest: 'd' },
-    issues: { 'PUR-5': issue('PUR-5', ['Amount: $1,500', 'Vendor status: approved']) },
-  });
-  const out = await validate({ issue: { key: 'PUR-5' } });
-  assert.equal(out.result, false);
-  assert.match(out.errorMessage, /Needs Finance review/);
-});
-
-test('workflow gate: a goal-dependent verdict stays allowed when a goal link could auto-approve it', async () => {
+test('workflow gate: an unknown goal link blocks until the graph answers', async () => {
   const { validate } = await gate({
     rule: { policyText: 'Requests linked to a goal are auto-approved.\nEverything else needs Finance approval.', digest: 'd' },
     issues: { 'PUR-6': issue('PUR-6', ['Amount: $1,500', 'Vendor status: approved']) },
   });
-  assert.deepEqual(await validate({ issue: { key: 'PUR-6' } }), { result: true });
+  const out = await validate({ issue: { key: 'PUR-6' } });
+  assert.equal(out.result, false);
+  assert.match(out.errorMessage, /Missing: .*goal.*open Rule check/);
 });
 
-test('workflow gate: unreadable issue or storage failure fails open', async () => {
+test('workflow gate: an unreadable issue, a missing issue and a storage failure all block', async () => {
   const { validate } = await gate({ issues: {} });
-  assert.deepEqual(await validate({ issue: { key: 'PUR-404' } }), { result: true });
-  assert.deepEqual(await validate({}), { result: true });
-  const broken = createPolicyValidator({ storage: { getActiveRule: async () => { throw new Error('down'); } }, appJira: null, log: { error() {} } });
-  assert.deepEqual(await broken({ issue: { key: 'PUR-1' } }), { result: true });
+  assert.equal((await validate({ issue: { key: 'PUR-404' } })).result, false);
+  assert.equal((await validate({})).result, false);
+  assert.equal((await validate(null)).result, false);
+  const broken = createPolicyValidator({ storage: { getActiveRule: async () => { throw new Error('down'); } }, appJira: null, log: null });
+  assert.match((await broken({ issue: { key: 'PUR-1' } })).errorMessage, /could not be completed/);
 });
 
 test('workflow gate: another project is not gated by a project-scoped rule', async () => {

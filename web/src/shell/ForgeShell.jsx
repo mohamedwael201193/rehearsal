@@ -7,6 +7,7 @@ import ReceiptPrinter from '../printer/ReceiptPrinter.jsx';
 import { affectedCounts, hasDollars, money, plural } from '../workspace/model.js';
 import { AmountNotice, JiraEmpty, jiraEmpty, publishAction } from '../workspace/JiraNotice.jsx';
 import { missingAmountCount } from '../workspace/jiraNoticeModel.js';
+import GraphConnector from './GraphConnector.jsx';
 import WorkflowGate from './WorkflowGate.jsx';
 import './forge-shell.css';
 import '../workspace/jira-notice.css';
@@ -223,6 +224,7 @@ function SetupView({ r }) {
       </section>
       <DigestDelivery r={r} />
       <WorkflowGate r={r} />
+      <GraphConnector r={r} />
       <div className="fs-health">
         <section className="fs-card fs-health-card">
           <p className="fs-health-label"><span className="fs-dot" aria-hidden="true" /> Teamwork Graph</p>
@@ -366,7 +368,7 @@ export default function ForgeShell({ r, dashboard, onPrint }) {
           {missing > 0 && (
             <>
               <button type="button" className="fs-missing" data-testid="missing-amount" aria-describedby="fs-missing-about" title={MISSING_ABOUT} onClick={() => setTab('setup')}>
-                {missing} without an amount
+                {missing} missing an amount or decision
               </button>
               <span id="fs-missing-about" hidden>{MISSING_ABOUT} Opens Jira &amp; Setup.</span>
             </>

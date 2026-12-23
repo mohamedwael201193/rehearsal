@@ -149,7 +149,10 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
     setBusy(false);
     if (!response.ok) setNote(response.error.message);
     // The button was disabled while working; focus it again so the dialog can return there.
-    else requestAnimationFrame(() => { opener?.focus(); onPublish?.(response.data); });
+    else {
+      if (response.data.activated === false) setNote('The page was published. The rule the gate enforces did not change, because only a Jira administrator can change it.');
+      requestAnimationFrame(() => { opener?.focus(); onPublish?.(response.data); });
+    }
   };
   const start = async (event) => {
     if (!forge) return publish(event);

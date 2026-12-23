@@ -1,0 +1,106 @@
+// The Teamwork Graph connector: what counts as written, what is tried again, and who may read an object.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { BACKOFF_MS, MAX_TRIES, OBJECT_TYPE, createTwgConnector, decisionObject, policyObject, tally } from '../src/forge/twg-connector.js';
+import { createStorage } from '../src/forge/storage.js';
+import { fakeKvs } from './fake-kvs.mjs';
+import { createLab, loadApp } from './gate-lab.mjs';
+
+const RULE = { policyText: 'Purchases over $200 need Finance approval.', digest: 'abc123', pageId: '7', publishedAt: '2026-12-01T00:00:00.000Z', publishedBy: 'admin' };
+const RECORD = { signature: 'f'.repeat(64), body: { issueKey: 'PUR-1', policyDigest: 'abc123', amount: 900, currency: 'USD', role: 'finance', roleName: 'Finance', approver: 'fin', issuedAt: '2026-12-01T00:00:00.000Z', expiresAt: '2026-12-31T00:00:00.000Z' } };
+const REQUEST = { requester: { accountId: 'rep' } };
+
+async function setup({ answer, connected = true } = {}) {
+  let clock = Date.parse('2026-12-01T09:00:00Z');
+  const storage = createStorage({ kvs: fakeKvs() });
+  const sent = [];
+  const world = { answer: answer ?? ((objects) => ({ success: true, results: { accepted: objects.map((o) => ({ entityId: o.id })), rejected: [] } })), held: new Map() };
+  const graph = {
+    async setObjects(req) { sent.push(req); const out = world.answer(req.objects); for (const a of out.results?.accepted ?? []) world.held.set(a.entityId, structuredClone(req.objects.find((o) => o.id === a.entityId))); return out; },
+    async getObjectByExternalId({ externalId }) { return { success: true, object: world.held.get(externalId) ?? null }; },
+    async getObjectIndexStatusByExternalId() { return { success: true, status: 'INDEXED' }; },
+  };
+  const connector = createTwgConnector({ graph, storage, siteUrl: async () => 'https://example.atlassian.net', now: () => clock, log: null });
+  if (connected) await storage.saveConnection({ connectionId: 'c1', name: 'x' });
+  const sign = () => connector.publishDecision({ record: RECORD, rule: RULE, request: REQUEST, clauseText: 'c' });
+  return { storage, connector, sent, world, sign, pass: (ms) => { clock += ms; } };
+}
+
+test('an approval is written after the rule it was signed under, linked to its issue', async () => {
+  const s = await setup();
+  await s.sign();
+  const [policy, decision] = s.sent[0].objects;
+  assert.match(policy.id, /^policy-/);
+  assert.equal(decision.parentKey.value.entityId, policy.id);
+  assert.deepEqual(decision.associations.set, [{ associationType: 'issueIdOrKeys', values: ['PUR-1'] }]);
+  assert.match(policy.url, /pageId=7$/);
+  const status = await s.connector.status();
+  assert.deepEqual([status.accepted, status.policies, status.decisions, status.attempts, status.refusals], [2, 1, 1, 2, 0]);
+  assert.ok(status.readBack.every((o) => o.state === 'MATCHES' && o.index === 'INDEXED'));
+});
+
+test('a receipt is readable by the people in it only; a rule by the site', () => {
+  const decision = decisionObject({ record: RECORD, rule: RULE, request: REQUEST, sequence: 1, issueUrl: 'u' });
+  const readers = decision.permissions[0].accessControls[0].principals;
+  assert.deepEqual(readers.map((p) => p.atlassianAccountId), ['fin', 'rep', 'admin']);
+  assert.ok(readers.every((p) => p.type === 'USER'));
+  assert.deepEqual(policyObject({ rule: RULE, sequence: 1, pageUrl: 'u' }).permissions[0].accessControls[0].principals, [{ type: 'ATLASSIAN_WORKSPACE' }]);
+  assert.doesNotMatch(JSON.stringify(policyObject({ rule: RULE, sequence: 1, pageUrl: 'u' })), /PUR-1|900/);
+});
+
+test('only objects the graph lists as accepted count', () => {
+  assert.deepEqual(tally({ success: true, results: { accepted: [{ entityId: 'a' }], rejected: [{ key: { entityId: 'b' }, errors: [{ message: 'bad url' }] }] } }, ['a', 'b', 'c']), {
+    accepted: ['a'], rejected: [{ id: 'b', error: 'bad url' }, { id: 'c', error: 'not listed as accepted' }], error: null,
+  });
+  assert.deepEqual(tally({ success: true, results: { accepted: [{ entityId: 'a' }], rejected: [{ key: { entityId: 'a' } }] } }, ['a']).accepted, []);
+  assert.equal(tally(null, ['a']).accepted.length, 0);
+  assert.match(tally({ success: false, error: 'nope' }, ['a']).error, /nope/);
+});
+
+test('a refused object is tried again with growing gaps, then set aside with its reason, and can be put back', async () => {
+  const s = await setup({ answer: (objects) => ({ success: true, results: { accepted: [], rejected: objects.map((o) => ({ key: { entityId: o.id }, errors: [{ message: 'schema' }] })) } }) });
+  await s.sign();
+  for (let i = 0; i < BACKOFF_MS.length; i++) {
+    const before = s.sent.length;
+    s.pass(BACKOFF_MS[i] - 1000);
+    await s.connector.sync();
+    assert.equal(s.sent.length, before, 'not before its time');
+    s.pass(1000);
+    await s.connector.sync();
+    assert.equal(s.sent.length, before + 1);
+  }
+  let status = await s.connector.status();
+  assert.deepEqual([status.setAside, status.retrying, status.attempts, status.retries], [2, 0, 2 * MAX_TRIES, 2 * (MAX_TRIES - 1)]);
+  assert.equal(status.problems[0].error, 'schema');
+  s.world.answer = (objects) => ({ success: true, results: { accepted: objects.map((o) => ({ entityId: o.id })), rejected: [] } });
+  assert.equal(await s.connector.requeue(), 2);
+  status = await s.connector.status();
+  assert.deepEqual([status.accepted, status.setAside], [2, 0]);
+});
+
+test('without a connection objects wait, and connecting sends them with the active rule', async () => {
+  const s = await setup({ connected: false });
+  await s.storage.saveActiveRule(RULE);
+  await s.sign();
+  assert.equal(s.sent.length, 0);
+  assert.deepEqual(await s.connector.status().then((x) => [x.connected, x.pending]), [false, 2]);
+  await s.connector.onConnectionChange({ action: 'CREATED', connectionId: 'c9', name: 'n' });
+  assert.equal(s.sent[0].connectionId, 'c9');
+  assert.equal((await s.connector.status()).accepted, 2);
+  await s.connector.onConnectionChange({ action: 'DELETED' });
+  assert.equal((await s.connector.status()).connected, false);
+});
+
+test('a copy that changed in the graph is seen, and a withdrawal is written', async () => {
+  const lab = await createLab(await loadApp(fileURLToPath(new URL('../src', import.meta.url))), { connected: true });
+  lab.issue('PUR-1', ['Amount: $900', 'Category: hardware']);
+  const { receipts: [receipt] } = await lab.sign('PUR-1', 'fin');
+  const id = `decision-${receipt.id}`;
+  assert.equal((await lab.connector.readBack(id)).state, 'MATCHES');
+  lab.graph.get(id)[OBJECT_TYPE].content.text += ' edited';
+  assert.equal((await lab.connector.readBack(id)).state, 'DIFFERS');
+  await lab.withdraw('PUR-1', 'fin', receipt.id);
+  const after = await lab.connector.readBack(id);
+  assert.deepEqual([after.state, after.withdrawn], ['MATCHES', true]);
+});

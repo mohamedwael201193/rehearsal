@@ -20,5 +20,6 @@ jobs:
       - run: npm ci --prefix web
       - run: npm test
       - run: npm run verify
+      - run: npm run attacks
       - run: npm run build:web
       - run: npm run build:forge

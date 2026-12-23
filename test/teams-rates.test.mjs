@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compilePolicy, patchClauseTeam, toggleClause, renderPolicyText, clausePriority } from '../src/engine/policy-compiler.js';
-import { replay, evaluateRequest, gateOutcome } from '../src/engine/replay-engine.js';
+import { replay, evaluateRequest } from '../src/engine/replay-engine.js';
 
 const NAMES = ['Growth & Partnerships', 'Platform-EU', 'Équipe Achats', 'Team Phoenix', 'R&D', 'Travel Desk', 'Legal Ops', 'Marketing EMEA', 'C++ Guild', 'Ops (EU)', '.NET [Core]', 'Large Accounts'];
 const knownTeams = [...NAMES, 'Security'];
@@ -48,7 +48,7 @@ test('a rate in the rule text drives every conversion', () => {
   assert.equal(clausePriority(ast).length, 2);
   assert.equal(evaluateRequest(ast, request(100)).verdict, 'AUTO_APPROVED');
   assert.deepEqual(evaluateRequest(ast, request(100.01)).fx, { from: 'EUR', to: 'USD', rate: 1.1, source: 'rule' });
-  assert.equal(gateOutcome(ast, request(100.01), new Set(['NEEDS_VP'])).certain, true);
+  assert.equal(evaluateRequest(ast, request(100.01)).verdict, 'NEEDS_VP');
   const result = replay({ draft: ast, requests: [request(200)] });
   assert.equal(result.summary.normalizedUSD.undecidedAmount, 0);
   assert.equal(result.clauses.length, 2);

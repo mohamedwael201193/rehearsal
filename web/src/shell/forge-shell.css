@@ -227,6 +227,15 @@ body:has(.fs) { background: #f4f6f9; }
 .fs-gate-rules dt { font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 4px; }
 .fs-gate-rules dd { margin: 0; line-height: 1.5; }
 .fs-gate code { font-size: .92em; padding: 1px 5px; border-radius: 5px; background: var(--fs-canvas); border: 1px solid var(--fs-line); }
+.fs-gate-part { margin: 0 0 14px; padding-top: 12px; border-top: 1px solid var(--fs-line); }
+.fs-gate-part h3 { margin: 0 0 6px; font-size: 14px; line-height: 20px; }
+.fs-gate-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 10px 0 12px; }
+.fs-gate-log th, .fs-gate-log td, .fs-gate-log td:nth-child(2) { text-align: left; white-space: normal; }
+[data-testid='gate-decisions'] tbody th, [data-testid='gate-decisions'] td:last-child { white-space: nowrap; }
+.fs-gate-how { margin: 0 0 12px; }
+.fs-gate-how summary { cursor: pointer; font-size: 14px; line-height: 24px; font-weight: 600; }
+.fs-graph-counts { margin: 12px 0; }
+.fs-graph-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 @media (max-width: 899px) { .fs-gate-rules { grid-template-columns: minmax(0, 1fr); } }
 
 /* CW-34: inline source switcher and quiet missing-amount badge in the header. */

@@ -90,11 +90,54 @@ function Unread({ r, note }) {
   );
 }
 
+/* What the language model said about one sentence. A reading is used only after a person accepts it. */
+function ModelReading({ r, clause, found }) {
+  if (!found) return null;
+  if (found.state === 'PROPOSED') {
+    return (
+      <div className="ws-suggest" data-testid="model-reading">
+        <p role="status"><strong>Proposed by a language model. Check it before you use it.</strong> {found.reading}</p>
+        <button type="button" className="ws-mini" data-testid="accept-reading" onClick={() => r.acceptReading(found)}>Accept this reading</button>
+      </div>
+    );
+  }
+  if (found.state === 'NOT_A_RULE') {
+    return (
+      <div className="ws-suggest" data-testid="model-reading">
+        <p role="status">The language model reads this as a remark, not a rule.</p>
+        <button type="button" className="ws-mini" onClick={() => r.setAst(toggleClause(r.ast, clause.id, false))}>Leave it out</button>
+      </div>
+    );
+  }
+  return (
+    <div className="ws-suggest" data-testid="model-reading">
+      <p role="status">{found.state === 'NOT_CONFIRMED' ? `The language model gave a reading, but ${found.reason}. Nothing was changed.` : found.reason}</p>
+    </div>
+  );
+}
+
+const ONE_CALL = 12;
+/* Sentences this app could not read, or could only keep in their own words. */
+const secondLook = (clause) => clause.enabled && !clause.assisted && (clause.kind === 'unparsed' || clause.verbatim);
+
 export default function PolicyEditor({ r, ast, status, decidingId, openKey, onOpen }) {
   const custom = r.policyId === 'custom';
   const loose = ast.diagnostics.filter((d) => !d.clauseIds.length && d.severity !== 'info');
   const notes = new Map((status?.notUnderstood ?? []).map((n) => [n.id, n]));
   const [all, setAll] = useState(false);
+  // Model answers by sentence. They run inside Atlassian, only when someone asks, and only in Jira.
+  const [said, setSaid] = useState({});
+  const [asking, setAsking] = useState(false);
+  const [refused, setRefused] = useState('');
+  const open = r.mode === 'forge' ? r.ast.clauses.filter((c) => secondLook(c) && (said[c.rawText]?.state ?? 'NO_ANSWER') === 'NO_ANSWER') : [];
+  const ask = async () => {
+    setAsking(true);
+    setRefused('');
+    const response = await r.bridge.readSentences({ sentences: open.slice(0, ONE_CALL).map((c) => c.rawText) });
+    setAsking(false);
+    if (response.ok) setSaid((now) => ({ ...now, ...Object.fromEntries(response.data.readings.map((x) => [x.sentence, x])) }));
+    else setRefused(response.error.message);
+  };
   // With the text box open, the list repeats only the sentences that have something to say.
   const attention = (c) => notes.has(c.id) || readAs(c) || !c.enabled
     || ast.diagnostics.some((d) => d.clauseIds.at(0) === c.id && d.severity !== 'info');
@@ -135,6 +178,7 @@ export default function PolicyEditor({ r, ast, status, decidingId, openKey, onOp
             </label>
             {readAs(clause) && <p className="ws-read">{readAs(clause)}</p>}
             {notes.has(clause.id) && <Unread r={r} note={notes.get(clause.id)} />}
+            {secondLook(clause) && <ModelReading r={r} clause={clause} found={said[clause.rawText]} />}
             {ast.diagnostics.filter((d) => d.clauseIds.at(0) === clause.id && d.severity !== 'info'
               && !(notes.has(clause.id) && ['UNPARSED_CLAUSE', 'AMBIGUOUS_WORDING'].includes(d.code))).map((d) => (
               <p key={d.code + d.message} className="ws-diag">{d.message.replace(/\bc(\d+)\b/g, 'sentence $1')}</p>
@@ -146,6 +190,15 @@ export default function PolicyEditor({ r, ast, status, decidingId, openKey, onOp
         <button type="button" className="ws-link" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? 'Hide the sentence list' : 'Adjust sentences one by one'}
         </button>
+      )}
+      {open.length > 0 && (
+        <div className="ws-second-look">
+          <button type="button" className="ws-mini" data-testid="ask-model" disabled={asking} onClick={ask}>
+            {asking ? 'Reading' : `Ask Atlassian’s language model about ${plural(Math.min(open.length, ONE_CALL), 'sentence')}`}
+          </button>
+          <p className="ws-small">For sentences not understood or kept in their own words. You accept each reading yourself, and none of them decides a request.</p>
+          {refused && <p className="ws-diag" role="alert">{refused}</p>}
+        </div>
       )}
       {!ast.clauses.length && <p className="ws-small">There are no rules yet.</p>}
       {loose.map((d) => <p key={d.code} className="ws-diag">{d.message}</p>)}

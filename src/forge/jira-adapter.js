@@ -1,6 +1,6 @@
 // Jira purchase requests, read as the signed-in user.
 import { route } from '@forge/api';
-import { httpHint, needsConsent } from './http.js';
+import { httpHint, needsConsent, RESERVED_KEYS } from './http.js';
 import { SAMPLE_ISSUES, SAMPLE_LABEL, SAMPLE_NOTICE, SAMPLE_PREFIX } from './sample-data.js';
 import { readIssueText } from './issue-text.js';
 import { Q4_FINANCE_LEDGER, LEDGER_LABEL } from '../data/q4-finance-ledger.js';
@@ -206,10 +206,11 @@ function sampleRequester(f, text) {
 const commentTexts = (field) => (field?.comments ?? []).filter((c) => !c.visibility && c.jsdPublic !== false)
   .slice(-20).map((c) => adfToText(c.body).slice(0, 4000)).filter((t) => t.trim());
 
-export function mapIssue(issue, fieldMap = {}) {
+// strict: for approvals. The requester is Jira's own reporter, whatever the text of the issue says.
+export function mapIssue(issue, fieldMap = {}, { strict = false } = {}) {
   const f = issue?.fields || {};
   const description = adfToText(f.description);
-  const assigned = sampleRequester(f, description);
+  const assigned = strict ? null : sampleRequester(f, description);
   const requester = assigned ? { accountId: assigned, displayName: assigned } : person(f.reporter);
   if (!requester) return null;
   const facts = candidates(description, f, fieldMap);
@@ -342,6 +343,13 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     return (page?.values || []).slice(0, 50).map(({ key, id, name }) => ({ key, id: String(id), name }));
   }
 
+  let site = null;
+  async function siteUrl() {
+    const base = site ?? (await optional(get(route`/rest/api/3/serverInfo`)))?.baseUrl;
+    site = typeof base === 'string' && /^https:\/\/[^\s]+$/.test(base) ? base.replace(/\/$/, '') : null;
+    return site;
+  }
+
   async function currentUserName() {
     const me = await optional(get(route`/rest/api/3/myself`));
     return me?.displayName || null;
@@ -456,13 +464,15 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     return `${projectKey ? `project = "${projectKey}" AND (${any})` : any} ORDER BY created DESC`;
   }
 
-  async function customFields() {
+  // strict: a gate must not go on without knowing which fields hold the amount.
+  async function customFields({ strict = false } = {}) {
     try {
       const fields = await get(route`/rest/api/3/field`);
       return Object.fromEntries(
         fields.filter((f) => f.custom && FIELD_NAMES[norm(f.name)]).map((f) => [f.id, norm(f.name) === 'vendor' ? 'vendorName' : FIELD_NAMES[norm(f.name)]])
       );
-    } catch {
+    } catch (err) {
+      if (strict) throw err;
       return {};
     }
   }
@@ -536,14 +546,17 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     return mapped;
   }
 
-  // For the workflow gate: the mapped request plus its current labels, read in one call.
-  async function fetchGateIssue(issueKey) {
+  // For the workflow gate. `changes` are the fields typed on the transition screen, not yet saved.
+  async function fetchGateIssue(issueKey, changes = {}) {
     if (typeof issueKey !== 'string' || !ISSUE_KEY.test(issueKey)) return null;
-    const fieldMap = await customFields();
-    const [issue] = await getIssues([issueKey], fieldsFor(fieldMap));
+    const fieldMap = await customFields({ strict: true });
+    const [issue] = await getIssues([issueKey], [...fieldsFor(fieldMap), 'creator']);
     if (!issue) return null;
-    return { request: mapIssue(issue, fieldMap), labels: Array.isArray(issue.fields?.labels) ? issue.fields.labels : [] };
+    const typed = Object.fromEntries(Object.entries(changes ?? {}).filter(([k]) => !RESERVED_KEYS.has(k) && k !== 'comment'));
+    const mapped = mapIssue({ ...issue, fields: { ...issue.fields, ...typed } }, fieldMap, { strict: true });
+    // The creator never changes, so handing the reporter field to a colleague does not make someone else the requester.
+    return mapped ? { ...mapped, creator: issue.fields?.creator?.accountId ?? null } : null;
   }
 
-  return { fetchRequests, fetchSingleRequest, fetchGateIssue, listProjects, currentUserName, canEditTeams, seedSamples };
+  return { fetchRequests, fetchSingleRequest, fetchGateIssue, listProjects, siteUrl, currentUserName, canEditTeams, seedSamples };
 }

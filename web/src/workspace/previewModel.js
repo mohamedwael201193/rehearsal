@@ -80,7 +80,7 @@ export function requirementLines(summary, ast) {
 export function readAs(clause) {
   if (clause.kind === 'unparsed' || !clause.reading) return null;
   const aside = clause.deadline || clause.notes?.length ? ' Deadlines and notes are shown, and do not change an answer.' : '';
-  return `Read as: ${clause.reading}${aside}`;
+  return `Read as: ${clause.reading}${aside}${clause.assisted ? ' Proposed by a language model and accepted by a person.' : ''}`;
 }
 
 /*

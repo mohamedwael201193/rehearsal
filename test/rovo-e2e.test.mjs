@@ -3,9 +3,9 @@
 // Teamwork Graph are answered at the HTTP boundary and storage is an in-memory fake.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fakeKvs } from './fake-kvs.mjs';
+import { stubForge } from './forge-stubs.mjs';
 
 const platform = { kvs: null, issues: [], teams: {}, requests: [] };
 globalThis.__harness = platform;
@@ -24,15 +24,14 @@ export default { asUser: () => product, asApp: () => product };`,
   '@forge/kvs': `export const kvs = {
   get: (...a) => globalThis.__harness.kvs.get(...a),
   set: (...a) => globalThis.__harness.kvs.set(...a),
+  getSecret: (...a) => globalThis.__harness.kvs.getSecret(...a),
+  setSecret: (...a) => globalThis.__harness.kvs.setSecret(...a),
+  delete: (...a) => globalThis.__harness.kvs.delete(...a),
   query: () => globalThis.__harness.kvs.query(),
 };
 export const WhereConditions = { beginsWith: (v) => ({ condition: 'BEGINS_WITH', values: [v] }) };`,
 };
-registerHooks({
-  resolve: (specifier, context, next) => (Object.hasOwn(stubs, specifier)
-    ? { url: `data:text/javascript,${encodeURIComponent(stubs[specifier])}`, shortCircuit: true }
-    : next(specifier, context)),
-});
+stubForge(stubs);
 const app = await import('../src/index.js');
 
 const res = (json, status = 200) => ({ ok: status < 400, status, json: async () => json });
@@ -128,6 +127,8 @@ test('check-issue-policy: no rule, missing issue, unknown issue and a verdict', 
   assert.deepEqual(out.missingFacts, []);
   assert.deepEqual(out.requesterTeams, ['Sales']);
   assert.deepEqual(out.goals, []);
+  assert.deepEqual(out.approval, { stillNeeded: ['VP'], signed: [] });
+  assert.equal([...platform.kvs.map.keys()].some((k) => k.startsWith('gatefacts:')), false, 'asking records nothing');
 });
 
 test('ablate-teamwork-graph uses the sample draft when nothing is published and never invents goals', async () => {
