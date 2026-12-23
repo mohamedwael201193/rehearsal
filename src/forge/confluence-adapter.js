@@ -6,7 +6,7 @@ import { sourceRows } from '../engine/fact-sources.js';
 // Visible paragraphs, because Confluence drops HTML comments from storage format.
 export const START_MARKER = '[Rehearsal receipt: start]';
 export const END_MARKER = '[Rehearsal receipt: end]';
-const markerPattern = (m) => new RegExp(`<p\\b[^>]*>\\s*${m.replace(/[[\]]/g, '\\$&')}\\s*</p>`, 'g');
+export const markerPattern = (m) => new RegExp(`<p\\b[^>]*>\\s*${m.replace(/[[\]]/g, '\\$&')}\\s*</p>`, 'g');
 
 export class ConfluenceError extends Error {
   constructor(code, message, status) {
@@ -109,13 +109,17 @@ export function renderReceiptStorage({ wording = '', result, requests = [], deci
   ].join('');
 }
 
-// Replaces the marked section, or appends one. Everything outside it is kept byte for byte.
-export function mergeSection(existing, section, [start, end] = [START_MARKER, END_MARKER]) {
-  const block = `<p>${start}</p>${section}<p>${end}</p>`;
-  const starts = [...existing.matchAll(markerPattern(start))];
-  const ends = [...existing.matchAll(markerPattern(end))];
-  if (!starts.length && !ends.length) return existing + block;
-  if (starts.length !== 1 || ends.length !== 1 || ends[0].index < starts[0].index) {
+export const RECEIPT_MARKERS = { wrap: (section) => `<p>${START_MARKER}</p>${section}<p>${END_MARKER}</p>`, bounds: [[markerPattern(START_MARKER), markerPattern(END_MARKER)]] };
+
+/* Replaces the app's own section, or appends one. Everything outside it is kept byte for byte.
+   `wrap` adds visible markers, if any. `bounds` are the first and last elements a section may have, one pair for each
+   form it has ever been written in. */
+export function mergeSection(existing, section, { wrap = (s) => s, bounds } = RECEIPT_MARKERS) {
+  const block = wrap(section);
+  const found = bounds.map((pair) => pair.map((re) => [...existing.matchAll(re)])).filter(([a, b]) => a.length || b.length);
+  if (!found.length) return existing + block;
+  const [starts, ends] = found[0];
+  if (found.length > 1 || starts.length !== 1 || ends.length !== 1 || ends[0].index < starts[0].index) {
     throw new ConfluenceError('MARKER_CONFLICT', 'The Rehearsal markers on this page are unbalanced or repeated. Nothing was changed.');
   }
   return existing.slice(0, starts[0].index) + block + existing.slice(ends[0].index + ends[0][0].length);

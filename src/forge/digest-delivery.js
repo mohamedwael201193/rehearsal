@@ -1,16 +1,26 @@
 // Optional delivery of the weekly digest to a Confluence page the app created itself. Runs as the app.
 // It only ever writes the page id it stored when creating, and never creates one outside an admin's enable.
-import { escapeXml } from './confluence-adapter.js';
+import { escapeXml, markerPattern } from './confluence-adapter.js';
 import { summarize } from './digest.js';
 
 export const PAGE_TITLE = 'Rehearsal weekly spending digest';
 const VERSION_MESSAGE = 'Rehearsal weekly digest';
-const MARKERS = ['[Rehearsal digest: start]', '[Rehearsal digest: end]'];
+const HEADING = 'This week’s spending';
+const LAST_LINE = 'by Rehearsal. Each update replaces everything from the first heading to this line.';
+// The section is found again by its own heading and last line, so the page needs no marker text. A table cell never counts
+// as the last line. Pages written before this carry bracketed markers, which the next update removes.
+const MARKERS = {
+  bounds: [
+    [/<h2\b[^>]*>\s*This week(?:’|'|&rsquo;|&#39;|&#8217;)s spending\s*<\/h2>/g, /<p\b[^>]*>\s*Generated [0-9T:.Z-]+ by Rehearsal\. Each update replaces [^<]*<\/p>(?!\s*<\/t[dh]>)/g],
+    [markerPattern('[Rehearsal digest: start]'), markerPattern('[Rehearsal digest: end]')],
+  ],
+};
 const ROWS = 50;
 const FACTS = { team_membership: 'team', goal_link: 'goal link', goal_health: 'goal health', amount: 'amount', vendor: 'vendor', vendor_status: 'vendor status', category: 'category', history: 'earlier spending', scope: 'what the purchase is for' };
 const MESSAGES = {
   403: 'The app cannot write in this space.',
   404: 'The page or space was not found. A deleted page is not created again. Turn delivery off and on to make a new one.',
+  MARKER_CONFLICT: `The heading “${HEADING}” or the last line of the digest was changed or repeated on the page. Put it back, or delete both, and update again.`,
   409: 'The page was being changed at the same time. The next update will try again.',
   400: `Confluence refused the page. A page titled "${PAGE_TITLE}" may already exist in this space.`
 };
@@ -36,10 +46,10 @@ const keyList = (keys) => keys.slice(0, ROWS).map(issue).join(', ') + (keys.leng
 export function renderDigestStorage(digest, rule) {
   const items = digest.items.filter((i) => !i.restricted);
   const creep = digest.creep.filter((c) => !c.restricted);
-  const partial = items.length < digest.items.length || creep.length < digest.creep.length;
   const day = (t) => new Date(t).toISOString().slice(0, 10);
   const end = Date.parse(digest.generatedAt);
   const head = [
+    `<h2>${escapeXml(HEADING)}</h2>`,
     p(`Period: ${day(end - digest.windowDays * 86400000)} to ${day(end)}.`),
     /^\d{1,20}$/.test(rule?.pageId ?? '') ? `<p>${link(`/wiki/pages/viewpage.action?pageId=${rule.pageId}`, 'The published spending rule')}</p>` : '',
     digest.truncated ? p('Only the first matching issues were read, so counts may be low.') : ''
@@ -47,8 +57,8 @@ export function renderDigestStorage(digest, rule) {
   const foot = [
     '<h2>What this digest cannot see</h2>',
     p('Team and goal facts, including team and goal totals, need a person’s access to Teamwork Graph. They are left unknown here.'),
-    ...(partial ? [p('Issues with a Jira security level are left out of this page. People who may see them find them in Rehearsal.')] : []),
-    p(`Generated ${digest.generatedAt}.`)
+    p('Jira issues protected by an issue security level are excluded from this page, and so are totals that include one.'),
+    p(`Generated ${digest.generatedAt} ${LAST_LINE}`)
   ];
   if (!items.length && !creep.length) return [...head, p('Nothing happened in this period.'), ...foot].join('');
   const s = summarize(items, creep);

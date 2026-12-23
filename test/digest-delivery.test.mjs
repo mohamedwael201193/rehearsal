@@ -122,9 +122,9 @@ test('issues with a Jira security level, and totals that include one, stay off t
   const page = renderDigestStorage(digest, { digest: 'd', pageId: '77' });
   assert.match(page, /PUR-1/);
   assert.doesNotMatch(page, /PUR-2|HIDDEN VENDOR/);
-  assert.match(page, /security level are left out/);
+  assert.match(page, /protected by an issue security level are excluded/);
   const open = renderDigestStorage({ ...digest, items: digest.items.slice(0, 1), creep: [] }, { digest: 'd', pageId: '77' });
-  assert.doesNotMatch(open, /security level/);
+  assert.match(open, /protected by an issue security level are excluded/, 'said on every page, so it never tells whether there are any');
 });
 
 test('the digest marks a restricted issue and a total that holds one', async () => {
@@ -134,4 +134,43 @@ test('the digest marks a restricted issue and a total that holds one', async () 
   await createDigestJob({ storage, appJira, now: NOW })();
   const { items } = await storage.getDigest();
   assert.deepEqual(items.map((i) => [i.key, Boolean(i.restricted)]).sort(), [['PUR-1', false], ['PUR-2', true]]);
+});
+
+test('the page shows no marker text, and each update replaces the section and nothing else', async () => {
+  const s = await setup();
+  await s.call('enableDigestDelivery', on);
+  assert.doesNotMatch(s.page.body, /\[Rehearsal|<!--/);
+  // Confluence adds attributes, and people write around the section.
+  const mine = (body) => `<p>Before</p>${body.replace('<h2>', '<h2 local-id="a1">').replace(/<p>(?=Generated)/, '<p local-id="b2">')}<h2>After</h2>`;
+  s.page.body = mine(s.page.body);
+  for (let i = 0; i < 2; i++) assert.equal((await s.call('sendDigestNow')).data.lastDelivery.ok, true);
+  assert.match(s.page.body, /^<p>Before<\/p><h2>This week/);
+  assert.match(s.page.body, /to this line\.<\/p><h2>After<\/h2>$/);
+  assert.equal(s.page.body.match(/<h2>Counts<\/h2>/g).length, 1);
+});
+
+test('a page written with bracketed markers loses them at the next update', async () => {
+  const s = await setup();
+  await s.call('enableDigestDelivery', on);
+  s.page.body = '<p>Before</p><p local-id="x">[Rehearsal digest: start]</p><p>old</p><p>Generated 2026-12-23T09:41:17.822Z.</p><p>[Rehearsal digest: end]</p><p>After</p>';
+  assert.equal((await s.call('sendDigestNow')).data.lastDelivery.ok, true);
+  assert.doesNotMatch(s.page.body, /\[Rehearsal|<p>old/);
+  assert.match(s.page.body, /^<p>Before<\/p><h2>.*<\/p><p>After<\/p>$/);
+});
+
+test('a changed or repeated last line stops the update, and a vendor name cannot pose as one', async () => {
+  const s = await setup();
+  await s.call('enableDigestDelivery', on);
+  const good = s.page.body;
+  for (const bad of [good.replace('by Rehearsal.', 'by me.'), good + good]) {
+    s.page.body = bad;
+    const { lastDelivery } = (await s.call('sendDigestNow')).data;
+    assert.equal(lastDelivery.ok, false);
+    assert.match(lastDelivery.message, /changed or repeated/);
+    assert.equal(s.page.body, bad);
+  }
+  const line = /<p>(Generated [^<]*)<\/p>$/.exec(good)[1];
+  s.page.body = good.replace('A&lt;b&gt;&amp;&quot;Co', line);
+  assert.notEqual(s.page.body, good);
+  assert.equal((await s.call('sendDigestNow')).data.lastDelivery.ok, true);
 });
