@@ -27,6 +27,12 @@ async function fresh() {
   return { page, errors, click, headline, clicks: () => clicks, seconds: () => (Date.now() - started) / 1000 };
 }
 
+// The app focuses the box just after it opens; a person cannot type before that.
+const write = async (page, text) => {
+  await page.waitForFunction(() => document.activeElement?.matches('.pv .ws-custom textarea'));
+  await page.locator('.pv .ws-custom textarea').fill(text);
+};
+
 try {
   // 1. First real result, then a changed decision.
   const a = await fresh();
@@ -47,11 +53,33 @@ try {
   const b = await fresh();
   const before = await b.headline.textContent();
   await b.click(b.page.getByTestId('write-own'));
-  await b.page.locator('.pv .ws-custom textarea').fill('Purchases over $2,000 need VP approval.\nEverything else is auto-approved.');
+  await write(b.page, 'Purchases over $2,000 need VP approval.\nEverything else is auto-approved.');
   await b.page.waitForFunction((was) => document.querySelector('[data-testid="preview-headline"]')?.textContent !== was, before);
   console.log(`Own rule result: ${b.clicks()} click(s), ${b.seconds().toFixed(1)} s: ${await b.headline.textContent()}`);
   assert.ok(b.clicks() <= 5 && b.seconds() < 180);
   assert.deepEqual(b.errors, []);
+
+  // 3. A sentence that is not read: no result, an offered wording, and one click to accept it.
+  const c = await fresh();
+  await c.click(c.page.getByTestId('write-own'));
+  await write(c.page, 'Purchases over $5,000 should usually have VP approval.');
+  await c.page.getByTestId('needs-wording').waitFor();
+  assert.equal(await c.headline.count(), 0);
+  if (process.env.SHOTS) await c.page.screenshot({ path: `${process.env.SHOTS}/unread-with-offer.png` });
+  await c.click(c.page.getByTestId('use-wording'));
+  await c.headline.waitFor();
+  assert.equal(await c.page.locator('.pv .ws-custom textarea').inputValue(), 'Requests over $5,000 need VP approval.');
+  console.log(`Offered wording accepted: ${c.clicks()} clicks: ${await c.headline.textContent()}`);
+  assert.deepEqual(c.errors, []);
+
+  // 4. The long sentence that once left every request undecided.
+  const d = await fresh();
+  await d.click(d.page.getByTestId('write-own'));
+  await write(d.page, 'All procurement requests over $25,000 require Finance Director approval and Legal sign-off within 48 hours.');
+  await d.page.getByText('Every request has an answer').waitFor();
+  console.log(`Long sentence: ${await d.headline.textContent()}, 0 undecided`);
+  if (process.env.SHOTS) await d.page.screenshot({ path: `${process.env.SHOTS}/long-sentence.png` });
+  assert.deepEqual(d.errors, []);
 } finally {
   await browser.close();
   await new Promise((done) => server.httpServer.close(done));

@@ -150,7 +150,7 @@ export function useRehearsal(bridge) {
     setStatus('error');
   };
 
-  const load = async (input, { keep = false } = {}) => {
+  const load = async (input, { keep = false, first = false } = {}) => {
     const ticket = ++sequence.current;
     setStatus('loading');
     setError(null);
@@ -166,6 +166,8 @@ export function useRehearsal(bridge) {
       if (keep) setData((d) => ({ ...d, graphEdges: { ...d.graphEdges, space: { status: 'unavailable', linkedTeams: [] } } }));
       return response;
     }
+    // An empty first search is replaced by the sample at once; showing it would tear down a rule being typed.
+    if (first && !response.data?.requests?.length) return response;
     source.current = input;
     if (response.data?.liveTeams?.teams?.length) setLiveTeams(response.data.liveTeams);
     if (input.mode !== 'ledger' || !input.fallback) setJiraFallback(null);
@@ -283,6 +285,12 @@ export function useRehearsal(bridge) {
     bump();
   };
 
+  // Text still waiting to be read when the editor leaves the screen is kept, without changing the chosen draft.
+  const keepCustomText = (text) => {
+    histories.current.set('custom', createHistory(compile(text)));
+    bump();
+  };
+
   // A suggested wording a person accepted: the new text, with switched-off sentences still off.
   const acceptWording = ({ text, off }) => {
     let next = compile(text);
@@ -351,7 +359,7 @@ export function useRehearsal(bridge) {
 
   // First load only: an empty Jira search shows the sample quarter with a banner instead of an empty box.
   const loadInitial = async () => {
-    const response = await load({ mode: 'jira' });
+    const response = await load({ mode: 'jira' }, { first: true });
     if (!response.ok || response.data?.requests?.length) return response;
     const jira = { jql: response.data?.jql ?? null, skipped: response.data?.skipped ?? 0 };
     const sample = await load({ mode: 'ledger', fallback: true });
@@ -395,7 +403,7 @@ export function useRehearsal(bridge) {
     packId, activePack, packs: POLICY_PACKS, selectPack,
     policies, policyId, selectPolicy,
     title: policies.find((p) => p.id === policyId)?.title ?? 'Your own policy',
-    setCustomText, acceptWording,
+    setCustomText, keepCustomText, acceptWording,
     ast, setAst,
     policy,
     undo: () => { history.undo(); bump(); },

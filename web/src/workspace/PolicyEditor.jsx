@@ -17,26 +17,34 @@ function Flash({ value }) {
   return <motion.i key={count.current} className="ws-flash" aria-hidden="true" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 1.4, delay: 0.3 }} />;
 }
 
-function CustomText({ source, ast, onText }) {
+function CustomText({ source, ast, onText, onLeave }) {
   const [draft, setDraft] = useState(source);
   const sent = useRef(source);
   const timer = useRef(null);
   const send = useRef(onText);
   send.current = onText;
+  const leave = useRef(onLeave);
+  leave.current = onLeave;
+  const waiting = useRef(null);
 
   // Follow edits made elsewhere (tokens, undo, reset) without overwriting what is being typed.
   useEffect(() => {
     if (source === sent.current) return;
     clearTimeout(timer.current);
+    waiting.current = null;
     sent.current = source;
     setDraft(source);
   }, [source]);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => {
+    clearTimeout(timer.current);
+    if (waiting.current !== null) leave.current(waiting.current);
+  }, []);
 
   const change = (value) => {
     setDraft(value);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => { sent.current = value; send.current(value); }, 150);
+    waiting.current = value;
+    timer.current = setTimeout(() => { waiting.current = null; sent.current = value; send.current(value); }, 150);
   };
   const understood = ast.clauses.filter((c) => c.kind !== 'unparsed').length;
   const lost = ast.clauses.filter((c) => c.enabled && c.kind === 'unparsed');
@@ -94,7 +102,7 @@ export default function PolicyEditor({ r, ast, status, decidingId, openKey, onOp
 
   return (
     <div className="ws-policy">
-      {custom && <CustomText source={r.ast.source} ast={r.ast} onText={r.setCustomText} />}
+      {custom && <CustomText source={r.ast.source} ast={r.ast} onText={r.setCustomText} onLeave={r.keepCustomText} />}
 
       <ol className={`ws-clauses${custom ? ' is-custom' : ''}`}>
         {shown.map((clause) => (
@@ -128,7 +136,7 @@ export default function PolicyEditor({ r, ast, status, decidingId, openKey, onOp
             {readAs(clause) && <p className="ws-read">{readAs(clause)}</p>}
             {notes.has(clause.id) && <Unread r={r} note={notes.get(clause.id)} />}
             {ast.diagnostics.filter((d) => d.clauseIds.at(0) === clause.id && d.severity !== 'info'
-              && !(notes.has(clause.id) && d.code === 'UNPARSED_CLAUSE')).map((d) => (
+              && !(notes.has(clause.id) && ['UNPARSED_CLAUSE', 'AMBIGUOUS_WORDING'].includes(d.code))).map((d) => (
               <p key={d.code + d.message} className="ws-diag">{d.message.replace(/\bc(\d+)\b/g, 'sentence $1')}</p>
             ))}
           </motion.li>
