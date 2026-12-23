@@ -1,0 +1,963 @@
+{
+  "description": "Second blind set: 40 verbatim sentences from 10 public purchasing policies not used before. Labelled by hand before the reader was run on any of them.",
+  "readerFrozenAt": "1f0d217",
+  "selectionRule": "select.mjs on the text of each policy; the four lowest SHA-256 digests, passing over only text damaged in extraction (listed in passedOver).",
+  "passedOver": [
+    {
+      "org": "Town of Goffstown, New Hampshire",
+      "sentence": "VERBAL QUOTATION GUIDELINES A minimum of 3 vendors shall be contacted for quotation.",
+      "why": "heading glued to the sentence"
+    },
+    {
+      "org": "Town of Fair Haven, Vermont",
+      "sentence": "Depending on when the bids are opened, the Town Manager should present a recommendation to the Se!ectboard for their consideration.",
+      "why": "a word damaged in extraction"
+    },
+    {
+      "org": "Xavier University of Louisiana",
+      "sentence": "ANIMALS All purchases of animals must be made under the supervision and with the written approval of the Director of the Xavier Animal Care Facility.",
+      "why": "heading glued to the sentence"
+    },
+    {
+      "org": "Three Counties Academy Trust",
+      "sentence": "Run a ‘mini-competition’ – where suppliers are asked to send a bid and the best one is chosen The framework agreement will state whether TCAT can select a preferred supplier itself or if a mini competition must be run.",
+      "why": "two sentences run together"
+    },
+    {
+      "org": "Blessed Edward Bamber Catholic Multi Academy Trust",
+      "sentence": "Orders Up to and Including £10,000 In purchasing all goods and services, budget holders should ensure that they review the use of existing resources and consider the cost, quality, reliability and availability.",
+      "why": "heading glued to the sentence"
+    },
+    {
+      "org": "Blessed Edward Bamber Catholic Multi Academy Trust",
+      "sentence": "Invitation to Tender If a restricted tender is to be used then an invitation to tender must be issued.",
+      "why": "heading glued to the sentence"
+    }
+  ],
+  "sentences": [
+    {
+      "id": "T001",
+      "sentence": "The Department Head shall submit a purchase order to the Town Administrator for approval.",
+      "source": {
+        "org": "Town of Hopkinton, New Hampshire",
+        "document": "Purchasing Policy (2010)",
+        "url": "https://www.hopkinton-nh.gov/sites/g/files/vyhlif716/f/uploads/purchasing_policy_08-16-2010.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": null,
+        "actions": [
+          {
+            "type": "purchase_order",
+            "who": null,
+            "count": null
+          },
+          {
+            "type": "approval",
+            "who": "Town Administrator",
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "T002",
+      "sentence": "BID CORRECTIONS: After the bid opening, the bidder may not amend, correct, modify, or change in any fashion a bid which would be contradictory to the interests of the Town of Hopkinton or fair competition.",
+      "source": {
+        "org": "Town of Hopkinton, New Hampshire",
+        "document": "Purchasing Policy (2010)",
+        "url": "https://www.hopkinton-nh.gov/sites/g/files/vyhlif716/f/uploads/purchasing_policy_08-16-2010.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "bids after the bid opening",
+        "amount": null,
+        "actions": [
+          {
+            "type": "prohibited",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "T003",
+      "sentence": "In the event less than three (3) quotations are available, evidence of the attempt to obtain them should be attached to the purchase order.",
+      "source": {
+        "org": "Town of Hopkinton, New Hampshire",
+        "document": "Purchasing Policy (2010)",
+        "url": "https://www.hopkinton-nh.gov/sites/g/files/vyhlif716/f/uploads/purchasing_policy_08-16-2010.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": null,
+        "actions": [
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "fewer than three quotations available"
+      }
+    },
+    {
+      "id": "T004",
+      "sentence": "DISTRIBUTION: One copy of the purchase order shall be given to the vendor, one to the Finance Department, and one maintained in the department files.",
+      "source": {
+        "org": "Town of Hopkinton, New Hampshire",
+        "document": "Purchasing Policy (2010)",
+        "url": "https://www.hopkinton-nh.gov/sites/g/files/vyhlif716/f/uploads/purchasing_policy_08-16-2010.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "copies of the purchase order",
+        "amount": null,
+        "actions": [
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "T005",
+      "sentence": "If the proposed contract period exceeds one year, the Invitation to Bid shall state: The amount of supplies or services required for the proposed contract period and whether such amount is the actual amount required, or an estimate.",
+      "source": {
+        "org": "Town of Goffstown, New Hampshire",
+        "document": "Purchasing Policy (amended 2022)",
+        "url": "https://goffstownnh.gov/DocumentCenter/View/1453/PurchasingPolicyAmended01242022",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "invitations to bid",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "contract period exceeds one year"
+      }
+    },
+    {
+      "id": "T006",
+      "sentence": "The Select Board must approve all bid specifications.",
+      "source": {
+        "org": "Town of Goffstown, New Hampshire",
+        "document": "Purchasing Policy (amended 2022)",
+        "url": "https://goffstownnh.gov/DocumentCenter/View/1453/PurchasingPolicyAmended01242022",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "bid specifications",
+        "amount": null,
+        "actions": [
+          {
+            "type": "approval",
+            "who": "Select Board",
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "T007",
+      "sentence": "If a state contract or cooperative purchasing is used, no sealed bid or RFP will be required.",
+      "source": {
+        "org": "Town of Goffstown, New Hampshire",
+        "document": "Purchasing Policy (amended 2022)",
+        "url": "https://goffstownnh.gov/DocumentCenter/View/1453/PurchasingPolicyAmended01242022",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "sealed bid or RFP not required when a state contract or cooperative purchasing is used"
+      }
+    },
+    {
+      "id": "T008",
+      "sentence": "Section 5.7 Quantities and Price shall apply to vendor list bid procedures.",
+      "source": {
+        "org": "Town of Goffstown, New Hampshire",
+        "document": "Purchasing Policy (amended 2022)",
+        "url": "https://goffstownnh.gov/DocumentCenter/View/1453/PurchasingPolicyAmended01242022",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "T009",
+      "sentence": "Once the deadline for bid proposals has passed, the Town Manager is authorized to open the bids prior to the Selectboard's review and approval in order to expedite the board's review.",
+      "source": {
+        "org": "Town of Fair Haven, Vermont",
+        "document": "Purchase Policy",
+        "url": "https://fairhavenvt.gov/wp-content/uploads/2023/01/Purchase-Policy.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "opening bids before the review",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": "Town Manager",
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "after the deadline for proposals"
+      }
+    },
+    {
+      "id": "T010",
+      "sentence": "No staff member, including the Town Manager, will use reserve funds for discretionary expenditures without the express approval of the Selectboard.",
+      "source": {
+        "org": "Town of Fair Haven, Vermont",
+        "document": "Purchase Policy",
+        "url": "https://fairhavenvt.gov/wp-content/uploads/2023/01/Purchase-Policy.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "reserve funds for discretionary expenditures",
+        "amount": null,
+        "actions": [
+          {
+            "type": "approval",
+            "who": "Selectboard",
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "T011",
+      "sentence": "Competitive bidding may be conducted either by \"open\" bidding (i.e., the sealed bids are opened in full view of all who may wish to witness the bid opening) or by \"closed\" bidding (i.e., the sealed bids are opened in the presence of only authorized persons).",
+      "source": {
+        "org": "Town of Fair Haven, Vermont",
+        "document": "Purchase Policy",
+        "url": "https://fairhavenvt.gov/wp-content/uploads/2023/01/Purchase-Policy.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "open or closed bidding are both allowed"
+      }
+    },
+    {
+      "id": "T012",
+      "sentence": "In addition, the offer or proposal contains any bond for performance, insurance and any other detail required by the proposal to purchase.",
+      "source": {
+        "org": "Town of Fair Haven, Vermont",
+        "document": "Purchase Policy",
+        "url": "https://fairhavenvt.gov/wp-content/uploads/2023/01/Purchase-Policy.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "T013",
+      "sentence": "Therefore, all goods offered for purchase to the University must be labeled by the contractor in compliance with the provisions of the Act.",
+      "source": {
+        "org": "Xavier University of Louisiana",
+        "document": "Procurement Policy",
+        "url": "https://www.xula.edu/cashiers-office/xula-procurement-policy.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "goods offered for purchase",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "labelled by the contractor"
+      }
+    },
+    {
+      "id": "T014",
+      "sentence": "The Procurement Department may suggest the individual who should be contacted, or it may determine that it is not suitable for demonstration within the University.",
+      "source": {
+        "org": "Xavier University of Louisiana",
+        "document": "Procurement Policy",
+        "url": "https://www.xula.edu/cashiers-office/xula-procurement-policy.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "T015",
+      "sentence": "However, even if the requirement for the waiver of advertisement is granted, the Procurer must still competitively procure the goods, equipment and/or services.",
+      "source": {
+        "org": "Xavier University of Louisiana",
+        "document": "Procurement Policy",
+        "url": "https://www.xula.edu/cashiers-office/xula-procurement-policy.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": null,
+        "actions": [
+          {
+            "type": "competitive_bid",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "even if advertisement is waived"
+      }
+    },
+    {
+      "id": "T016",
+      "sentence": "In such cases the text of the terms and conditions in the Specifications must include the following clause: All multi-year contracts will be subject to the availability annually of sufficient funds as may be required to meet the extended obligation.",
+      "source": {
+        "org": "Xavier University of Louisiana",
+        "document": "Procurement Policy",
+        "url": "https://www.xula.edu/cashiers-office/xula-procurement-policy.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "multi-year contracts",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "the specifications must carry this clause"
+      }
+    },
+    {
+      "id": "T017",
+      "sentence": "Purchasing decisions should be made free from any actual, potential, or perceived conflicts of interest.",
+      "source": {
+        "org": "Syracuse University",
+        "document": "Purchasing Policy",
+        "url": "https://policies.syr.edu/policies/administrative-and-financial/purchasing-policy",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "purchasing decisions",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "free from conflicts of interest"
+      }
+    },
+    {
+      "id": "T018",
+      "sentence": "When an emergency situation occurs, an authorized Purchasing Department representative may make a commitment to a vendor without a formal purchase order.",
+      "source": {
+        "org": "Syracuse University",
+        "document": "Purchasing Policy",
+        "url": "https://policies.syr.edu/policies/administrative-and-financial/purchasing-policy",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "emergency",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": "authorized Purchasing Department representative",
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "may commit without a formal purchase order"
+      }
+    },
+    {
+      "id": "T019",
+      "sentence": "As set forth in this policy, certain purchasing transactions require competitive bids.",
+      "source": {
+        "org": "Syracuse University",
+        "document": "Purchasing Policy",
+        "url": "https://policies.syr.edu/policies/administrative-and-financial/purchasing-policy",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "certain purchasing transactions",
+        "amount": null,
+        "actions": [
+          {
+            "type": "competitive_bid",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "T020",
+      "sentence": "If there are limited sources of supply, purchases may be approved without two or more bids, but the department must justify the purchase with a Non –Competitive justification form.",
+      "source": {
+        "org": "Syracuse University",
+        "document": "Purchasing Policy",
+        "url": "https://policies.syr.edu/policies/administrative-and-financial/purchasing-policy",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "limited sources of supply",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          },
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "may be approved without two or more bids, with a justification form"
+      }
+    },
+    {
+      "id": "T021",
+      "sentence": "In addition to the information normally required for processing, this requisition must also note the purchase order number issued by Materials Management, the date issued, and the words \"Confirmation Only, Do Not Duplicate\" as a note to buyer on the form.",
+      "source": {
+        "org": "Tulane University",
+        "document": "Purchasing Policy and Procedures Manual",
+        "url": "https://policy.tulane.edu/node/3057",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "this requisition",
+        "amount": null,
+        "actions": [
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "T022",
+      "sentence": "Any exception to three participating vendors should be documented by Materials Management.",
+      "source": {
+        "org": "Tulane University",
+        "document": "Purchasing Policy and Procedures Manual",
+        "url": "https://policy.tulane.edu/node/3057",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "exceptions to three participating vendors",
+        "amount": null,
+        "actions": [
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "T023",
+      "sentence": "The Procurement Services Department has final responsibility in determining whether an item should be handled in this manner and may require additional justification for audit purposes and additional compliance due to grant funded procurements where other stipulations may be present and required under.",
+      "source": {
+        "org": "Tulane University",
+        "document": "Purchasing Policy and Procedures Manual",
+        "url": "https://policy.tulane.edu/node/3057",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "T024",
+      "sentence": "With respect to federally funded grants (governed by the Uniform Guidance) or contracts (governed by FAR), a cost analysis will be required, which must also examine profit as a separate element.",
+      "source": {
+        "org": "Tulane University",
+        "document": "Purchasing Policy and Procedures Manual",
+        "url": "https://policy.tulane.edu/node/3057",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "federally funded grants or contracts",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "cost analysis that also examines profit"
+      }
+    },
+    {
+      "id": "T025",
+      "sentence": "Yale University personnel must purchase goods and services in accordance with this policy and applicable federal and state laws.",
+      "source": {
+        "org": "Yale University",
+        "document": "3201 General Purchasing",
+        "url": "https://your.yale.edu/policies-procedures/3201-general-purchasing",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": null,
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "in accordance with the policy and laws"
+      }
+    },
+    {
+      "id": "T026",
+      "sentence": "In order to purchase goods or services from a Supplier that is not a University Preferred Supplier (listed in the University Buying Guide) that exceeds the Small Purchase Threshold but does not exceed $250,000, price or rate quotations must be obtained from an adequate number of qualified sources.",
+      "source": {
+        "org": "Yale University",
+        "document": "3201 General Purchasing",
+        "url": "https://your.yale.edu/policies-procedures/3201-general-purchasing",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "suppliers that are not University Preferred Suppliers",
+        "amount": {
+          "min": null,
+          "minInclusive": false,
+          "max": 250000,
+          "maxInclusive": true,
+          "currency": "USD",
+          "per": null
+        },
+        "actions": [
+          {
+            "type": "quotes",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "above the Small Purchase Threshold"
+      }
+    },
+    {
+      "id": "T027",
+      "sentence": "Approves Purchase Orders and signs purchase contracts based on internal approval limits and signature authority delegation.",
+      "source": {
+        "org": "Yale University",
+        "document": "3201 General Purchasing",
+        "url": "https://your.yale.edu/policies-procedures/3201-general-purchasing",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "T028",
+      "sentence": "Once a Supplier Gateway account has been approved, the Supplier is responsible for maintaining their account information, as needed.",
+      "source": {
+        "org": "Yale University",
+        "document": "3201 General Purchasing",
+        "url": "https://your.yale.edu/policies-procedures/3201-general-purchasing",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "T029",
+      "sentence": "For the purposes of reporting to, and approval by, the DfE, related party transactions will not include salaries and other payments made by TCAT to a person under a contract of employment through TCAT’s payroll.",
+      "source": {
+        "org": "Three Counties Academy Trust",
+        "document": "Tendering and Procurement Policy",
+        "url": "https://files.schudio.com/three-counties-academy-trust/files/documents/FI8_Tendering_and_Procurement_Policy_.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "T030",
+      "sentence": "Where a relevant approved supplier list exists, approved suppliers will be used unless written permission is received from the Trust Board outlining the reasons for using an alternative supplier.",
+      "source": {
+        "org": "Three Counties Academy Trust",
+        "document": "Tendering and Procurement Policy",
+        "url": "https://files.schudio.com/three-counties-academy-trust/files/documents/FI8_Tendering_and_Procurement_Policy_.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "where an approved supplier list exists",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": "written permission from the Trust Board",
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "T031",
+      "sentence": "Suppliers will be required to submit documents in marked brown envelopes clearly stating they are tender documents.",
+      "source": {
+        "org": "Three Counties Academy Trust",
+        "document": "Tendering and Procurement Policy",
+        "url": "https://files.schudio.com/three-counties-academy-trust/files/documents/FI8_Tendering_and_Procurement_Policy_.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "tender documents",
+        "amount": null,
+        "actions": [
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "in marked envelopes"
+      }
+    },
+    {
+      "id": "T032",
+      "sentence": "When seeking approval, TCAT will ensure that it has the relevant information about the supplier, including the supplier’s name, address and company number.",
+      "source": {
+        "org": "Three Counties Academy Trust",
+        "document": "Tendering and Procurement Policy",
+        "url": "https://files.schudio.com/three-counties-academy-trust/files/documents/FI8_Tendering_and_Procurement_Policy_.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "when seeking approval",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "has the relevant information about the supplier"
+      }
+    },
+    {
+      "id": "T033",
+      "sentence": "SIPs should include cost estimates, both capital and revenue, associated with the achievement of each objective, including success criteria against which achievement can be measured.",
+      "source": {
+        "org": "Blessed Edward Bamber Catholic Multi Academy Trust",
+        "document": "Financial Regulations",
+        "url": "https://files.schudio.com/blessed-edward-bamber-catholic-mat/files/documents/Financial_Regulations.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "T034",
+      "sentence": "The Trust Board must ensure appropriate action is being taken to maintain financial viability including addressing variances between the budget and actual income and expenditure.",
+      "source": {
+        "org": "Blessed Edward Bamber Catholic Multi Academy Trust",
+        "document": "Financial Regulations",
+        "url": "https://files.schudio.com/blessed-edward-bamber-catholic-mat/files/documents/Financial_Regulations.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "T035",
+      "sentence": "To avoid any misunderstanding that might arise, all members, the Trust Board, leadership team and staff with significant financial or spending powers are required to declare any financial interests they have in companies or individuals from whom the Trust may purchase goods or services.",
+      "source": {
+        "org": "Blessed Edward Bamber Catholic Multi Academy Trust",
+        "document": "Financial Regulations",
+        "url": "https://files.schudio.com/blessed-edward-bamber-catholic-mat/files/documents/Financial_Regulations.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "members, board, leadership and staff with spending powers",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "declare financial interests"
+      }
+    },
+    {
+      "id": "T036",
+      "sentence": "The signature sign off on the form details the order in which the list should be signed and approved.",
+      "source": {
+        "org": "Blessed Edward Bamber Catholic Multi Academy Trust",
+        "document": "Financial Regulations",
+        "url": "https://files.schudio.com/blessed-edward-bamber-catholic-mat/files/documents/Financial_Regulations.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": false,
+      "expected": null
+    },
+    {
+      "id": "T037",
+      "sentence": "All receipts are to include a brief explanation of the purchase, BARS code, the purchaser’s initials, and shall be submitted to Accounts Payable immediately following a purchase.",
+      "source": {
+        "org": "Spokane County Fire District 8",
+        "document": "10.02.08 Purchasing Control",
+        "url": "https://www.scfd8.org/wp-content/uploads/2024/11/10.02.08-Purchasing-Control.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "receipts",
+        "amount": null,
+        "actions": [
+          {
+            "type": "documentation",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "T038",
+      "sentence": "Works estimated to cost less than $50,000 may be awarded using the limited public works process provided under RCW 39.04.155 (3).",
+      "source": {
+        "org": "Spokane County Fire District 8",
+        "document": "10.02.08 Purchasing Control",
+        "url": "https://www.scfd8.org/wp-content/uploads/2024/11/10.02.08-Purchasing-Control.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "works",
+        "amount": {
+          "min": null,
+          "minInclusive": false,
+          "max": 50000,
+          "maxInclusive": false,
+          "currency": "USD",
+          "per": null
+        },
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "may use the limited public works process"
+      }
+    },
+    {
+      "id": "T039",
+      "sentence": "Quotations shall be open to public inspection and available by electronic request after an award is made.",
+      "source": {
+        "org": "Spokane County Fire District 8",
+        "document": "10.02.08 Purchasing Control",
+        "url": "https://www.scfd8.org/wp-content/uploads/2024/11/10.02.08-Purchasing-Control.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "quotations after an award",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": null
+      }
+    },
+    {
+      "id": "T040",
+      "sentence": "A lost or stolen fuel card shall to be reported immediately to the Finance Manager/Executive Assistant.",
+      "source": {
+        "org": "Spokane County Fire District 8",
+        "document": "10.02.08 Purchasing Control",
+        "url": "https://www.scfd8.org/wp-content/uploads/2024/11/10.02.08-Purchasing-Control.pdf",
+        "retrieved": "2026-12-23"
+      },
+      "statesSpendingRule": true,
+      "expected": {
+        "scope": "lost or stolen fuel card",
+        "amount": null,
+        "actions": [
+          {
+            "type": "other",
+            "who": null,
+            "count": null
+          }
+        ],
+        "alternatives": null,
+        "exceptions": null,
+        "deadline": null,
+        "otherConditions": "reported to the Finance Manager/Executive Assistant"
+      }
+    }
+  ]
+}

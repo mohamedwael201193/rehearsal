@@ -18,6 +18,8 @@ Limits of the sample: a person chose where to start and stop in each policy, and
 - **Labels:** written before the run. `quotes` is used for a stated number of quotes or bids, `documentation` for papers and records that must be made or handed in, `prohibited` for bans and "only", `other` for any other duty or permission. An approval names who approves, when the sentence does.
 - **Scoring:** the script in `test/policy-sentence-score.mjs` and the definitions below, run once. A sentence kept in its own words counts as correct only when the kind of duty and every amount, number, approver and exception is right. Kept whole without the right kind is a miss. Reading a non-rule as a duty is wrong.
 
+`locked-40-v2.json` SHA-256: `e3b5c792ff23611b9982bc0a59f5d9478da37c7781446024ee9c39702a3847b5`. 40 sentences from 10 organisations; 30 state a rule. Locked before the reader was run on any of them; the reader is the one in commit `1f0d217`.
+
 Policies read while building, and so barred from the second set: Central State University, University of Hartford, Hamilton College, University of Louisville, City of Alcoa, City of American Canyon, City of Traverse City, IFM, St Joseph's (Emmaus), Culture&, Magistrates Association, Washington State School for the Blind, Butte County Office of Education, Hall County Schools, UT Dallas, South West College, Atlantic Technological University, Marino Institute of Education, Cal Poly Pomona Foundation, Happy Valley Family Center, St. Mary's University.
 
 ## Scoring, fixed before the first run
