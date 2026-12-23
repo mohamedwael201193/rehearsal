@@ -4,7 +4,7 @@
 
 **See which past purchase requests a new spending rule would change, before you publish it.** Rehearsal is a Forge app for Jira and Confluence, for finance, procurement and operations leads.
 
-Write the rule in short sentences. The first screen answers three things: what the rule says, how many past requests would get a different answer and for how much money, and which requests it cannot decide and what each one is missing. After you publish, a weekly check lists requests that were decided differently from the rule.
+Write the rule in short sentences. The first screen answers three things: what the rule says, how many past requests would get a different answer and for how much money, and which requests it cannot decide and what each one is missing. After you publish, an approval gate on the Jira workflow holds requests to the rule, and a weekly check lists those decided differently.
 
 <img src="docs/screenshots/01-first-screen.png" alt="First screen: the draft rule, 21 of 48 past requests would change, $40,621, and three requests that cannot be decided with the missing fact named" width="100%">
 
@@ -14,7 +14,7 @@ Write the rule in short sentences. The first screen answers three things: what t
 
 - **Install (production, needs a Jira administrator):** [judge installation link](https://developer.atlassian.com/console/install/61cb3d9c-49e4-4072-8f75-c5c442b275e7?signature=AYABeAhdgAMM8h9Ggiulv%2F2851cAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB2YKVmKwjG%2BFGpQxjcz6mVgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDAzeP9pzST5r7mm%2FRgIBEIA7l1WgmN%2FoOgtV%2BLOYt7aAVippcrcRPO23rYMQddyI3fOLi%2Fv4dQZAaVi0wSVHiytxOzhfcAUDwUMahXYAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH1iZg5t7qtk7ILwF3nZCz2AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMa9RduWvOxY%2BKJEifAgEQgDviaZhYicx2TXfI6%2FY%2FObM9a6QqW4NGK6RzOcU704nXwiIIlWRSwIgcA%2F444iMbDBi4L5%2FXfM3wDfuSbAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbZ8zGERrBG8fAELUwd1s0EAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAy0OsxFSI4IL2qEzjUCARCAOwsqHNO81HLAJU9kCCXoTiIWyLj56PybTj5%2FhP9v77nVg2jHtmpAcUsCHDYlCh%2FygKOVUiwdYtMOu4tiAgAAAAAMAAAQAAAAAAAAAAAAAAAAAG%2FtrwL2i4GLl%2BBcxHoQkML%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIqH%2Bq9uPMqwaqbb7rtHX8pJEu8ygUK16aLdgNZCH1FzYPS3Y7BcUqOa%2FX20qgVMabtw5atf2jZLeD6KUfoPYt6qwI%3D&product=jira&product=confluence)
 - **No install:** [web demo](https://rehearsal-policy.vercel.app). It runs the same engine on sample data; it is not connected to Jira.
-- **Builds:** production 3.5.0 and development 4.8.0, both from commit `e3a8be0`. The changes on this branch are not deployed yet, so the install link and web demo show the earlier build.
+- **Builds:** production 4.1.0 and development 6.3.0, both from commit `c14ce33`, as is the web demo.
 - **Video:** not recorded yet.
 
 ## Proof
@@ -23,26 +23,37 @@ Each figure has its own data set and its own count. They measure different thing
 
 | What was measured | Data | Result | Reproduce |
 |---|---|---|---|
-| Reading real policy sentences, blind | 40 sentences from 10 public organisations, locked by hash after the reader was frozen, scored once | **19 of 30** rules read (63%; target 80%, missed). **7 wrong readings** (target 0, missed): one limit turned around, since fixed, and 6 sentences without a rule kept as duties. None of them decides a request | `node --test test/policy-sentences-locked-v2.test.mjs` |
-| The same, first reader | 40 earlier sentences from 11 organisations | 5 of 32 rules read (16%), 0 wrong | [all results](test/fixtures/policy-sentences/README.md) |
+| Reading real policy sentences, blind, with the second reading | 40 sentences from 16 public organisations, locked by hash before the reader was run on them, scored once | **30 of 34** rules read (88%; target 88%, met). **5 wrong readings** (target at most 1, missed). None of them decides a request | `node --test test/policy-sentences-locked-v3.test.mjs` |
+| The same sentences, the app's own reader alone | As above | 16 of 34 rules read (47%), 6 wrong | As above |
+| Two earlier blind sets, the app's own reader | 40 sentences from 10 organisations, and 40 from 11 | 19 of 30 rules, 7 wrong; before that 5 of 32, 0 wrong | [all results](test/fixtures/policy-sentences/README.md) |
+| Getting past the approval gate | 40 scripted attacks: false labels, amounts changed after approval, missing facts, forged and copied receipts, the wrong approver. Jira, storage and the graph are stand-ins | **40 of 40** blocked, and 6 of 6 honest requests pass. With one check taken out at a time, its attack gets through: 37 of 37 | `npm run attacks` |
 | Replay on real spending records | 581 purchase orders of the District of Columbia. Public records, not a customer | Raising a $10,000 limit to $25,000 changes **54 of 581** answers, **$959,243**; 0 undecided. A separate calculation agrees on 581 of 581 | `npm run replay:public` |
 | What team data decides | The same 581 records, publishing agency standing in for team | **0** undecided with the agency known, **79** without it | `npm run replay:public` |
 | What Teamwork Graph decides | 48 invented requests, goal-backed draft | Undecided: **2** with the full graph, **6** without teams, **21** without goal links, **23** without both | `npm run proof` (`goalAblation`) |
 | Same answer alone or in a batch | 1,000 random batches of 72 generated requests, mocked graph with failed and hidden reads | Every answer equals the single check | `npm test` |
-| Automated tests | This repository | **555** tests, including **23,000** generated cases, and **27** verifier checks | `npm test && npm run verify` |
+| Automated tests | This repository | **580** tests, including **23,000** generated cases, and **27** verifier checks | `npm test && npm run verify` |
 
 The purchase orders come from the Office of Contracting and Procurement under CC BY 4.0. The what-if limit is ours, not the District's. Source, licence, omissions and file hash: [data/public](data/public/README.md). Sentence sources, scoring rules and every miss: [policy-sentences](test/fixtures/policy-sentences/README.md).
 
-**Seen live in Jira** on 22 December 2026, on an earlier build (development 4.1.0), with 13 demonstration issues: a goal-backed draft changed 7 of 13 answers, $27,350. Undecided requests went from 3 with the full graph to 5 without teams, 8 without goal links and 9 without the graph.
+**Seen live in Jira** on 23 December 2026, development build, in a company-managed project with the gate on its Done transition:
+
+- Blocked: no amount on the request; $7,500 carrying the labels `rehearsal-approved` and `finance-approved`; gift cards, which the rule refuses; $900 without a signature.
+- Allowed: $90, which the rule approves by itself, and a request signed by a member of the Finance team.
+- Blocked after a signature: the amount raised, the receipt copied to another request, the receipt edited, and a forged signature.
+
+Team facts were read live from Teamwork Graph as the person moving the issue. The approvals were signed through a temporary test hook that called the app's own signing code; the button in Rule check was tested in a browser against the same server code, not yet by a person in Jira.
+
+On 22 December, on an earlier build with 13 demonstration issues, a goal-backed draft changed 7 of 13 answers, $27,350. Undecided requests went from 3 with the full graph to 5 without teams, 8 without goal links and 9 without the graph.
 
 ## How it works
 
-1. **Read.** Each sentence becomes a typed rule: scope, amount, condition, approvers. A long policy sentence that states a duty is kept in its own words, with the amount, approver, quotes or papers it names; it is shown for a person to check and decides nothing. Any other sentence that is not fully understood is marked and not applied. Where a supported wording is close, the app offers it, and nothing changes until a person accepts it.
+1. **Read.** Each sentence becomes a typed rule: scope, amount, condition, approvers. A long policy sentence that states a duty is kept in its own words, with the amount, approver, quotes or papers it names; it is shown for a person to check and decides nothing. Any other sentence that is not fully understood is marked and not applied. For those sentences you can ask Forge's language model for a second reading. Code then checks that every part it names is in the sentence and that amounts agree, and a person accepts it or not. An accepted reading is also only a duty that decides nothing.
 2. **Collect.** Amount, supplier, category and approver come from Jira fields or labelled lines. Where there are none, fixed patterns read the summary, description and comments. Receipts say which: "Jira field" or "extracted from description". Two competing amounts, or an estimate, leave the fact unknown, and "approved by" in the text is never counted as a decision.
 3. **Replay.** The rule runs on past requests with ordinary code: no model call, clock or randomness. A missing fact gives **undecided**, with the fact named.
 4. **Decide.** A person answers the undecided requests. Publishing is blocked while a sentence is unread or a request is undecided.
 5. **Publish.** The rule goes to Confluence with a tamper-evident SHA-256 digest of its inputs. The digest shows that inputs match; it does not show who ran it.
-6. **Check weekly.** Requests that drifted from the rule, caps close to their limit, and requests with missing data.
+6. **Hold the line.** The workflow gate described below.
+7. **Check weekly.** Requests that drifted from the rule, caps close to their limit, and requests with missing data.
 
 Rules it reads:
 
@@ -53,13 +64,24 @@ Rules it reads:
 
 <p align="center"><img src="assets/diagram-architecture.svg" alt="Architecture: Jira, Confluence and Rovo surfaces, the Forge app, Teamwork Graph and the shared engine" width="100%"></p>
 
+## The approval gate
+
+A Jira administrator adds **Rehearsal spending policy gate** as a validator on a workflow transition. A request then moves only if the published rule approves it by itself, or everyone the rule names has signed.
+
+- **It fails closed.** No published rule, a missing fact, an unread sentence or a check that could not finish all block, and the message names the reason.
+- **Labels and comments prove nothing.** An approver signs in **Rule check** on the issue. The receipt is signed with HMAC-SHA256, with a key kept in Forge's secret storage. It covers the issue, rule, amount, currency, other request facts, approver, team and expiry (30 days). If any of them changes, the receipt stops counting.
+- **Roles come from Atlassian teams.** An administrator picks the team that approves for each role in the rule. The approver's membership is read from Teamwork Graph when they sign and again at the gate. Requesters cannot approve their own requests.
+- **Team and goal facts are read at the gate** as the person moving the issue. If that read fails, facts signed within the last day by someone's Rule check are used. If there are none, the transition is blocked.
+
+A project outside the rule's project is not checked. Anyone who can edit the workflow can remove the gate, and a signature proves what this app recorded, not a legal signature.
+
 ## Teamwork Graph
 
-Five queries run as the viewing person, with that person's access.
+**Read.** Five queries run with the access of the person viewing, signing or moving the issue.
 
 | Query | Effect |
 |---|---|
-| `atlassianUserInTeams` | Decides rules that name a team |
+| `atlassianUserInTeams` | Decides rules that name a team, and who may sign an approval |
 | `jiraWorkItemGoals` | Decides rules that need a linked goal |
 | `atlassianGoalUpdates` | Decides rules on goal health |
 | `atlassianTeamMembers` | Lists team rosters for reference; changes no verdict |
@@ -67,9 +89,20 @@ Five queries run as the viewing person, with that person's access.
 
 A failed, partial or hidden read leaves the request undecided. A completed read that finds no goal counts as "not linked", and the app warns when no request has a visible goal.
 
+**Write.** The `graph:connector` module writes two kinds of `atlassian:document`:
+
+| Object | Linked to | Who can read it |
+|---|---|---|
+| Published rule | The Jira issues approved under it; its address is the Confluence page | Everyone on the site |
+| Signed approval | Its Jira issue, and the rule it was signed under | The approver, the requester and the publisher |
+
+An object counts as written only when the graph lists it as accepted. Refused or failed objects are tried 5 times over about 15 hours, then set aside with the reason until an administrator sends them again. **Jira & Setup** shows accepted, waiting and set-aside objects and reads the newest back. The gate also reads a receipt's copy: one that differs or was withdrawn does not count. The graph has no association from a document to a Confluence page, so that link is the object's address.
+
+An organisation administrator has to connect it once, in Atlassian Administration → Apps → your site → Connected apps → Rehearsal → Connections. Until then objects wait, and the gate works without them.
+
 ## Rovo and MCP
 
-- **Rovo agent**, Rehearsal Policy Advisor, four read-only actions: rehearse a draft, check an issue, measure what the graph decides, list this week's drift. Try: "Rehearse: Requests over $5,000 need VP approval. Everything else goes to Finance."
+- **Rovo agent**, Rehearsal Policy Advisor, four read-only actions: rehearse a draft, check an issue and its approvals, measure what the graph decides, list this week's drift. Try: "Rehearse: Requests over $5,000 need VP approval. Everything else goes to Finance."
 - **MCP server:** `npm run mcp`, five read-only tools over stdio. Four use supplied or sample requests; `rehearsal_rehearse_live_jira` reads Jira with your own API token.
 
 Both use the engine the app uses, and neither can publish a rule or change an issue.
@@ -81,7 +114,7 @@ Node 24 or later.
 ```bash
 git clone https://github.com/mohamedwael201193/rehearsal.git && cd rehearsal
 npm ci && npm ci --prefix web
-npm test && npm run verify
+npm test && npm run verify && npm run attacks
 npm run build:web      # web demo
 npm run build:forge    # interface for Jira and Confluence
 forge deploy -e development
@@ -93,13 +126,14 @@ forge install --site <your-site> --product jira
 ## Limits
 
 - The four built-in packs hold invented requests. No customer has used Rehearsal yet.
-- About a third of the rules in an unseen policy are still not read, and a general remark can be kept as a duty (first row of the proof table). A rule that should decide requests works best as a short sentence like the examples above.
-- Reading facts from ticket text is tested on tickets we wrote to be messy, not on a customer's, and has not been seen live.
+- Even with the second reading, about one sentence in seven of an unseen policy was misread or left unread (6 of 40, first row of the proof table), and the expected answers were labelled by automated passes, not checked by a person before the run. That is why a reading has to be accepted, and why a long sentence never decides a request. A rule that should decide requests works best as a short sentence like the examples above.
+- The second reading uses Forge LLM. Forge gives an app without a paid listing $1.00 of use per hour, about 220 sentences, shared by every site that installed it. After that the button says to try later; nothing else depends on it.
+- Reading facts from ticket text is tested on tickets we wrote to be messy, not on a customer's.
 - Rules are read in English. Other currencies than USD, EUR and GBP stay undecided.
-- Event triggers, the weekly digest and the optional approval gate have no signed-in person, so they never read the graph. The gate blocks clear violations only.
+- Event triggers and the weekly digest have no signed-in person, so they never read the graph.
 - Period totals read up to 300 earlier issues; beyond that a cap stays undecided.
-- Not yet seen live: a Rovo chat, a delivered weekly page, a space with linked teams, and a goal-health rule changing an answer. Tests cover them with mocked replies.
+- Not yet seen live: the graph connector writing objects (it waits for an organisation administrator to connect it), a Rovo chat, a delivered weekly page, a space with linked teams, and a goal-health rule changing an answer. Tests cover them with mocked replies.
 
-The manifest declares no external hosts. Every scope is listed in [manifest.yml](manifest.yml).
+The manifest declares no external hosts, and the language model runs on Atlassian's platform. Every scope is listed in [manifest.yml](manifest.yml).
 
 [MIT License](LICENSE) · Copyright (c) 2026 Mohamed Wael
