@@ -2,6 +2,7 @@
 import { LEDGER_LABEL } from '../../../src/data/q4-finance-ledger.js';
 
 import { approverOf, fxLines, periodLine, periodTotals } from '../workspace/cw33.js';
+import { sourceRows } from '../../../src/engine/fact-sources.js';
 import { fxNote } from '../../../src/engine/fx.js';
 
 export const COLUMNS = 42;
@@ -154,6 +155,8 @@ export function buildReceipt({
   rows.push({ type: 'rule', dashed: true }, { type: 'heading', text: 'People' });
   rows.push(...peopleRows(differs ? null : result.audienceGap));
   if (!differs) rows.push({ type: 'heading', text: 'Teams came from' }, ...provenanceRows(requests));
+  const facts = differs ? [] : sourceRows(requests);
+  if (facts.length) rows.push({ type: 'heading', text: 'Facts came from' }, ...facts.map(([label, count]) => ({ type: 'pair', label, value: plural(count, 'request', 'requests') })));
   rows.push({ type: 'rule', dashed: true }, { type: 'heading', text: 'Data source' }, { type: 'text', text: dataLabel });
   if (run?.skipped) rows.push({ type: 'text', text: `${plural(run.skipped, 'issue', 'issues')} skipped` });
   if (run?.truncated) rows.push({ type: 'text', text: 'The search was cut off at its limit' });

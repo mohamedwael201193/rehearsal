@@ -243,6 +243,7 @@ export function createRovoActions(deps) {
       ...(check.notMentioned ? { notMentioned: check.notMentioned } : {}),
       ...(check.periodSpend ? { periodSpend: check.periodSpend } : {}),
       ...(check.fx ? { fx: check.fx } : {}),
+      ...(check.factSources ? { factSources: check.factSources } : {}),
       decidingSentence: check.decidingSentence === null ? null : clip(check.decidingSentence),
       missingFacts: check.missingFacts,
       ...(check.notUnderstood?.length ? { notUnderstood: check.notUnderstood.slice(0, MAX_ROWS).map((s) => clip(s)) } : {}),

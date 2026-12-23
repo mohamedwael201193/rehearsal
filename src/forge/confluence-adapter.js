@@ -1,6 +1,7 @@
 // Confluence v2 pages, read and written as whoever the injected request function acts for.
 import { route } from '@forge/api';
 import { httpHint } from './http.js';
+import { sourceRows } from '../engine/fact-sources.js';
 
 // Visible paragraphs, because Confluence drops HTML comments from storage format.
 export const START_MARKER = '[Rehearsal receipt: start]';
@@ -92,6 +93,7 @@ export function renderReceiptStorage({ wording = '', result, requests = [], deci
       ['Label', label],
       ...(graph ? [['Team lookup', graph]] : []),
       ...Object.entries(provenance).map(([k, v]) => [`Team provenance ${k}`, v]),
+      ...sourceRows(requests),
       ['People with a manual team override', overrideCount],
       ...(sampled ? [['Requesters assigned by sample issues', sampled]] : [])
     ]),

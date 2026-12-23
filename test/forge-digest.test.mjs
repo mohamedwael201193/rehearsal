@@ -59,10 +59,11 @@ test('history: only for cap rules; truncated or unreadable gives none', async ()
   assert.deepEqual(await historyFor(cap, { id: '1' }, { jira: jira({ requests: [{ id: '1' }, { id: '2' }] }) }), { history: [{ id: '2' }] });
 });
 
-test('vendor name is read only from an explicit line or Vendor field', () => {
+test('vendor name comes from a line, a Vendor field, or plain words that say so', () => {
   assert.equal(mapIssue(issue(1, ['Vendor: Acme Ltd'])).vendor, 'Acme Ltd');
   assert.equal(mapIssue(issue(1, ['Vendor: new'])).vendorStatus, 'new');
-  assert.ok(!('vendor' in mapIssue(issue(1, ['Vendor: new', 'Bought from Acme']))));
+  const prose = mapIssue(issue(1, ['Vendor: new', 'Bought from Acme']));
+  assert.deepEqual([prose.vendor, prose.factSources.vendor], ['Acme', { from: 'description', quote: 'Bought from Acme' }]);
   const fielded = issue(1, []);
   fielded.fields.cf = 'Globex';
   assert.equal(mapIssue(fielded, { cf: 'vendorName' }).vendor, 'Globex');

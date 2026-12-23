@@ -1,6 +1,7 @@
 import { sha256Hex } from './sha256.js';
 import { replay, usesGoalHealth } from './replay-engine.js';
 import { fxNote } from './fx.js';
+import { factSourcesOf } from './fact-sources.js';
 
 const SCHEMA = 'rehearsal-receipt/1';
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -72,13 +73,15 @@ function twgSnapshotHashOf(requests, ast = null) {
 }
 
 /* Extra evidence, each key present only when the replay used it. */
-function evidenceOf(result) {
+function evidenceOf(result, requests) {
+  const sources = factSourcesOf(requests);
   const traces = result.traces ?? [];
   const totals = traces.filter((t) => t.periodSpend).map((t) => ({ requestId: t.requestId, ...t.periodSpend }));
   const named = traces.filter((t) => t.approver || t.approvers)
     .map((t) => ({ requestId: t.requestId, approvers: t.approvers ?? [t.approver], ...(t.approversMode && { approversMode: t.approversMode }) }));
   const rates = new Map(traces.filter((t) => t.fx).map((t) => [`${t.fx.from}>${t.fx.to}`, t.fx]));
   return {
+    ...(sources && { factSources: sources }),
     ...(totals.length && { periodTotals: totals }),
     ...(named.length && { routing: result.routing, approvers: named }),
     ...(rates.size && { exchangeRates: { note: fxNote([...rates.values()]), rates: [...rates.keys()].sort(compare).map((k) => rates.get(k)) } }),
@@ -108,7 +111,7 @@ export function createReceipt({ ast, requests, result, timestamp, mode } = {}) {
     datasetHash: datasetHashOf(requests),
     twgSnapshotHash: twgSnapshotHashOf(requests, ast),
     summaryCounts: JSON.parse(canonicalJson(result.summary)),
-    ...JSON.parse(canonicalJson(evidenceOf(result))),
+    ...JSON.parse(canonicalJson(evidenceOf(result, requests))),
     mode,
     timestamp,
   };
@@ -142,8 +145,8 @@ export function verifyReceipt(receipt, payload) {
   let replayed = null;
   const again = () => (replayed ??= replay({ draft: ast, requests, baseline, announcementTeam, peopleTeams }));
   check('summaryCounts', () => canonicalJson(receipt.summaryCounts) === canonicalJson(again().summary));
-  for (const field of ['periodTotals', 'routing', 'approvers', 'exchangeRates']) {
-    check(field, () => canonicalJson(receipt[field] ?? null) === canonicalJson(evidenceOf(again())[field] ?? null));
+  for (const field of ['factSources', 'periodTotals', 'routing', 'approvers', 'exchangeRates']) {
+    check(field, () => canonicalJson(receipt[field] ?? null) === canonicalJson(evidenceOf(again(), requests)[field] ?? null));
   }
   check('contentHash', () => receipt.contentHash === contentHashOf(receipt));
   check('receiptHash', () => receipt.receiptHash === receiptHashOf(receipt));

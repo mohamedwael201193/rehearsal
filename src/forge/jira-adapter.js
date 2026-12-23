@@ -2,6 +2,7 @@
 import { route } from '@forge/api';
 import { httpHint, needsConsent } from './http.js';
 import { SAMPLE_ISSUES, SAMPLE_LABEL, SAMPLE_NOTICE, SAMPLE_PREFIX } from './sample-data.js';
+import { readIssueText } from './issue-text.js';
 import { Q4_FINANCE_LEDGER, LEDGER_LABEL } from '../data/q4-finance-ledger.js';
 
 export const MAX_RESULTS = 300;
@@ -201,6 +202,10 @@ function sampleRequester(f, text) {
   return ids.size === 1 && ACCOUNT_ID.test(id) ? id : null;
 }
 
+// Comments limited to a role or group are left out: what they say could reach people who may not read them.
+const commentTexts = (field) => (field?.comments ?? []).filter((c) => !c.visibility && c.jsdPublic !== false)
+  .slice(-20).map((c) => adfToText(c.body).slice(0, 4000)).filter((t) => t.trim());
+
 export function mapIssue(issue, fieldMap = {}) {
   const f = issue?.fields || {};
   const description = adfToText(f.description);
@@ -211,7 +216,12 @@ export function mapIssue(issue, fieldMap = {}) {
 
   const amounts = facts.amount?.map(splitCadence);
   const money = single(amounts?.map((a) => a.value), (v) => JSON.stringify(parseAmount(v)));
-  const parsed = (money ? JSON.parse(money) : null) ?? (facts.amount?.length ? null : amountFromSummary(f.summary));
+  // Ordinary words are read only for facts that no field and no labelled line states.
+  const vendor = vendorName(description, f, fieldMap);
+  const stated = new Set([facts.amount && 'amount', vendor && 'vendor', facts.vendor && 'vendorStatus', facts.category && 'category'].filter(Boolean));
+  const text = readIssueText({ summary: f.summary, description, comments: commentTexts(f.comment) }, stated);
+  const said = (name) => text.facts[name]?.value ?? null;
+  const parsed = (money ? JSON.parse(money) : null) ?? (facts.amount?.length ? null : said('amount'));
   // Added only when known, so a request without them is recorded exactly as before.
   // Days may be stated as days or as weeks; if both are given they must agree.
   const dayValues = [...(facts.days ?? []).map(parseDays), ...(facts.weeks ?? []).map(parseWeeks)];
@@ -219,7 +229,7 @@ export function mapIssue(issue, fieldMap = {}) {
     const weeks = durationFromSummary(f.summary, 'weeks?');
     if (weeks !== null) dayValues.push(weeks * 7);
   }
-  const cadences = [...(facts.cadence ?? []).map(parseCadence), ...(amounts ?? []).map((a) => a.cadence).filter(Boolean)];
+  const cadences = [...(facts.cadence ?? []).map(parseCadence), ...(amounts ?? []).map((a) => a.cadence).filter(Boolean), ...(said('amount')?.cadence ? [said('amount').cadence] : [])];
   const extra = Object.fromEntries(Object.entries({
     percent: single(facts.percent, parsePercent),
     days: single(dayValues, (v) => v),
@@ -234,7 +244,19 @@ export function mapIssue(issue, fieldMap = {}) {
   const createdAt = f.created ? new Date(f.created).toISOString() : null;
   const decidedAt = decision ? new Date(decision.created).toISOString() : null;
 
-  const vendor = vendorName(description, f, fieldMap);
+  const vendorStatus = facts.vendor ? single(facts.vendor, (v) => (['approved', 'new', 'unverified'].includes(norm(v)) ? norm(v) : null)) : said('vendorStatus');
+  const category = facts.category ? single(facts.category, (v) => {
+    const c = norm(v).replace(/ /g, '_');
+    return CATEGORIES.includes(c) ? c : null;
+  }) : said('category');
+  const name = vendor ?? said('vendor');
+  const known = { amount: parsed, vendor: name, vendorStatus, category, approverMention: said('approverMention') };
+  const inField = (...ids) => Object.entries(fieldMap).some(([id, fact]) => ids.includes(fact) && fieldValue(f[id]) != null && fieldValue(f[id]) !== '');
+  const fieldOf = { amount: ['amount'], vendor: ['vendorName'], vendorStatus: ['vendor', 'vendorName'], category: ['category'] };
+  const factSources = Object.fromEntries(Object.entries(known).filter(([, v]) => v !== null).map(([fact]) => {
+    const read = text.facts[fact];
+    return [fact, read ? { from: read.from, quote: read.quote } : { from: inField(...fieldOf[fact]) ? 'field' : 'line' }];
+  }));
 
   return {
     id: String(issue.id),
@@ -243,16 +265,16 @@ export function mapIssue(issue, fieldMap = {}) {
     amount: parsed?.amount ?? null,
     currency: parsed?.currency ?? 'USD',
     ...extra,
-    ...(vendor ? { vendor } : {}),
+    ...(name ? { vendor: name } : {}),
     requester,
     approver: person(decision?.author),
     teams: null,
     teamProvenance: 'UNKNOWN',
-    vendorStatus: single(facts.vendor, (v) => (['approved', 'new', 'unverified'].includes(norm(v)) ? norm(v) : null)),
-    category: single(facts.category, (v) => {
-      const c = norm(v).replace(/ /g, '_');
-      return CATEGORIES.includes(c) ? c : null;
-    }),
+    vendorStatus,
+    category,
+    ...(known.approverMention ? { approverMention: known.approverMention } : {}),
+    ...(Object.keys(factSources).length ? { factSources } : {}),
+    ...(Object.keys(text.unclear).length ? { unclearFacts: text.unclear } : {}),
     recurring: single(facts.recurring, yes) === true,
     emergency: single(facts.emergency, yes) === true,
     createdAt,
@@ -290,7 +312,7 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
       return null;
     }
   };
-  const fieldsFor = (fieldMap) => ['summary', 'description', 'reporter', 'created', 'status', 'resolution', 'labels', ...Object.keys(fieldMap)];
+  const fieldsFor = (fieldMap) => ['summary', 'description', 'reporter', 'created', 'status', 'resolution', 'labels', 'comment', ...Object.keys(fieldMap)];
 
   // Reads issues one by one, so it does not wait for the search index. Missing ones are null.
   async function getIssues(keys, fields) {

@@ -1,6 +1,7 @@
 // Live rule-check on every Jira purchase request + weekly drift summary.
 // Privacy boundary: event triggers run asApp() and NEVER query Teamwork Graph.
 // Graph-dependent verdicts are resolved asUser() when a person opens the issue, using only their access.
+import { sourcesOf } from '../engine/fact-sources.js';
 import { compilePolicy } from '../engine/policy-compiler.js';
 import { evaluateRequest, usesGoalHealth } from '../engine/replay-engine.js';
 import { openScopeRows } from '../engine/open-scope.js';
@@ -131,6 +132,7 @@ export function createDriftService({ storage, appJira, userJira, twg, now = Date
       ...(assumed.length ? { notMentioned: assumed } : {}),
       summary: request.summary,
       amount: request.amount,
+      ...(sourcesOf(request) ? { factSources: sourcesOf(request) } : {}),
       currency: request.currency ?? 'USD',
       percent: request.percent ?? null,
       days: request.days ?? null,

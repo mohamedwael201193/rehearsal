@@ -1,5 +1,6 @@
 // The five read-only tools. Every number comes from the deterministic engine in src/engine,
 // called the same way the web model and the Forge handlers call it.
+import { sourcesOf } from '../src/engine/fact-sources.js';
 import { compilePolicy, toggleClause } from '../src/engine/policy-compiler.js';
 import { replay, computeGraphImpact } from '../src/engine/replay-engine.js';
 import { suggestFixes, FIX_GOALS } from '../src/engine/smallest-fix.js';
@@ -165,6 +166,7 @@ function report(ast, requests, { traces, summary, routing }) {
         ...(t.approversMode && { approversMode: t.approversMode }),
         ...(t.periodSpend && { periodSpend: t.periodSpend }),
         ...(t.fx && { fx: t.fx }),
+        ...(sourcesOf(r) && { factSources: sourcesOf(r) }),
       };
     }),
   };
