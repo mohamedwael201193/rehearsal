@@ -50,7 +50,7 @@ test('only an administrator chooses approvers, retries objects or sees the gate 
 
 test('the browser names a sentence; the reading used is the one the server stored', async () => {
   const sentence = 'Staff shall seek at least three written quotes before committing to anything above $10,000.';
-  const proposal = { states_rule: true, actions: [{ type: 'quotes', quote: 'at least three written quotes', who: null, count: 3 }], amount: null, exception: null };
+  const proposal = { states_rule: true, actions: [{ type: 'quotes', quote: 'at least three written quotes', who: null, count: 3 }], amount: { min: 10000, min_inclusive: false, max: null, max_inclusive: false }, exception: null };
   let asked = 0;
   const { call, lab } = await site({ readWithModel: async (list) => { asked += 1; return list.map((s) => ({ sentence: s, proposals: [proposal, proposal] })); } });
   const first = await call('readSentences', { sentences: [sentence] });

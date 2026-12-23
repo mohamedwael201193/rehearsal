@@ -147,3 +147,34 @@ The targets were at least 88% of rules and at most one wrong reading. **The firs
 | V038 | A duty to repeat a tender was read, with one duty too many |
 
 None of these can decide a request: each is kept in its own words, or reported as not understood.
+
+## Result of the fourth set
+
+40 sentences from 26 organisations that appear in no earlier set: 32 state a rule and 8 do not. SHA-256 of `locked-40-v4.json`, committed in `667bef9` before the reader was run on it:
+
+`c791b66725678c1af84de9196e971368eadf6bb128131e7d0e995d7a3a93ccac`
+
+Scored once, on 23 December 2026, by the reader in commit `0d7035f`. Results are in `locked-40-v4-first-run.json`, and the models' answers in `locked-40-v4-answers.json`.
+
+| Reading | Rules read correctly | Not understood | Wrong readings | Sentences without a rule, left alone |
+|---|---:|---:|---:|---:|
+| The app's own reader alone | 13 of 32 (41%) | 18 | 3 (1 rule, 2 without a rule) | 6 of 8 |
+| **With the second reading** | **26 of 32 (81%)** | 4 | **3** (2 rules, 1 without a rule) | 7 of 8 |
+
+The targets were at least 88% of rules and at most one wrong reading. **Both were missed.** Wrong readings went from 5 to 3 and the share of rules read went from 88% to 81%, on different sentences.
+
+What changed since the third set: two models answer apart, a third is asked where they differ (9 of the 40 sentences here), and two readers have to agree. Without agreement the sentence is left to a person. All 40 sentences were asked. In the first attempt one batch of 6 came back without a usable answer; nothing had been scored, and only those 6 were asked again.
+
+**How the expected answers were made.** Two automated passes labelled 78 candidate sentences apart and agreed on 72; a third pass settled the other 6. The label guide is the one used for the earlier sets. No person checked the labels. Five damaged sentences were passed over when the 40 were chosen.
+
+| Id | What went wrong |
+|---|---|
+| W006 | Left unread |
+| W012 | Left unread |
+| W018 | A duty to hand in an evaluation report was kept as a duty; the label calls it general governance |
+| W019 | Left unread |
+| W027 | A daily limit of €125,000 was named in the sentence but not in the reading |
+| W035 | Left unread |
+| W039 | "No more than £200 a night without a manager's authorisation" was read as up to £200; the approval is needed above it |
+
+None of these can decide a request. Two were then corrected in general: a reading that leaves out an amount, and one that turns "no more than X without approval" around, now go to a person. The set was not scored again. On the 251 development sentences, which were used to adjust the reader and are not a blind result, it reads 196 of 221 rules with 5 wrong readings.

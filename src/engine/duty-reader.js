@@ -2,7 +2,7 @@
 // It takes out what is plainly stated (amount, approver, quotes, tender, order, papers, ban, exception) and always
 // keeps the whole sentence beside it. The result is a requirement: it is shown, and it never decides a request.
 // A sentence that turns, waives or doubts an approval or a limit is left unread.
-import { DUTY, NOT_A_RULE_MESSAGE, Refusal, amountCondition, amountWords, blankBody, findAmounts } from './sentence-reader.js';
+import { DUTY, NOT_A_RULE_MESSAGE, Refusal, amountCondition, amountWords, blankBody, findAmounts, liftedLimit } from './sentence-reader.js';
 
 const refuse = (reason, code) => { throw new Refusal(reason, code); };
 const W = (source, flags = 'iu') => new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${source})(?![\p{L}\p{N}])`, flags);
@@ -348,6 +348,7 @@ function read(raw) {
     const { conditions } = blankBody('requirement');
     return { conditions: { ...conditions, scopeText: [x.text] }, start: x.start, end: x.end };
   });
+  if (liftedLimit(original, body)) refuse('"No more than ... without approval" asks for approval above the amount. Write it that way, such as "Hotels over £200 need Manager approval".');
   body.reading = readingOf(original, body);
   return body;
 }

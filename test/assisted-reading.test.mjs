@@ -28,7 +28,8 @@ test('anything the sentence does not say is dropped', () => {
     [{ actions: [{ ...quotes, count: 5 }] }, /number of quotes/],
     [{ actions: [quotes], amount: { min: 1000, min_inclusive: false, max: null, max_inclusive: false } }, /amount does not agree/],
     [{ actions: [quotes], amount: { min: null, max: 10000, max_inclusive: true } }, /amount does not agree/],
-    [{ actions: [quotes], exception: 'except emergencies' }, /exception is not in the sentence/],
+    [{ actions: [quotes] }, /amount in the sentence was left out/],
+    [{ actions: [quotes], amount: { min: 10000, min_inclusive: false, max: null, max_inclusive: false }, exception: 'except emergencies' }, /exception is not in the sentence/],
     [{ actions: [] }, /no duty/],
     [{ actions: [act('launch', 'staff')] }, /unknown kind/],
   ]) assert.match(say(BIDS, over).dropped ?? 'kept', why, JSON.stringify(over));

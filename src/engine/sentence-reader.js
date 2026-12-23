@@ -1160,3 +1160,10 @@ export function blankBody(kind) {
     exceptions: [], tokens: [],
   };
 }
+
+/* "No more than $200 without approval" asks for approval above $200. Read as "up to $200" it would say the opposite. */
+export const liftedLimit = (sentence, body) => {
+  const { amount } = body.conditions;
+  return Boolean(amount && amount.min === null && amount.max !== null && body.requires.some((r) => r.type === 'approval')
+    && /(?<![\p{L}])(?:no|not|cannot|never)(?![\p{L}])|n['’]t(?![\p{L}])/iu.test(sentence) && /(?<![\p{L}])(?:without|unless)(?![\p{L}])/iu.test(sentence));
+};

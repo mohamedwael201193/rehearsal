@@ -5,7 +5,7 @@
 // arithmetic, and what cannot be confirmed is dropped as a whole. A reading that passes is a requirement: it is shown to
 // a person, kept only if they accept it, and it never decides a request.
 import { sha256Hex } from './sha256.js';
-import { DUTY, Refusal, amountCondition, amountWords, blankBody, findAmounts } from './sentence-reader.js';
+import { DUTY, Refusal, amountCondition, amountWords, blankBody, findAmounts, liftedLimit } from './sentence-reader.js';
 
 export const ACTION_TYPES = ['approval', 'quotes', 'competitive_bid', 'purchase_order', 'contract', 'documentation', 'prohibited', 'other'];
 const NUMBERS = { one: 1, single: 1, a: 1, an: 1, two: 2, both: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
@@ -139,6 +139,9 @@ export function checkReading(sentence, proposal) {
     if (!amount) return { dropped: 'the amount does not agree with the one read from the words' };
     body.conditions.amount = amountCondition(amount);
     if (amount.several) body.notes = ['This sentence has several limits. Only one is shown here.'];
+    if (liftedLimit(sentence, body)) return { dropped: 'the approval is needed above the limit, not below it' };
+  } else if (/[$€£]\s?\d/u.test(sentence) || inOneCurrency(sentence)?.currency) {
+    return { dropped: 'an amount in the sentence was left out' };
   }
   // "Except" words are always shown, also when the model did not point at them.
   const exception = proposal.exception && EXCEPTS.test(flat(proposal.exception)) ? String(proposal.exception).trim() : LIFTS.exec(sentence)?.[0].trim() ?? null;

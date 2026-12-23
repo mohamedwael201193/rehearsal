@@ -1,0 +1,917 @@
+{
+ "840ce29109031712fa89f86b8d7508bb": [
+  {
+   "states_rule": false,
+   "actions": []
+  },
+  {
+   "states_rule": false,
+   "actions": []
+  }
+ ],
+ "c588f4102de18234c44d8f0ca2e10077": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "prohibited",
+     "quote": "Emergency procurement should be used only in genuinely unforeseen circumstances."
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "prohibited",
+     "quote": "Emergency procurement should be used only in genuinely unforeseen circumstances."
+    }
+   ]
+  }
+ ],
+ "f9e2f91eaff1290d55ff1d6f0caf2700": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "the department should first contact the vendor to investigate further"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "the department should first contact the vendor to investigate further"
+    }
+   ]
+  }
+ ],
+ "8d6dbd28d76a7100e737dc62ef583cb1": [
+  {
+   "states_rule": false,
+   "actions": []
+  },
+  {
+   "states_rule": false,
+   "actions": []
+  }
+ ],
+ "5da857d74e8cfd276f2e56cec89082df": [
+  {
+   "states_rule": false,
+   "actions": [],
+   "amount": {
+    "min_inclusive": false,
+    "max": 1500,
+    "max_inclusive": false
+   },
+   "exception": "unless they are part of a larger project, for example, set-up costs for a new project"
+  },
+  {
+   "states_rule": false,
+   "actions": []
+  }
+ ],
+ "7f5dcd735bfa03a36669258a933ee93c": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "The relevant authorised Manger has discretion to decide whether competitive quotations are obtained."
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "The relevant authorised Manger has discretion to decide whether competitive quotations are obtained."
+    }
+   ]
+  }
+ ],
+ "65e38f73e3375faefb706be8c82f35cd": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "require a proper receipt (including itemization)"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "require a proper receipt (including itemization)"
+    }
+   ]
+  }
+ ],
+ "5b1688d3aac298d741af3209b700c954": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "competitive_bid",
+     "quote": "Competitive tendering shall be employed"
+    }
+   ],
+   "amount": {
+    "min": 50000,
+    "min_inclusive": true,
+    "max_inclusive": false
+   }
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "competitive_bid",
+     "quote": "Competitive tendering shall be employed"
+    }
+   ],
+   "amount": {
+    "min": 50000,
+    "min_inclusive": true,
+    "max_inclusive": false
+   }
+  }
+ ],
+ "c9501d6bf95ddb16abedd1678bd4807b": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "the terms of payment as prescribed in DGS & D rate contract may be allowed"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "the terms of payment as prescribed in DGS & D rate contract may be allowed"
+    }
+   ]
+  }
+ ],
+ "d0a2d7e6b4d8e9a31822e6f27ef1f2f4": [
+  {
+   "states_rule": false,
+   "actions": []
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "will make a submission for the required furniture within the standardised guidelines for office furniture"
+    }
+   ]
+  },
+  {
+   "states_rule": false,
+   "actions": []
+  }
+ ],
+ "249345c5c0f0374ed24a0c04b4142eb9": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "approval",
+     "quote": "must be referred to the Trust Procurement Manager who will arrange review/approval from an appropriate authority",
+     "who": "Trust Procurement Manager"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "approval",
+     "quote": "must be referred to the Trust Procurement Manager who will arrange review/approval from an appropriate authority",
+     "who": "an appropriate authority"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "approval",
+     "quote": "must be referred to the Trust Procurement Manager who will arrange review/approval from an appropriate authority based on the total value of the contract over the full term",
+     "who": "an appropriate authority"
+    },
+    {
+     "type": "other",
+     "quote": "must be referred to the Trust Procurement Manager"
+    }
+   ]
+  }
+ ],
+ "6be35bf50ac02fb37f32f14d97822206": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "Staff members should refrain from any real, potential or perceived conflict of interest when considering payment of expenses by third parties"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "prohibited",
+     "quote": "Staff members should refrain from any real, potential or perceived conflict of interest"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "Staff members should refrain from any real, potential or perceived conflict of interest when considering payment of expenses by third parties"
+    }
+   ]
+  }
+ ],
+ "2fe8d919c401d5daf34caf2b995e8b7a": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "Supporting documentation should be obtained at the time of purchasing airfare that demonstrates the difference between the lowest fare and the upgrade"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "Supporting documentation should be obtained at the time of purchasing airfare that demonstrates the difference between the lowest fare and the upgrade"
+    }
+   ]
+  }
+ ],
+ "ee7e8fec1ee51de3e09b8157729af36d": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "this documentation must be attached to the airfare expense report line"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "this documentation must be attached to the airfare expense report line"
+    }
+   ]
+  }
+ ],
+ "f0014460be8cee9d65344aa1b491ddf9": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "prohibited",
+     "quote": "BII will not reimburse employees for fees involved in withdrawing cash with a credit card, late fees or penalties"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "prohibited",
+     "quote": "BII will not reimburse employees for fees involved in withdrawing cash with a credit card, late fees or penalties"
+    }
+   ]
+  }
+ ],
+ "7417db9865dad53b2441f3dedcaf7f41": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "quotations for goods with a value of under €5,000 may be requested verbally"
+    }
+   ],
+   "amount": {
+    "min_inclusive": false,
+    "max": 5000,
+    "max_inclusive": false
+   }
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "quotations for goods with a value of under €5,000 may be requested verbally"
+    }
+   ],
+   "amount": {
+    "min_inclusive": false,
+    "max": 5000,
+    "max_inclusive": false
+   }
+  }
+ ],
+ "9347b43de7ca9fd42382f8cbfa6c8ed0": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "purchasing preference for goods and services under $121,200 should be sourced locally within the Province of Ontario or Canada"
+    }
+   ],
+   "amount": {
+    "min_inclusive": false,
+    "max": 121200,
+    "max_inclusive": false
+   }
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "purchasing preference for goods and services under $121,200 should be sourced locally within the Province of Ontario or Canada"
+    }
+   ],
+   "amount": {
+    "min_inclusive": false,
+    "max": 121200,
+    "max_inclusive": false
+   }
+  }
+ ],
+ "95b034ffbb328a7c6fb1bde71541961c": [
+  {
+   "states_rule": false,
+   "actions": []
+  },
+  {
+   "states_rule": false,
+   "actions": []
+  }
+ ],
+ "613bb5080a6ca65040722ee3ac63cae0": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "The Scheme of Delegation shall include a clear definition of individual and group responsibilities for control of expenditure, exercise of virement, achievement of planned levels of services and the provision of regular reports upon the discharge of those delegated functions to the CEO."
+    }
+   ]
+  },
+  {
+   "states_rule": false,
+   "actions": []
+  },
+  {
+   "states_rule": false,
+   "actions": []
+  }
+ ],
+ "4d09d7ab37629fbf7ca09ca4e42d102d": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "Certification of an invoice should ensure that the goods have been received, examined and approved with regard to quality and quantity, or that services rendered or work done is satisfactory."
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "Certification of an invoice should ensure that the goods have been received, examined and approved with regard to quality and quantity, or that services rendered or work done is satisfactory"
+    }
+   ]
+  }
+ ],
+ "8ec05c40156a4f7edb15450537813f2a": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "Exemptions are required to be submitted formally in writing to the Accountable Officer prior to the proposed purchase(s) being commenced and or committed to."
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "Exemptions are required to be submitted formally in writing to the Accountable Officer prior to the proposed purchase(s) being commenced and or committed to"
+    }
+   ]
+  }
+ ],
+ "fe42208109efff73b36ddf03194c73d7": [
+  {
+   "states_rule": false,
+   "actions": []
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "prohibited",
+     "quote": "There is a daily limit set on internet banking of €125,000"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "prohibited",
+     "quote": "There is a daily limit set on internet banking of €125,000"
+    }
+   ]
+  }
+ ],
+ "1936bc239c360ef56a872afd3e7cd4d4": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "approval",
+     "quote": "Once the Procurement Exemption is complete it needs to be assessed and signed off by the authorised person or their delegated alternate",
+     "who": "the authorised person or their delegated alternate"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "approval",
+     "quote": "it needs to be assessed and signed off by the authorised person or their delegated alternate",
+     "who": "the authorised person or their delegated alternate"
+    }
+   ]
+  }
+ ],
+ "940bbf1943fe4fd04db613e89096dd2c": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "Adequate descriptions must be included in the requisition so that it is clear what was purchased and why."
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "Adequate descriptions must be included in the requisition so that it is clear what was purchased and why"
+    }
+   ]
+  }
+ ],
+ "1afc59ba6537f7d2adf04d5193fcabff": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "The Council’s procurement activities shall be carried out to the professional standards in accordance with best practice and in compliance with the Act and applicable policies and procedures"
+    }
+   ]
+  },
+  {
+   "states_rule": false,
+   "actions": []
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "The Council’s procurement activities shall be carried out to the professional standards in accordance with best practice and in compliance with the Act and applicable policies and procedures including Codes of Conduct for Councillors, Council Staff and suppliers."
+    }
+   ]
+  }
+ ],
+ "5550d8aa63d37c72211004241ee476e3": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "Other minor expenses may also be claimed as personal expenses"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "Other minor expenses may also be claimed as personal expenses"
+    }
+   ]
+  }
+ ],
+ "0008122357004070492be967c797ff7a": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "Direct Awards are permitted where work is classed as an emergency, or poses a significant Health & Safety risk, and where no existing contract or arrangement is in place."
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "other",
+     "quote": "Direct Awards are permitted where work is classed as an emergency, or poses a significant Health & Safety risk, and where no existing contract or arrangement is in place"
+    }
+   ]
+  }
+ ],
+ "3d18503bd88950e35e63984e1d6634ea": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "a completed Card Application Request in Concur must be approved"
+    },
+    {
+     "type": "approval",
+     "quote": "approved by the card applicant",
+     "who": "card applicant"
+    },
+    {
+     "type": "approval",
+     "quote": "approved by the card applicant, applicant’s supervisor",
+     "who": "applicant’s supervisor"
+    },
+    {
+     "type": "approval",
+     "quote": "University CBO",
+     "who": "University CBO"
+    },
+    {
+     "type": "approval",
+     "quote": "Procurement Cards Administrator",
+     "who": "Procurement Cards Administrator"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "a completed Card Application Request in Concur must be approved by the card applicant"
+    },
+    {
+     "type": "approval",
+     "quote": "must be approved by the card applicant, applicant’s supervisor",
+     "who": "applicant’s supervisor"
+    },
+    {
+     "type": "approval",
+     "quote": "University CBO",
+     "who": "University CBO"
+    },
+    {
+     "type": "approval",
+     "quote": "Procurement Cards Administrator before a card will be issued",
+     "who": "Procurement Cards Administrator"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "a completed Card Application Request in Concur"
+    },
+    {
+     "type": "approval",
+     "quote": "must be approved by the card applicant",
+     "who": "the card applicant"
+    },
+    {
+     "type": "approval",
+     "quote": "must be approved by ... applicant’s supervisor",
+     "who": "applicant’s supervisor"
+    },
+    {
+     "type": "approval",
+     "quote": "must be approved by ... University CBO",
+     "who": "University CBO"
+    },
+    {
+     "type": "approval",
+     "quote": "must be approved by ... Procurement Cards Administrator before a card will be issued",
+     "who": "Procurement Cards Administrator"
+    }
+   ]
+  }
+ ],
+ "44df9f63ed1b1f2703ae7bb8df927cec": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "competitive_bid",
+     "quote": "must by law be tendered throughout the EU in the European journal, allowing at least three months for this process to be completed"
+    }
+   ],
+   "amount": {
+    "min_inclusive": false,
+    "max_inclusive": false
+   }
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "competitive_bid",
+     "quote": "must by law be tendered throughout the EU in the European journal, allowing at least three months for this process to be completed"
+    }
+   ]
+  }
+ ],
+ "4c080d4ec3e6a54a450c0c1a56d794b0": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "purchase_order",
+     "quote": "Original Purchase Order shall be sent to the supplier with a request to send back the acknowledgement as a token of acceptance of the order."
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "Original Purchase Order shall be sent to the supplier with a request to send back the acknowledgement as a token of acceptance of the order"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "purchase_order",
+     "quote": "Original Purchase Order shall be sent to the supplier with a request to send back the acknowledgement as a token of acceptance of the order."
+    }
+   ]
+  }
+ ],
+ "af7ec7c600b2c7b0a8503ebeda5da415": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "quotes",
+     "quote": "The sealed quotation must be sought by the Purchasing and Provision Services Division."
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "quotes",
+     "quote": "The sealed quotation must be sought by the Purchasing and Provision Services Division."
+    }
+   ]
+  }
+ ],
+ "0b058d71e51e6ba2234afaaf12a2b510": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "A summary of the quotes received should be provided to the authoriser along with a clear justification as to why the recommended supplier represents the best value."
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "A summary of the quotes received should be provided to the authoriser along with a clear justification as to why the recommended supplier represents the best value."
+    },
+    {
+     "type": "approval",
+     "quote": "should be provided to the authoriser",
+     "who": "the authoriser"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "A summary of the quotes received should be provided to the authoriser along with a clear justification as to why the recommended supplier represents the best value."
+    }
+   ]
+  }
+ ],
+ "7ffd8c2730176f6082b979b9ad25eee0": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "approval",
+     "quote": "No more than £200/night will be reimbursed without a manager’s authorisation prior to booking.",
+     "who": "a manager"
+    }
+   ],
+   "amount": {
+    "min_inclusive": false,
+    "max": 200,
+    "max_inclusive": true
+   }
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "approval",
+     "quote": "No more than £200/night will be reimbursed without a manager’s authorisation prior to booking.",
+     "who": "a manager"
+    }
+   ],
+   "amount": {
+    "min": 200,
+    "min_inclusive": false,
+    "max_inclusive": false
+   }
+  }
+ ],
+ "d08c53d25f705d2030e4fbc286a67fda": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "contract",
+     "quote": "Service Level Agreements should be put in place or at least some method of measuring performance should be agreed with the supplier."
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "contract",
+     "quote": "Service Level Agreements should be put in place or at least some method of measuring performance should be agreed with the supplier."
+    }
+   ]
+  }
+ ],
+ "3aa33c56c6c058f11bfae1602b922ade": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "The disposal committee shall prepare an evaluation report for submission to the accounting officer through the head of the procurement function."
+    }
+   ]
+  },
+  {
+   "states_rule": false,
+   "actions": []
+  }
+ ],
+ "93a7a9ce032985ef18cd078ee78899f7": [
+  {
+   "states_rule": false,
+   "actions": []
+  },
+  {
+   "states_rule": false,
+   "actions": []
+  }
+ ],
+ "7056fa56dd58b64ee29bd0d6e45ea177": [
+  {
+   "states_rule": false,
+   "actions": []
+  },
+  {
+   "states_rule": false,
+   "actions": []
+  }
+ ],
+ "110c0ebf9f828f2b827863610facfbe4": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "purchase_order",
+     "quote": "The site/department must still submit a Stock Requisition (Pick Ticket) via the Purchasing system"
+    },
+    {
+     "type": "approval",
+     "quote": "obtain all approvals"
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "purchase_order",
+     "quote": "must still submit a Stock Requisition (Pick Ticket) via the Purchasing system"
+    },
+    {
+     "type": "approval",
+     "quote": "obtain all approvals"
+    }
+   ]
+  }
+ ],
+ "447d9277aa162b794d6479b22c556286": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "All quotations received from vendors should be in writing."
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "documentation",
+     "quote": "All quotations received from vendors should be in writing."
+    }
+   ]
+  }
+ ],
+ "fb6b0808182f040457e9163482296171": [
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "prohibited",
+     "quote": "Only authorised officials can download or print the purchase orders from the accounting system."
+    }
+   ]
+  },
+  {
+   "states_rule": true,
+   "actions": [
+    {
+     "type": "prohibited",
+     "quote": "Only authorised officials can download or print the purchase orders from the accounting system."
+    }
+   ]
+  }
+ ]
+}

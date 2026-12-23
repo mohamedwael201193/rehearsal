@@ -1,0 +1,458 @@
+{
+ "description": "The one blind run on locked-40-v4.json, as it came out.",
+ "reader": "0d7035f",
+ "date": "2026-12-23",
+ "asked": 40,
+ "alone": {
+  "rules": {
+   "total": 32,
+   "correct": 13,
+   "notUnderstood": 18,
+   "wrong": 1
+  },
+  "sentencesWithoutARule": {
+   "total": 8,
+   "leftAlone": 6,
+   "wrong": 2
+  },
+  "results": [
+   {
+    "id": "W001",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W002",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W003",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W004",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W005",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W006",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W007",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W008",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W009",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W010",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W011",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W012",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W013",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W014",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W015",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W016",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W017",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W018",
+    "result": "wrong",
+    "differences": [
+     "a sentence that states no rule was read as one"
+    ]
+   },
+   {
+    "id": "W019",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W020",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W021",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W022",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W023",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W024",
+    "result": "wrong",
+    "differences": [
+     "a sentence that states no rule was read as one"
+    ]
+   },
+   {
+    "id": "W025",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W026",
+    "result": "not_understood",
+    "differences": [
+     "kept in its own words; the kind of duty was not recognised"
+    ]
+   },
+   {
+    "id": "W027",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W028",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W029",
+    "result": "not_understood",
+    "differences": [
+     "kept in its own words; the kind of duty was not recognised"
+    ]
+   },
+   {
+    "id": "W030",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W031",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W032",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W033",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W034",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W035",
+    "result": "not_understood",
+    "differences": [
+     "kept in its own words; the kind of duty was not recognised"
+    ]
+   },
+   {
+    "id": "W036",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W037",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W038",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W039",
+    "result": "wrong",
+    "differences": [
+     "min is null, expected 200",
+     "max is 200, expected null"
+    ]
+   },
+   {
+    "id": "W040",
+    "result": "not_understood",
+    "differences": []
+   }
+  ]
+ },
+ "withSecondReading": {
+  "rules": {
+   "total": 32,
+   "correct": 26,
+   "notUnderstood": 4,
+   "wrong": 2
+  },
+  "sentencesWithoutARule": {
+   "total": 8,
+   "leftAlone": 7,
+   "wrong": 1
+  },
+  "results": [
+   {
+    "id": "W001",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W002",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W003",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W004",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W005",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W006",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W007",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W008",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W009",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W010",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W011",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W012",
+    "result": "not_understood",
+    "differences": [
+     "kept in its own words; the kind of duty was not recognised"
+    ]
+   },
+   {
+    "id": "W013",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W014",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W015",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W016",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W017",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W018",
+    "result": "wrong",
+    "differences": [
+     "a sentence that states no rule was read as one"
+    ]
+   },
+   {
+    "id": "W019",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W020",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W021",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W022",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W023",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W024",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W025",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W026",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W027",
+    "result": "wrong",
+    "differences": [
+     "the amount is missing"
+    ]
+   },
+   {
+    "id": "W028",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W029",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W030",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W031",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W032",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W033",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W034",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W035",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "W036",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W037",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W038",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "W039",
+    "result": "wrong",
+    "differences": [
+     "min is null, expected 200",
+     "max is 200, expected null"
+    ]
+   },
+   {
+    "id": "W040",
+    "result": "correct",
+    "differences": []
+   }
+  ]
+ }
+}
