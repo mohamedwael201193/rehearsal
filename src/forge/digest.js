@@ -20,6 +20,7 @@ const scopeKeys = (scope, r) => ({
 /* Current rolling totals at 80% of a cap or more. A total the app cannot fully add up is a lower bound. */
 function capTotals(ast, requests, at) {
   const out = [];
+  const hidden = new Set(requests.filter((r) => r.restricted).map((r) => r.key));
   for (const clause of ast.clauses.filter((c) => c.enabled !== false && c.conditions?.cap)) {
     const { cap, ...conditions } = clause.conditions;
     const limit = cap.min ?? cap.max;
@@ -50,7 +51,8 @@ function capTotals(ast, requests, at) {
       if (total < limit * NEAR) continue;
       out.push({
         clauseId: clause.id, sentence: clause.rawText, scope: cap.scope, key, period: cap.period, total, limit, currency,
-        over: inclusive ? total >= limit : total > limit, lowerBound, issueKeys: g.issueKeys
+        over: inclusive ? total >= limit : total > limit, lowerBound, issueKeys: g.issueKeys,
+        ...(g.issueKeys.some((k) => hidden.has(k)) ? { restricted: true } : {})
       });
     }
   }
@@ -79,6 +81,7 @@ export function createDigestBuilder({ storage, appJira, now = Date.now }) {
         && o.vendor?.toLowerCase() === r.vendor.toLowerCase() && Date.parse(o.createdAt ?? '') <= since));
       return {
         ...row(r),
+        ...(r.restricted ? { restricted: true } : {}),
         ...(differs ? { exception: { ruleVerdict: t.rehearsedOutcome, humanDecision: r.previousOutcome } } : {}),
         ...(undecided ? { missingFacts: t.missingFacts } : {}),
         ...(newVendor ? { newVendor: { vendor: r.vendor ?? null, vendorStatus: r.vendorStatus } } : {})

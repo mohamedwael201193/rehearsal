@@ -32,8 +32,11 @@ function section(title, head, rows, extra = 0) {
 
 const keyList = (keys) => keys.slice(0, ROWS).map(issue).join(', ') + (keys.length > ROWS ? escapeXml(` and ${keys.length - ROWS} more`) : '');
 
+/* The page is read by everyone in its space, so issues with a Jira security level, and totals that include one, stay out. */
 export function renderDigestStorage(digest, rule) {
-  const { items, creep } = digest;
+  const items = digest.items.filter((i) => !i.restricted);
+  const creep = digest.creep.filter((c) => !c.restricted);
+  const partial = items.length < digest.items.length || creep.length < digest.creep.length;
   const day = (t) => new Date(t).toISOString().slice(0, 10);
   const end = Date.parse(digest.generatedAt);
   const head = [
@@ -44,6 +47,7 @@ export function renderDigestStorage(digest, rule) {
   const foot = [
     '<h2>What this digest cannot see</h2>',
     p('Team and goal facts, including team and goal totals, need a person’s access to Teamwork Graph. They are left unknown here.'),
+    ...(partial ? [p('Issues with a Jira security level are left out of this page. People who may see them find them in Rehearsal.')] : []),
     p(`Generated ${digest.generatedAt}.`)
   ];
   if (!items.length && !creep.length) return [...head, p('Nothing happened in this period.'), ...foot].join('');

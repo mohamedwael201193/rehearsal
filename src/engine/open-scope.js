@@ -1,5 +1,6 @@
 // Words that limit a sentence but are not a known category, tested against one request. Pure.
 // The request data often cannot show them, so a sentence only stays open for a request that mentions them.
+// `details` is the text of the issue. Only the approval gate fills it in, so that a word there cannot be overlooked.
 
 const IGNORED = new Set(`a an the of for to in on at by with from as per and or nor not no non if when where which who whose that this these those
 there it its their our your is are be been being was were has have had do does will would shall should must may can could any all each every some
@@ -22,7 +23,7 @@ export function testOpenScope(request, entry, { hasAmount = false } = {}) {
   const wanted = significant(entry);
   // Nothing to look for: an amount sentence stays open, any other is not applied.
   if (!wanted.length) return hasAmount ? { state: 'unknown' } : { state: false, assumed: 'notMentioned' };
-  const said = new Set(words(`${request.summary ?? ''} ${request.category ?? ''} ${request.vendor ?? ''}`));
+  const said = new Set(words(`${request.summary ?? ''} ${request.category ?? ''} ${request.vendor ?? ''} ${request.details ?? ''}`));
   return wanted.some((w) => said.has(w)) ? { state: 'unknown', assumed: 'mentioned' } : { state: false, assumed: 'notMentioned' };
 }
 

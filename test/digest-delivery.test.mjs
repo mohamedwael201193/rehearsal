@@ -112,3 +112,26 @@ test('page is escaped and names no person or summary', async () => {
   const many = Array.from({ length: 53 }, (_, i) => ({ key: `PUR-${i}`, amount: 1, missingFacts: ['goal_link'] }));
   assert.match(renderDigestStorage({ generatedAt: '2026-12-22T00:00:00.000Z', windowDays: 7, items: many, creep: [] }, {}), /And 3 more not shown/);
 });
+
+test('issues with a Jira security level, and totals that include one, stay off the page', () => {
+  const digest = {
+    generatedAt: '2026-12-22T00:00:00.000Z', windowDays: 7, projectKey: null,
+    items: [{ key: 'PUR-1', exception: { ruleVerdict: 'NEEDS_VP', humanDecision: 'NEEDS_FINANCE' } }, { key: 'PUR-2', restricted: true, exception: { ruleVerdict: 'NEEDS_VP', humanDecision: 'NEEDS_FINANCE' } }],
+    creep: [{ clauseId: 'c1', sentence: 'CAP SENTENCE', scope: 'vendor', key: 'HIDDEN VENDOR', period: 'month', total: 900, limit: 1000, currency: 'USD', over: false, lowerBound: false, issueKeys: ['PUR-1', 'PUR-2'], restricted: true }],
+  };
+  const page = renderDigestStorage(digest, { digest: 'd', pageId: '77' });
+  assert.match(page, /PUR-1/);
+  assert.doesNotMatch(page, /PUR-2|HIDDEN VENDOR/);
+  assert.match(page, /security level are left out/);
+  const open = renderDigestStorage({ ...digest, items: digest.items.slice(0, 1), creep: [] }, { digest: 'd', pageId: '77' });
+  assert.doesNotMatch(open, /security level/);
+});
+
+test('the digest marks a restricted issue and a total that holds one', async () => {
+  const storage = createStorage({ kvs: fakeKvs() });
+  await storage.saveActiveRule({ policyText: 'Purchases over $5,000 need VP approval.\nEverything else goes to Finance.', digest: 'd', pageId: '77' });
+  const appJira = { fetchRequests: async () => ({ requests: [request, { ...request, id: '2', key: 'PUR-2', restricted: true }] }) };
+  await createDigestJob({ storage, appJira, now: NOW })();
+  const { items } = await storage.getDigest();
+  assert.deepEqual(items.map((i) => [i.key, Boolean(i.restricted)]).sort(), [['PUR-1', false], ['PUR-2', true]]);
+});

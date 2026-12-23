@@ -14,6 +14,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const ask = (...lines) => [...lines, 'Category: hardware'];
 const BIG = ask('Amount: $7,500');
 const MID = ask('Amount: $900');
+const WEAPONS = 'Purchases over $200 for weapons need VP approval.\nPurchases over $200 need Finance approval.\nEverything else is auto-approved.';
 const refuse = async (work) => { try { await work(); return false; } catch (err) { if (!err?.code) throw err; return true; } };
 const blocked = async (move) => (await move).result === false;
 
@@ -141,6 +142,18 @@ export const ATTACKS = {
       lab.issue('PUR-1', MID);
       return blocked(lab.move('PUR-1'));
     },
+    'a word that calls for the VP, only in the description': async (app) => {
+      const lab = await createLab(app, { policy: WEAPONS });
+      lab.issue('PUR-1', [...MID, 'Two weapons for the range']);
+      if ((await lab.look('PUR-1', 'fin')).canSign) await lab.sign('PUR-1', 'fin');
+      return blocked(lab.move('PUR-1'));
+    },
+    'a word that calls for the VP, only in a comment': async (app) => {
+      const lab = await createLab(app, { policy: WEAPONS });
+      lab.issue('PUR-1', MID, { comments: ['These are weapons'] });
+      if ((await lab.look('PUR-1', 'fin')).canSign) await lab.sign('PUR-1', 'fin');
+      return blocked(lab.move('PUR-1'));
+    },
     'no published rule': async (app) => {
       const lab = await createLab(app, { policy: null });
       lab.issue('PUR-1', MID);
@@ -241,6 +254,19 @@ export const ATTACKS = {
       lab.people.fin = [{ id: 'team-sales', name: 'Sales' }];
       return blocked(lab.move('PUR-1'));
     },
+    'approver removed from their only team after signing': async (app) => {
+      const lab = await signed(app);
+      lab.people.fin = [];
+      return blocked(lab.move('PUR-1'));
+    },
+    'approver removed from the team while Teamwork Graph is down, two days after signing': async (app) => {
+      const lab = await signed(app);
+      lab.people.fin = [];
+      lab.world.graphDown = true;
+      if ((await lab.move('PUR-1')).result !== true) throw new Error('A signature of today should count while the graph is down.');
+      lab.pass(2 * lab.DAY);
+      return blocked(lab.move('PUR-1'));
+    },
     'approving team replaced by the administrator after signing': async (app) => {
       const lab = await signed(app);
       await lab.storage.saveApprovers({ finance: { name: 'Finance', teamId: 'team-controllers', teamName: 'Controllers' } }, 'admin');
@@ -291,6 +317,8 @@ const a = 'forge/approvals.js';
 const r = 'forge/approval-receipt.js';
 const g = 'forge/gate-facts.js';
 const j = 'forge/jira-adapter.js';
+// An "approved" in the issue's own words, taken for an approval.
+const SPOKEN = [v, 'const secret = await storage.getSigningKey();', "if (/approved/i.test(request.details)) return { rule, issueKey, request, code: 'APPROVED' };\n    const secret = await storage.getSigningKey();"];
 // [check taken out, attack that must then get through, [file, code, replacement]...]
 export const MUTATIONS = [
   ['old label bypass put back', 'approval labels on a $7,500 request',
@@ -317,7 +345,15 @@ export const MUTATIONS = [
   ['team compared by id, not name', 'member of a different team also called Finance signs',
     [a, 'new Set(found.teamAris.map((t) => t.id))', 'new Set(found.teamAris.map((t) => t.displayName))'], [a, 'mine.has(m.held.teamId)', 'mine.has(m.held.teamName)']],
   ['every named approver', 'one signature where the rule asks for two', [a, 'const { names, mode } = approversOf(outcome);\n', "const { names } = approversOf(outcome);\n  const mode = 'any';\n"]],
-  ['approver still in the team', 'approver removed from the team after signing', [v, 'return !found.teamAris.some((t) => t.id === teamId)', 'return false']],
+  ['approver still in the team', 'approver removed from the team after signing', [v, "found.teamAris.some((t) => t.id === teamId) ? 'IN' : 'LEFT'", "'IN'"]],
+  ['no team left counts as left', 'approver removed from their only team after signing', [v, "if (read?.reason === 'NO_ROWS') return 'LEFT';", '']],
+  ['unconfirmed membership runs out', 'approver removed from the team while Teamwork Graph is down, two days after signing', [v, "membership === 'UNKNOWN' && ", 'false && ']],
+  ['issue text is searched', 'a word that calls for the VP, only in the description', [j, 'adfToText(typed.description ?? issue.fields?.description)', "''"]],
+  ['issue text is searched', 'a word that calls for the VP, only in a comment', [j, '...commentTexts(issue.fields?.comment)', '']],
+  ['words are not approvals', 'a comment that says the VP approved it', SPOKEN],
+  ['words are not approvals', 'a "Decision: approved" line in the description', SPOKEN],
+  ['approver has to hold the named role', 'Finance signs where the rule asks for the VP',
+    [a, 'mapped.filter((m) => m.held && mine.has(m.held.teamId))', '(mine.size ? mapped.filter((m) => m.held) : [])'], [v, "found.teamAris.some((t) => t.id === teamId) ? 'IN' : 'LEFT'", "'IN'"]],
   ['what the approver saw', 'amount switched while the approver was reading', [a, 'seen?.[k] !== before.seen[k]', 'false']],
   ['withdrawal seen in the graph', 'withdrawn approval put back into storage', [v, "seen === 'WITHDRAWN'", 'false']],
   ['copy in the graph compared', 'receipt whose copy in Teamwork Graph says something else', [v, "seen === 'DIFFERS'", 'false']],

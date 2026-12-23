@@ -17,9 +17,9 @@ const adf = (lines) => ({ type: 'doc', content: lines.map((text) => ({ type: 'pa
 
 export async function loadApp(src) {
   const at = (file) => import(new URL(`forge/${file}`, pathToFileURL(`${src}/`)).href);
-  const [validator, approvals, receipt, storage, jira, connector, facts] = await Promise.all(
-    ['validator.js', 'approvals.js', 'approval-receipt.js', 'storage.js', 'jira-adapter.js', 'twg-connector.js', 'gate-facts.js'].map(at));
-  return { ...validator, ...approvals, ...receipt, ...storage, ...jira, ...connector, ...facts };
+  const [validator, approvals, receipt, storage, jira, connector, facts, client] = await Promise.all(
+    ['validator.js', 'approvals.js', 'approval-receipt.js', 'storage.js', 'jira-adapter.js', 'twg-connector.js', 'gate-facts.js', 'twg-client.js'].map(at));
+  return { ...validator, ...approvals, ...receipt, ...storage, ...jira, ...connector, ...facts, ...client };
 }
 
 /* A site with one published rule, a Finance team, a VP team, and requests from Rep. */
@@ -47,17 +47,14 @@ export async function createLab(app, { policy = POLICY, projectKey = null, conne
     return issues.has(key) ? reply(structuredClone(issues.get(key))) : reply({}, 404);
   };
   const jira = app.createJiraAdapter({ requestJira });
+  const client = app.createTwgClient({ requestTeamworkGraph: async (query, variables) => {
+    if (world.graphDown) return reply({}, 503);
+    const edges = (people[String(variables.userId).split('/').pop()] ?? []).map((t) => ({ node: { id: t.id, displayName: t.name } }));
+    return reply({ data: { atlassianUserInTeams: { edges, pageInfo: { hasNextPage: false } } } });
+  } });
   const twg = {
-    async resolveTeams(ids) {
-      const byAccount = {};
-      const found = new Map();
-      for (const id of ids.filter(Boolean)) {
-        const teams = world.graphDown ? null : people[id];
-        byAccount[id] = { teams: teams ? teams.map((t) => t.name) : null };
-        for (const t of teams ?? []) found.set(t.id, t.name);
-      }
-      return { byAccount, status: 'ok', errors: [], teamAris: [...found].map(([id, displayName]) => ({ id, displayName })) };
-    },
+    // The app's own client reads the teams, over a stand-in for the network only.
+    resolveTeams: (...args) => client.resolveTeams(...args),
     async requestGoals(ids) {
       return { rows: world.graphDown ? {} : Object.fromEntries(ids.filter((id) => world.goals[id]).map((id) => [id, world.goals[id]])) };
     },

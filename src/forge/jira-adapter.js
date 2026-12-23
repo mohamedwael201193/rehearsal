@@ -287,6 +287,8 @@ export function mapIssue(issue, fieldMap = {}, { strict = false } = {}) {
       ? single(facts.decision, outcomeFor)
       : outcomeFor(f.resolution?.name) ?? outcomeFor(f.status?.name),
     source: 'JIRA_LIVE',
+    // Jira hides an issue with a security level from part of the project.
+    ...(f.security ? { restricted: true } : {}),
     ...(assigned ? { requesterSource: 'SAMPLE_ASSIGNED' } : {})
   };
 }
@@ -313,7 +315,7 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
       return null;
     }
   };
-  const fieldsFor = (fieldMap) => ['summary', 'description', 'reporter', 'created', 'status', 'resolution', 'labels', 'comment', ...Object.keys(fieldMap)];
+  const fieldsFor = (fieldMap) => ['summary', 'description', 'reporter', 'created', 'status', 'resolution', 'labels', 'comment', 'security', ...Object.keys(fieldMap)];
 
   // Reads issues one by one, so it does not wait for the search index. Missing ones are null.
   async function getIssues(keys, fields) {
@@ -555,7 +557,9 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     const typed = Object.fromEntries(Object.entries(changes ?? {}).filter(([k]) => !RESERVED_KEYS.has(k) && k !== 'comment'));
     const mapped = mapIssue({ ...issue, fields: { ...issue.fields, ...typed } }, fieldMap, { strict: true });
     // The creator never changes, so handing the reporter field to a colleague does not make someone else the requester.
-    return mapped ? { ...mapped, creator: issue.fields?.creator?.accountId ?? null } : null;
+    // The description and the comments go along, so that a sentence limited to "weapons" sees the word wherever it stands.
+    const details = [adfToText(typed.description ?? issue.fields?.description), ...commentTexts(issue.fields?.comment)].join('\n');
+    return mapped ? { ...mapped, details, creator: issue.fields?.creator?.accountId ?? null } : null;
   }
 
   return { fetchRequests, fetchSingleRequest, fetchGateIssue, listProjects, siteUrl, currentUserName, canEditTeams, seedSamples };

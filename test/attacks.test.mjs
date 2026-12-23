@@ -16,10 +16,11 @@ test('honest requests still pass', async () => {
 test('taking out a check lets its attack through and breaks nothing else', async () => {
   for (const m of await runMutations()) assert.deepEqual([m.gotThrough, m.honest], [true, true], `${m.check}: ${m.attack}`);
 });
-test('attack names are unique and every group is covered by a check removal', () => {
+test('attack names are unique and every single attack has a check whose removal lets it through', () => {
   const names = attackList().map(([name]) => name);
   assert.equal(new Set(names).size, names.length);
   const proven = new Set(MUTATIONS.map((m) => m[1]));
-  for (const [group, attacks] of Object.entries(ATTACKS)) assert.ok(Object.keys(attacks).some((n) => proven.has(n)), group);
+  assert.deepEqual(names.filter((n) => !proven.has(n)), []);
+  assert.ok(Object.values(ATTACKS).every((group) => Object.keys(group).length));
   assert.ok(Object.keys(HONEST).length >= 6);
 });

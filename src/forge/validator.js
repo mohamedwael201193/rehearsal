@@ -7,7 +7,7 @@
 import { FACT_WORDS } from '../engine/replay-engine.js';
 import { sha256, canonicalJson } from '../engine/receipt.js';
 import { ISSUE_KEY } from './jira-adapter.js';
-import { receiptFailures, receiptId } from './approval-receipt.js';
+import { FACTS_TTL_MS, receiptFailures, receiptId } from './approval-receipt.js';
 import { NO_GRAPH_FACTS, graphNeeds, mergeFacts, readGraphFacts, signedFacts } from './gate-facts.js';
 import { judge, outstanding } from './approvals.js';
 
@@ -88,7 +88,12 @@ export function createPolicyValidator({ storage, appJira, graphAs = () => null, 
         if (seen === 'DIFFERS') failures.push('its copy in Teamwork Graph says something else');
         if (seen === 'WITHDRAWN') failures.push('it was withdrawn');
       }
-      if (!failures.length && await leftTeam(record.body)) failures.push(`the approver is no longer in ${record.body.teamName}`);
+      if (!failures.length) {
+        const membership = await stillInTeam(record.body);
+        if (membership === 'LEFT') failures.push(`the approver is no longer in ${record.body.teamName}`);
+        // Membership was read when they signed. Without a new reading that counts for a day, like the other graph facts.
+        if (membership === 'UNKNOWN' && !(at - Date.parse(record.body.issuedAt) < FACTS_TTL_MS)) failures.push(`it could not be confirmed that the approver is still in ${record.body.teamName}`);
+      }
       if (failures.length) problems.push(failures[0]);
       else holding.push(record);
     }
@@ -103,15 +108,17 @@ export function createPolicyValidator({ storage, appJira, graphAs = () => null, 
     };
   }
 
-  /* True only when the graph clearly says the approver left the team. */
-  async function leftTeam({ approver, teamId }) {
+  /* 'IN', 'LEFT' or 'UNKNOWN'. A finished reading that lists no team at all means the approver left it too. */
+  async function stillInTeam({ approver, teamId }) {
     const client = graphAs(approver);
-    if (!client) return false;
+    if (!client) return 'UNKNOWN';
     try {
       const found = await client.resolveTeams([approver], { viewerId: null, timeLimitMs: 3000 });
-      if (found.byAccount[approver]?.teams) return !found.teamAris.some((t) => t.id === teamId);
+      const read = found.byAccount[approver];
+      if (read?.teams) return found.teamAris.some((t) => t.id === teamId) ? 'IN' : 'LEFT';
+      if (read?.reason === 'NO_ROWS') return 'LEFT';
     } catch { /* not known */ }
-    return false;
+    return 'UNKNOWN';
   }
 
   return async function validatePolicyTransition(payload = {}) {
