@@ -1,4 +1,4 @@
-// Deterministic "Smallest fix" suggester. Pure, browser-safe, $0 LLM.
+// Deterministic "Smallest fix" suggester. Pure and browser-safe, with no model call.
 // Tests concrete single-edit candidates (threshold shifts, clause toggles, team swaps)
 // and ranks them by goal progress, fewest other answers moved, and smallest dollar change.
 import { patchClauseThreshold, patchClauseTeam, toggleClause } from './policy-compiler.js';
