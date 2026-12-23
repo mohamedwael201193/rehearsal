@@ -3,7 +3,7 @@ import { route } from '@forge/api';
 import { httpHint } from './http.js';
 import { sourceRows } from '../engine/fact-sources.js';
 
-// Visible paragraphs, because Confluence drops HTML comments from storage format.
+// Written by earlier versions as visible lines. Still recognised, so that the next publication removes them.
 export const START_MARKER = '[Rehearsal receipt: start]';
 export const END_MARKER = '[Rehearsal receipt: end]';
 export const markerPattern = (m) => new RegExp(`<p\\b[^>]*>\\s*${m.replace(/[[\]]/g, '\\$&')}\\s*</p>`, 'g');
@@ -49,6 +49,8 @@ export function storageToText(storage) {
     .replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
 }
 
+const HEADING = 'Rehearsal receipt';
+const LAST_LINE = 'A tamper-evident SHA-256 digest shows whether this record changed. It does not show who made it.';
 const money = (n, currency = 'USD') => {
   if (typeof n !== 'number') return 'unknown';
   const value = n.toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -68,7 +70,7 @@ export function renderReceiptStorage({ wording = '', result, requests = [], deci
   for (const r of requests) provenance[r.teamProvenance] = (provenance[r.teamProvenance] || 0) + 1;
   const undecided = (result?.traces || []).filter((t) => t.rehearsedOutcome === 'UNDECIDED');
   return [
-    '<h2>Rehearsal receipt</h2>',
+    `<h2>${HEADING}</h2>`,
     '<h3>Wording tested</h3>',
     ...String(wording).split('\n').filter((l) => l.trim()).map((l) => `<p>${escapeXml(l)}</p>`),
     ...(summary.openScope?.length ? [
@@ -105,24 +107,31 @@ export function renderReceiptStorage({ wording = '', result, requests = [], deci
       ['publicationDigest (receiptHash and owner decisions)', publication.publicationDigest],
       ['Created', receipt.timestamp]
     ]),
-    '<p>A tamper-evident SHA-256 digest shows whether this record changed. It does not show who made it.</p>'
+    `<p>${LAST_LINE}</p>`
   ].join('');
 }
 
-export const RECEIPT_MARKERS = { wrap: (section) => `<p>${START_MARKER}</p>${section}<p>${END_MARKER}</p>`, bounds: [[markerPattern(START_MARKER), markerPattern(END_MARKER)]] };
+// The section is found again by its own heading and last line, so the page needs no marker text.
+export const RECEIPT_MARKERS = {
+  bounds: [
+    [new RegExp(`<h2\\b[^>]*>\\s*${HEADING}\\s*</h2>`, 'g'), new RegExp(`<p\\b[^>]*>\\s*${LAST_LINE.replace(/\./g, '\\.')}\\s*</p>(?!\\s*</t[dh]>)`, 'g')],
+    [markerPattern(START_MARKER), markerPattern(END_MARKER)],
+  ],
+};
 
 /* Replaces the app's own section, or appends one. Everything outside it is kept byte for byte.
-   `wrap` adds visible markers, if any. `bounds` are the first and last elements a section may have, one pair for each
-   form it has ever been written in. */
-export function mergeSection(existing, section, { wrap = (s) => s, bounds } = RECEIPT_MARKERS) {
-  const block = wrap(section);
+   `bounds` are the first and last elements a section may have, one pair for each form it has ever been written in.
+   Forms may be nested: the outermost complete pair is the section. */
+export function mergeSection(existing, section, { bounds } = RECEIPT_MARKERS) {
   const found = bounds.map((pair) => pair.map((re) => [...existing.matchAll(re)])).filter(([a, b]) => a.length || b.length);
-  if (!found.length) return existing + block;
-  const [starts, ends] = found[0];
-  if (found.length > 1 || starts.length !== 1 || ends.length !== 1 || ends[0].index < starts[0].index) {
-    throw new ConfluenceError('MARKER_CONFLICT', 'The Rehearsal markers on this page are unbalanced or repeated. Nothing was changed.');
+  if (!found.length) return existing + section;
+  const complete = found.every(([a, b]) => a.length === 1 && b.length === 1 && a[0].index < b[0].index);
+  const outer = complete && found.find(([[a], [b]]) => found.every(([[x], [y]]) => a.index <= x.index && y.index <= b.index));
+  if (!outer) {
+    throw new ConfluenceError('MARKER_CONFLICT', 'The heading or the last line of the Rehearsal section on this page was changed or repeated. Nothing was changed.');
   }
-  return existing.slice(0, starts[0].index) + block + existing.slice(ends[0].index + ends[0][0].length);
+  const [starts, ends] = outer;
+  return existing.slice(0, starts[0].index) + section + existing.slice(ends[0].index + ends[0][0].length);
 }
 
 const numericId = (v, name) => {
@@ -195,5 +204,33 @@ export function createConfluenceAdapter({ requestConfluence }) {
     return (page?.results || []).slice(0, 50).map(({ id, key, name }) => ({ id: String(id), key, name }));
   }
 
-  return { getPage, publish, listSpaces };
+  /* Whether nothing keeps people on the site from viewing this page: { open, why }. Its own view restriction and those of
+     every page above it are read, then who may view the space. Whatever cannot be read counts as closed. */
+  async function openToSite(pageId) {
+    const closed = (why) => ({ open: false, why });
+    try {
+      let id = numericId(pageId, 'pageId');
+      let spaceId = null;
+      for (let depth = 0; id; depth++) {
+        if (depth === 20) return closed('UNVERIFIED');
+        const { state } = await call(route`/wiki/api/v2/pages/${id}/restriction-state`, { method: 'GET' }, 'restriction check');
+        if (state === 'VIEW_RESTRICTED') return closed('RESTRICTED');
+        if (!['OPEN', 'EDIT_RESTRICTED'].includes(state)) return closed('UNVERIFIED');
+        const page = await call(route`/wiki/api/v2/pages/${id}`, { method: 'GET' }, 'read');
+        // A folder or another kind of parent can be restricted too, and the app may not read those.
+        if (page.status !== 'current' || (page.parentId && page.parentType !== 'page')) return closed('UNVERIFIED');
+        spaceId ??= page.spaceId;
+        id = page.parentId ? numericId(page.parentId, 'parentId') : null;
+      }
+      const list = await call(route`/wiki/api/v2/spaces/${numericId(spaceId, 'spaceId')}/permissions?limit=250`, { method: 'GET' }, 'space check');
+      const viewers = (list?.results ?? []).filter((p) => p.operation?.key === 'read' && p.operation?.targetType === 'space');
+      // Which people a group holds is not readable here. A space open to single people only is certainly not for everyone.
+      if (viewers.some((p) => ['group', 'role'].includes(p.principal?.type))) return { open: true, why: null };
+      return closed(list?._links?.next || !viewers.length ? 'UNVERIFIED' : 'RESTRICTED');
+    } catch {
+      return closed('UNVERIFIED');
+    }
+  }
+
+  return { getPage, publish, listSpaces, openToSite };
 }

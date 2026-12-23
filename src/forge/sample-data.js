@@ -3,6 +3,10 @@ export const SAMPLE_LABEL = 'rehearsal-sample';
 export const SAMPLE_PREFIX = '[rehearsal-sample]';
 export const SAMPLE_NOTICE = 'This is invented sample data created by Rehearsal. No such purchase exists.';
 
+export const isInvented = (request) => request?.sampleIssue === true || String(request?.summary ?? '').startsWith(SAMPLE_PREFIX);
+/* True when not one real request stands behind a rehearsal. */
+export const onlyInvented = (mode, requests) => mode === 'ledger' || requests.every(isInvented);
+
 export const SAMPLE_ISSUES = [
   ['Booth fee for a regional meetup', '$1,450', 'approved', 'events', 'Finance approved'],
   ['Design tool licences', '$900', 'approved', 'software', 'Finance approved'],

@@ -4,7 +4,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { canonicalJson, sha256 } from '../engine/receipt.js';
 
-export const APPROVAL_SCHEMA = 'rehearsal-approval/1';
+export const APPROVAL_SCHEMA = 'rehearsal-approval/2';
 export const FACTS_SCHEMA = 'rehearsal-graph-facts/1';
 export const APPROVAL_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const FACTS_TTL_MS = 24 * 60 * 60 * 1000;
@@ -25,11 +25,13 @@ export function signatureValid(secret, record) {
   return timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(record.signature, 'hex'));
 }
 
-/* Everything besides the amount that a sentence can depend on. The amount is compared on its own, to say so by name. */
+/* Everything besides the amount that a sentence can depend on, and a digest of the whole description and the comments:
+   what is being bought is often written only there. The amount is compared on its own, to say so by name. */
 export function requestFactsHash(request) {
   const pick = ['summary', 'vendor', 'vendorStatus', 'category', 'percent', 'days', 'hours', 'attendees', 'cadence', 'recurring', 'emergency'];
   return sha256(canonicalJson({
     requester: request?.requester?.accountId ?? null,
+    content: request?.contentDigest ?? null,
     ...Object.fromEntries(pick.map((k) => [k, request?.[k] ?? null])),
   }));
 }
@@ -45,13 +47,13 @@ export function receiptFailures(record, { secret, issueKey, rule, request, appro
   if (!signatureValid(secret, record)) return ['its signature is not valid'];
   const b = record.body;
   const failures = [];
-  if (b.schema !== APPROVAL_SCHEMA) failures.push('it is not an approval');
+  if (b.schema !== APPROVAL_SCHEMA) failures.push(b.schema === 'rehearsal-approval/1' ? 'it was signed before approvals covered the description and comments' : 'it is not an approval');
   if (b.issueKey !== issueKey) failures.push('it was signed for another issue');
   if (b.policyDigest !== rule.digest) failures.push('the published rule changed after approval');
   if (b.amount !== (request.amount ?? null) || b.currency !== (request.currency ?? 'USD')) {
     failures.push(`the amount changed after approval (signed for ${money(b.amount, b.currency)}, now ${money(request.amount, request.currency ?? 'USD')})`);
   }
-  if (b.factsHash !== requestFactsHash(request)) failures.push('the request was edited after approval');
+  if (b.factsHash !== requestFactsHash(request)) failures.push('the request, its description or its comments changed after approval');
   if (isOwnRequest(request, b.approver)) failures.push('the requester cannot approve their own request');
   const held = approvers?.[b.role];
   if (!held?.teamId || held.teamId !== b.teamId) failures.push(`the team that approves for ${b.roleName} was changed`);

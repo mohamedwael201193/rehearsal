@@ -10,6 +10,7 @@ import { ledgerResult, ISSUE_KEY, PROJECT_KEY } from './jira-adapter.js';
 import { renderReceiptStorage } from './confluence-adapter.js';
 import { cloudIdFromContext } from './twg-client.js';
 import { text } from './storage.js';
+import { onlyInvented } from './sample-data.js';
 import { SAMPLE_OVERLAY_WARNING, SAMPLE_OVERLAY_LABEL } from './notices.js';
 import { needsConsent, RESERVED_KEYS } from './http.js';
 import { readableIssueKeys, purchaseRequestKeys } from './drift.js';
@@ -430,7 +431,7 @@ export function createHandlers(deps) {
       return { ...(await delivery.sendNow()), canManage: true };
     }),
 
-    getWorkspaceContext: handle(async (payload, viewerId, context) => {
+    getWorkspaceContext: handle(async (_payload, viewerId, context) => {
       let rehearsals = [];
       let storageAvailable = true;
       try {
@@ -448,7 +449,7 @@ export function createHandlers(deps) {
         issueKey,
         // The space a Confluence page or macro sits in, preselected as the announcement space.
         spaceId: type.startsWith('confluence:') && context?.extension?.space?.id ? String(context.extension.space.id) : null,
-        canEditTeams: await jira.canEditTeams(payload.projectKey),
+        canEditTeams: await jira.canEditTeams(),
         samplePolicies: SAMPLE_POLICIES, ledgerLabel: LEDGER_LABEL, storageAvailable, rehearsals
       };
     }),
@@ -535,6 +536,7 @@ export function createHandlers(deps) {
           pageId: rule.pageId ?? null,
           projectKey: rule.projectKey ?? null,
           publishedAt: rule.publishedAt ?? null,
+          sampleBacked: rule.sampleBacked === true,
         } : null,
         roles: roles.map((r) => ({ ...r, teamName: approvers[r.key]?.teamName ?? null, teamId: approvers[r.key]?.teamId ?? null })),
         ...(admin ? { teams: await teamChoices(viewerId), decisions: await recentDecisions() } : {}),
@@ -619,11 +621,10 @@ export function createHandlers(deps) {
       return out;
     }),
 
-    // Admins only, because an override applies to everyone. Each change is stored with who made it and when.
+    // Jira administrators only: an override counts in every project, so administering one project is not enough.
+    // Each change is stored with who made it and when.
     saveTeamOverride: handle(async (payload, viewerId) => {
-      if (!(await jira.canEditTeams(payload.projectKey))) {
-        throw fail('FORBIDDEN', 'Only a Jira administrator, or an administrator of the given project, can change teams.');
-      }
+      if (!(await jira.canEditTeams())) throw fail('FORBIDDEN', 'Only a Jira administrator can change teams, because the change counts in every project.');
       return { override: await storage.saveOverride({ accountId: payload.accountId, teams: payload.teams, by: viewerId }) };
     }),
 
@@ -669,6 +670,11 @@ export function createHandlers(deps) {
       });
       let receiptSaved = true;
       let activated = false;
+      let notActivated = null;
+      let graphAudience = null;
+      // A rule rehearsed on no real request goes into force only when a Jira administrator says so, and that is kept on record.
+      const invented = onlyInvented(run.mode, requests);
+      const confirmed = payload.allowSampleRehearsal === true;
       try {
         await storage.saveReceipt({
           receiptHash: receipt.receiptHash, contentHash: receipt.contentHash, timestamp, mode: run.mode,
@@ -676,7 +682,10 @@ export function createHandlers(deps) {
           flipped: result.summary.flipped, undecided: result.summary.undecided,
           ownerDecisions: Object.keys(decisions).length
         });
-        if (await mayActivate(projectKey)) {
+        if (!(await mayActivate(projectKey))) notActivated = 'NOT_ADMIN';
+        else if (invented && !(confirmed && await jira.canEditTeams())) notActivated = 'SAMPLE_ONLY';
+        else {
+          if (invented) await storage.logActivation({ allowSampleRehearsal: true, digest: publication.publicationDigest, projectKey, by: viewerId });
           const rule = await storage.saveActiveRule({
             policyText: wording,
             // Team names the wording relies on, so a later check reads the same sentences the same way.
@@ -688,15 +697,17 @@ export function createHandlers(deps) {
             projectKey,
             publishedAt: timestamp,
             publishedBy: viewerId,
+            audience: payload.graphAudience === 'SITE' ? 'SITE' : 'PUBLISHER',
+            sampleBacked: invented,
           });
           activated = true;
           // The outbox keeps what the graph does not take now, so publishing never waits on it or fails with it.
-          await connector?.publishPolicy(rule).catch(() => {});
+          graphAudience = await connector?.publishPolicy(rule).catch(() => null) ?? null;
         }
       } catch {
         receiptSaved = false;
       }
-      return { page, receipt, publication, ownerDecisions: decisions, receiptSaved, activated, projectKey };
+      return { page, receipt, publication, ownerDecisions: decisions, receiptSaved, activated, notActivated, graphAudience, projectKey };
     }),
 
     getReceiptHistory: handle(async (payload) => ({ receipts: await storage.listReceipts(payload.limit) }))

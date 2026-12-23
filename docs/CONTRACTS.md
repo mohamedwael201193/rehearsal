@@ -109,7 +109,7 @@ Every adapter takes its `@forge/api` dependencies as arguments, so tests need no
 - `createStorage({kvs, now})`.
 - `createHandlers(deps)` in `src/forge/handlers.js` holds the resolver logic; `src/index.js` only wires it.
 
-Saved rehearsals are private to their author. Receipt history is shared and holds counts, hashes, the page id and the publisher, never request details. Only Jira admins (or admins of the given project) may change a team override; it applies to everyone and every change is logged with who and when. `receiptHash` does not cover owner decisions; `publicationDigest` covers `receiptHash` and `ownerDecisionsHash`.
+Saved rehearsals are private to their author. Receipt history is shared and holds counts, hashes, the page id and the publisher, never request details. Only Jira admins may change a team override, never the admin of a single project; it applies to everyone and every change is logged with who and when. `receiptHash` does not cover owner decisions; `publicationDigest` covers `receiptHash` and `ownerDecisionsHash`.
 
 Every call acts as the signed-in user. Publishing recompiles and replays on the server, never trusting results sent by the browser. It is refused while a clause is unparsed or an undecided request has no owner decision in `undecidedDecisions: {requestId: verdict}`.
 
@@ -137,14 +137,14 @@ Every call returns `{ok: true, data}` or `{ok: false, error: {code, message}}`.
 
 | Handler | Input | `data` |
 |---|---|---|
-| `getWorkspaceContext` | `{projectKey?}` | `{accountId, displayName: string\|null, product: 'jira'\|'confluence'\|null, canEditTeams, storageAvailable, samplePolicies: [{id,title,text,announcementTeam}], ledgerLabel, rehearsals: [{title,policyText,by,at}]}` |
+| `getWorkspaceContext` | `{}` | `{accountId, displayName: string\|null, product: 'jira'\|'confluence'\|null, canEditTeams, storageAvailable, samplePolicies: [{id,title,text,announcementTeam}], ledgerLabel, rehearsals: [{title,policyText,by,at}]}` |
 | `compilePolicy` | `{text, knownTeams?}` | `{ast}` |
 | `runRehearsal` | `{text, mode?: 'jira'\|'ledger', jql?, issueKeys?: string[1..50], announcementTeam?, simulateEmptyGraph?, disabledClauseIds?, knownTeams?, saveAs?}` | Run (below) |
 | `listProjects` | `{}` | `{projects: [{key,id,name}]}` (max 50, user can create) |
 | `seedSampleJiraRequests` | `{projectKey \| projectId, confirm: true}` | `{status: 'CREATED'\|'PARTIAL'\|'EXISTING', projectKey, keys: string[], jql, message, failed: number, unassigned: string[]}` |
-| `saveTeamOverride` | `{accountId, teams: string[] ([] clears), projectKey?}` | `{override: {accountId,teams,by,at}}` |
+| `saveTeamOverride` | `{accountId, teams: string[] ([] clears)}` | `{override: {accountId,teams,by,at}}` |
 | `listSpaces` | `{}` | `{spaces: [{id,key,name}]}` (max 50, visible to user) |
-| `publishToConfluence` | runRehearsal input plus `{spaceId \| pageId, parentId?, title?, projectKey?, onlyProject?, undecidedDecisions?}`. `onlyProject` keeps the requests of one project out of those read. Without `projectKey` the gate checks the whole site | `{page: {pageId,version,url}, receipt, publication: {ownerDecisionsHash,publicationDigest}, ownerDecisions, receiptSaved, activated, projectKey}` |
+| `publishToConfluence` | runRehearsal input plus `{spaceId \| pageId, parentId?, title?, projectKey?, onlyProject?, undecidedDecisions?, graphAudience?: 'SITE', allowSampleRehearsal?: true}`. `onlyProject` keeps the requests of one project out of those read. Without `projectKey` the gate checks the whole site. `graphAudience: 'SITE'` asks to open the wording to the site in Teamwork Graph; it is done only if the page, its parents and its space were read and are open. A rule rehearsed on invented requests only goes into force only when a Jira admin sends `allowSampleRehearsal: true`, which is logged first | `{page: {pageId,version,url}, receipt, publication: {ownerDecisionsHash,publicationDigest}, ownerDecisions, receiptSaved, activated, notActivated: null\|'NOT_ADMIN'\|'SAMPLE_ONLY', graphAudience: null\|{readers: 'SITE'\|'PUBLISHER', why}, projectKey}` |
 | `getReceiptHistory` | `{limit?}` | `{receipts: [{receiptHash,contentHash,timestamp,mode,source,by,pageId,ownerDecisionsHash,publicationDigest,flipped,undecided,ownerDecisions}]}` |
 
 ```

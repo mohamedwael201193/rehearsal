@@ -297,3 +297,14 @@ export function teamNote(traces, base, simulating) {
   if (now.length) return `${plural(now.length, 'request')} cannot be decided because the requester's team is unknown.`;
   return simulating ? 'Teams are unknown. No answer in this draft depends on them.' : null;
 }
+
+/* What a publisher has to know when the page went out but something they may expect did not happen. */
+export function publishNote(data, shared) {
+  if (data.notActivated === 'SAMPLE_ONLY') return 'The page was published. The rule is not in force: it was rehearsed on invented requests only, and a Jira administrator has to confirm that.';
+  if (data.activated === false) return 'The page was published. The rule the gate enforces did not change, because only a Jira administrator can change it.';
+  if (shared && data.graphAudience?.readers === 'PUBLISHER') {
+    return data.graphAudience.why === 'RESTRICTED' ? 'Published. The page or its space limits who can view it, so only you can read the rule in Teamwork Graph.'
+      : 'Published. It could not be confirmed that everyone can view the page, so only you can read the rule in Teamwork Graph.';
+  }
+  return '';
+}

@@ -3,6 +3,7 @@ import { route } from '@forge/api';
 import { httpHint, needsConsent, RESERVED_KEYS } from './http.js';
 import { SAMPLE_ISSUES, SAMPLE_LABEL, SAMPLE_NOTICE, SAMPLE_PREFIX } from './sample-data.js';
 import { readIssueText } from './issue-text.js';
+import { canonicalJson, sha256 } from '../engine/receipt.js';
 import { Q4_FINANCE_LEDGER, LEDGER_LABEL } from '../data/q4-finance-ledger.js';
 
 export const MAX_RESULTS = 300;
@@ -203,8 +204,31 @@ function sampleRequester(f, text) {
 }
 
 // Comments limited to a role or group are left out: what they say could reach people who may not read them.
-const commentTexts = (field) => (field?.comments ?? []).filter((c) => !c.visibility && c.jsdPublic !== false)
+const openComments = (field) => (field?.comments ?? []).filter((c) => !c.visibility && c.jsdPublic !== false);
+const commentTexts = (field) => openComments(field)
   .slice(-20).map((c) => adfToText(c.body).slice(0, 4000)).filter((t) => t.trim());
+
+/* What a text says, for comparing it later: its words, and where its links, cards, files, mentions and dates point. Spacing does not count. */
+export function substance(node) {
+  const parts = [];
+  const walk = (n) => {
+    if (typeof n === 'string') { parts.push(n); return; }
+    if (!n || typeof n !== 'object') return;
+    const at = n.attrs ?? {};
+    if (n.type === 'text') parts.push(n.text ?? '');
+    for (const m of n.marks ?? []) if (m.type === 'link') parts.push(` <${m.attrs?.href ?? ''}> `);
+    const target = at.url ?? at.timestamp ?? (['media', 'mention'].includes(n.type) ? at.id : null) ?? (['status', 'emoji'].includes(n.type) ? at.text ?? at.shortName : null);
+    if (target != null) parts.push(` <${target}> `);
+    (n.content ?? []).forEach(walk);
+    if (n.type !== 'text') parts.push(' ');
+  };
+  walk(node);
+  return parts.join('').normalize('NFC').replace(/\s+/g, ' ').trim();
+}
+/* The whole description and every comment open to all, so an approval stops counting when either is rewritten. */
+export const contentDigest = (fields) => sha256(canonicalJson({
+  description: substance(fields?.description), comments: openComments(fields?.comment).map((c) => substance(c.body)),
+}));
 
 // strict: for approvals. The requester is Jira's own reporter, whatever the text of the issue says.
 export function mapIssue(issue, fieldMap = {}, { strict = false } = {}) {
@@ -289,6 +313,7 @@ export function mapIssue(issue, fieldMap = {}, { strict = false } = {}) {
     source: 'JIRA_LIVE',
     // Jira hides an issue with a security level from part of the project.
     ...(f.security ? { restricted: true } : {}),
+    ...(f.labels?.includes(SAMPLE_LABEL) ? { sampleIssue: true } : {}),
     ...(assigned ? { requesterSource: 'SAMPLE_ASSIGNED' } : {})
   };
 }
@@ -555,11 +580,12 @@ export function createJiraAdapter({ requestJira, now = Date.now, budgetMs = 1000
     const [issue] = await getIssues([issueKey], [...fieldsFor(fieldMap), 'creator']);
     if (!issue) return null;
     const typed = Object.fromEntries(Object.entries(changes ?? {}).filter(([k]) => !RESERVED_KEYS.has(k) && k !== 'comment'));
-    const mapped = mapIssue({ ...issue, fields: { ...issue.fields, ...typed } }, fieldMap, { strict: true });
+    const fields = { ...issue.fields, ...typed };
+    const mapped = mapIssue({ ...issue, fields }, fieldMap, { strict: true });
     // The creator never changes, so handing the reporter field to a colleague does not make someone else the requester.
     // The description and the comments go along, so that a sentence limited to "weapons" sees the word wherever it stands.
     const details = [adfToText(typed.description ?? issue.fields?.description), ...commentTexts(issue.fields?.comment)].join('\n');
-    return mapped ? { ...mapped, details, creator: issue.fields?.creator?.accountId ?? null } : null;
+    return mapped ? { ...mapped, details, contentDigest: contentDigest(fields), creator: issue.fields?.creator?.accountId ?? null } : null;
   }
 
   return { fetchRequests, fetchSingleRequest, fetchGateIssue, listProjects, siteUrl, currentUserName, canEditTeams, seedSamples };

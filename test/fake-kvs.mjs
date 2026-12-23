@@ -25,6 +25,7 @@ export function fakeKvs() {
       check(key);
       if (value === undefined || value === null) reject('INVALID_VALUE');
       if (Buffer.byteLength(JSON.stringify(value)) > 240 * 1024) reject('MAX_SIZE');
+      if (opts?.keyPolicy === 'FAIL_IF_EXISTS' && map.has(key)) reject('KEY_ALREADY_EXISTS');
       map.set(key, structuredClone(value));
       options.set(key, opts);
     },

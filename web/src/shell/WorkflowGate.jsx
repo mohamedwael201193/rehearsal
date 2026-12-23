@@ -71,6 +71,7 @@ export default function WorkflowGate({ r }) {
           <span>
             The active published rule{rule?.firstSentence ? <> starting <q>{rule.firstSentence}</q></> : null}
             {rule?.projectKey ? <> in project <code>{rule.projectKey}</code></> : null}
+            {rule?.sampleBacked ? <> · rehearsed on invented requests only</> : null}
             {rule?.digest ? <> · digest <code>{String(rule.digest).slice(0, 10)}</code></> : null}
           </span>
         ) : (
@@ -80,7 +81,7 @@ export default function WorkflowGate({ r }) {
       <dl className="fs-gate-rules">
         <div><dt>Lets through</dt><dd>Requests the rule approves by itself, and requests with a signed approval from everyone the rule names.</dd></div>
         <div><dt>Blocks</dt><dd>Everything else: refused requests, missing approvals, missing facts, and any check that could not finish.</dd></div>
-        <div><dt>What counts as approval</dt><dd>A signature given in Rule check on the issue. It covers one issue, amount and rule. Labels and comments do not count.</dd></div>
+        <div><dt>What counts as approval</dt><dd>A signature given in Rule check on the issue. It covers one issue, its amount, description and comments, and one rule. Labels and comments do not count.</dd></div>
       </dl>
       {published && gate.roles?.length > 0 && <Approvers r={r} gate={gate} />}
       {gate?.decisions?.length > 0 && (

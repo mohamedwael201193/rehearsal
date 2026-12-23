@@ -185,8 +185,7 @@ export function createApprovalService({ storage, jira, twg, publish = null, now 
         role: key, roleName: name, teamId: approvers[key].teamId, teamName: approvers[key].teamName,
         nonce: randomBytes(12).toString('hex'), issuedAt: new Date(at).toISOString(), expiresAt: new Date(at + APPROVAL_TTL_MS).toISOString(),
       }));
-      const kept = (await storage.getApprovals(issueKey)).filter((r) => !records.some((n) => n.body.role === r.body?.role));
-      await storage.saveApprovals(issueKey, [...kept, ...records]);
+      await storage.updateApprovals(issueKey, (held) => [...held.filter((r) => !records.some((n) => n.body.role === r.body?.role)), ...records]);
       await saveFacts(loaded, issueKey).catch(() => {});
       if (publish) for (const record of records) await publish({ record, rule, request, clauseText: judged.clauseText }).catch(() => {});
       return open(await describe(loaded, { issueKey, viewerId }));
@@ -195,10 +194,12 @@ export function createApprovalService({ storage, jira, twg, publish = null, now 
     /* The person who signed can take it back. */
     async withdraw({ issueKey, viewerId, cloudId, id }) {
       const loaded = await load(issueKey, viewerId, cloudId);
-      const records = await storage.getApprovals(issueKey);
-      const mine = records.find((r) => receiptId(r) === id && r.body?.approver === viewerId);
-      if (!mine) throw fail('FORBIDDEN', 'Only the person who signed can withdraw an approval.');
-      await storage.saveApprovals(issueKey, records.filter((r) => r !== mine));
+      let mine;
+      await storage.updateApprovals(issueKey, (held) => {
+        mine = held.find((r) => receiptId(r) === id && r.body?.approver === viewerId);
+        if (!mine) throw fail('FORBIDDEN', 'Only the person who signed can withdraw an approval.');
+        return held.filter((r) => r !== mine);
+      });
       if (publish) await publish({ record: mine, rule: loaded.rule, request: loaded.request, clauseText: loaded.judged.clauseText, withdrawn: true }).catch(() => {});
       return open(await describe(loaded, { issueKey, viewerId }));
     },

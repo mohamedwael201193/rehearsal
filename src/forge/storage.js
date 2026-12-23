@@ -33,11 +33,11 @@ export function createStorage({ kvs, now = Date.now, beginsWith = (value) => ({ 
     return kvs;
   };
 
-  async function put(key, value) {
+  async function put(key, value, options) {
     if (Buffer.byteLength(JSON.stringify(value), 'utf8') > MAX_VALUE_BYTES) {
       throw new StorageError('TOO_LARGE', 'The record is larger than the 240 KiB storage limit.');
     }
-    await need().set(key, value);
+    await need().set(key, value, ...(options ? [options] : []));
     return value;
   }
 
@@ -53,6 +53,19 @@ export function createStorage({ kvs, now = Date.now, beginsWith = (value) => ({ 
       cursor = page.nextCursor;
     } while (cursor && out.length < max);
     return out.map((r) => r.value);
+  }
+
+  // Approvals of one issue are kept as numbered revisions. Each is written once and never changed, so the highest is what
+  // holds. `approval:` remembers a recent one, only to start looking there.
+  const approvalId = (issueKey) => safe(text(issueKey, 'issueKey', 60));
+  async function latestApprovals(id) {
+    const near = await need().get(`approval:${id}`);
+    let head = { rev: near?.rev ?? 0, records: near?.records ?? [] };
+    for (;;) {
+      const next = await need().get(`approvalrev:${id}:${head.rev + 1}`);
+      if (!next) return head;
+      head = { rev: head.rev + 1, records: next.records };
+    }
   }
 
   // Inverted milliseconds, so ascending key order is newest first and no index is needed.
@@ -126,8 +139,16 @@ export function createStorage({ kvs, now = Date.now, beginsWith = (value) => ({ 
         projectKey: text(rule.projectKey, 'projectKey', 60, { optional: true }) || null,
         publishedAt: rule.publishedAt || iso(),
         publishedBy: text(rule.publishedBy, 'publishedBy', 128, { optional: true }) || null,
+        // Who may read the wording in Teamwork Graph, as the publisher chose. Anything but SITE means the publisher only.
+        audience: rule.audience === 'SITE' ? 'SITE' : 'PUBLISHER',
+        sampleBacked: rule.sampleBacked === true,
       });
     },
+    // Written before a rule that no real request backs goes into force.
+    async logActivation(record) {
+      return put(timeKey('activationlog:', record.digest ?? 'rule'), { ...record, by: text(record.by, 'by', 128), at: iso() });
+    },
+    listActivations: (limit = 20) => list('activationlog:', limit),
     async getActiveRule() {
       return (await need().get('active-rule:current')) ?? null;
     },
@@ -148,10 +169,29 @@ export function createStorage({ kvs, now = Date.now, beginsWith = (value) => ({ 
       return key;
     },
     async getApprovals(issueKey) {
-      return (await need().get(`approval:${safe(text(issueKey, 'issueKey', 60))}`))?.records ?? [];
+      return (await latestApprovals(approvalId(issueKey))).records;
     },
-    async saveApprovals(issueKey, records) {
-      return put(`approval:${safe(text(issueKey, 'issueKey', 60))}`, { records: records.slice(-20) });
+    /* The only way to change them. `change` gets the newest records and returns the next ones. If someone else wrote first,
+       the write is refused and `change` runs again on what they left, so a signature cannot bring back a withdrawn one. */
+    async updateApprovals(issueKey, change) {
+      const id = approvalId(issueKey);
+      for (let tries = 0; tries < 8; tries++) {
+        const { rev, records: held } = await latestApprovals(id);
+        const records = change(held).slice(-20);
+        const key = `approvalrev:${id}:${rev + 1}`;
+        const token = randomBytes(12).toString('hex');
+        try {
+          await put(key, { records, token }, { keyPolicy: 'FAIL_IF_EXISTS' });
+        } catch (err) {
+          const winner = await need().get(key);
+          if (!winner) throw err;
+          // Our own write may have arrived although the answer was lost.
+          if (winner.token !== token) continue;
+        }
+        await put(`approval:${id}`, { rev: rev + 1, records }).catch(() => {});
+        return records;
+      }
+      throw new StorageError('CONFLICT', 'Approvals on this issue are changing right now. Try again.');
     },
     async getGateFacts(issueKey) {
       return (await need().get(`gatefacts:${safe(text(issueKey, 'issueKey', 60))}`)) ?? null;

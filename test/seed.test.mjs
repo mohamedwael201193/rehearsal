@@ -143,7 +143,8 @@ test('issue keys are validated and never replaced by ledger data', async () => {
 test('only admins change teams, and a failed check refuses', async () => {
   const save = (s, projectKey) => s.call('saveTeamOverride', { accountId: 'a', teams: ['HR'], projectKey });
   assert.equal((await save(setup({ admin: true }))).ok, true);
-  assert.equal((await save(setup({ projectAdmin: true }), 'OPS')).ok, true);
+  assert.equal((await save(setup({ projectAdmin: true }), 'OPS')).error.code, 'FORBIDDEN', 'an override counts in every project');
+  assert.equal((await setup({ projectAdmin: true }).call('getWorkspaceContext', { projectKey: 'OPS' })).data.canEditTeams, false);
   assert.equal((await save(setup({ projectAdmin: true }))).error.code, 'FORBIDDEN');
   assert.equal((await save(setup(), 'OPS')).error.code, 'FORBIDDEN');
   assert.equal((await save(setup({ admin: true, projectAdmin: true, permissionStatus: 500 }), 'OPS')).error.code, 'FORBIDDEN');

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Counter, Meter, Press, SPRING_UI, SPRING_VALUE, EASE_DRAW } from '../motion/index.js';
-import { currencyNote, dollarSegments, financeFlows, financeWords, flowWords, hasDollars, money, readiness, verdictWords } from './model.js';
+import { currencyNote, dollarSegments, financeFlows, financeWords, flowWords, hasDollars, money, publishNote, readiness, verdictWords } from './model.js';
+import { onlyInvented } from '../../../src/forge/sample-data.js';
 import Lanes from './Lanes.jsx';
 import Select from '../ui/Select.jsx';
 import WeeklyDriftPanel, { weekSummary } from './WeeklyDriftStrip.jsx';
@@ -138,7 +139,10 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
   const [projectKey, setProjectKey] = useState(r.projectFilter ?? '');
   // A rule previewed on one project is meant for that project, until the publisher says otherwise.
   useEffect(() => { setProjectKey(r.projectFilter ?? ''); }, [r.projectFilter]);
+  const [shared, setShared] = useState(false);
+  const [sampleOk, setSampleOk] = useState(false);
   const forge = r.mode === 'forge';
+  const invented = onlyInvented(r.run?.mode, requests);
   // What is on screen follows the replay; what may be published is judged on the whole result.
   const shown = readiness(ast, view.traces, r.ownerDecisions);
   const whole = readiness(ast, result.traces, r.ownerDecisions);
@@ -149,12 +153,13 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
     const opener = event?.currentTarget;
     setBusy(true);
     setNote('');
-    const response = await r.publish({ spaceId: forge ? spaceId : 'demo', title: r.title, projectKey: projectKey || undefined });
+    const response = await r.publish({ spaceId: forge ? spaceId : 'demo', title: r.title, projectKey: projectKey || undefined, graphAudience: shared ? 'SITE' : undefined, allowSampleRehearsal: invented && sampleOk });
     setBusy(false);
     if (!response.ok) setNote(response.error.message);
     // The button was disabled while working; focus it again so the dialog can return there.
     else {
-      if (response.data.activated === false) setNote('The page was published. The rule the gate enforces did not change, because only a Jira administrator can change it.');
+      const said = publishNote(response.data, shared);
+      if (said) setNote(said);
       requestAnimationFrame(() => { opener?.focus(); onPublish?.(response.data); });
     }
   };
@@ -257,6 +262,18 @@ function Readiness({ r, ast, view, result, preview, requests, onShow, onSkip, on
           />
           <p className="ws-small">One rule is in force at a time. This one replaces it.</p>
         </div>
+      )}
+      {spaces && spaces.length > 0 && (
+        <label className="ws-tick" data-testid="graph-audience">
+          <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
+          <span>Everyone on this site may read the rule in Teamwork Graph. Otherwise only you can. A page with a view restriction is never shared.</span>
+        </label>
+      )}
+      {spaces && spaces.length > 0 && invented && (
+        <label className="ws-tick" data-testid="allow-sample">
+          <input type="checkbox" checked={sampleOk} onChange={(e) => setSampleOk(e.target.checked)} />
+          <span>Put this rule in force although it was rehearsed on invented requests only. A Jira administrator has to confirm this.</span>
+        </label>
       )}
       {spaces && !spaces.length && <p className="ws-small">There is no Confluence space you can publish to.</p>}
 

@@ -39,7 +39,7 @@ const appConfluence = createConfluenceAdapter({ requestConfluence: (url, init) =
 const delivery = createDigestDelivery({ storage, confluence: appConfluence, build: createDigestBuilder({ storage, appJira }) });
 
 // Writes published rules and signed approvals into Teamwork Graph and reads them back.
-const connector = createTwgConnector({ graph, storage, siteUrl: () => appJira.siteUrl() });
+const connector = createTwgConnector({ graph, storage, siteUrl: () => appJira.siteUrl(), openToSite: (pageId) => appConfluence.openToSite(pageId) });
 export const graphConnection = (request) => connector.onConnectionChange(request);
 export const graphSync = () => connector.sync({ deadline: Date.now() + 45000 });
 

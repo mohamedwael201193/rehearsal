@@ -12,6 +12,9 @@ export const MAX_TRIES = 5;
 const MINUTE = 60 * 1000;
 // Wait after the 1st, 2nd, 3rd and 4th failed try.
 export const BACKOFF_MS = [5 * MINUTE, 30 * MINUTE, 2 * 60 * MINUTE, 12 * 60 * MINUTE];
+// How long the gate waits for a receipt's copy, and a write for the check of the rule's page.
+export const WITNESS_MS = 4000;
+export const AUDIENCE_MS = 6000;
 const SCHEMA = '1.0';
 
 export const policyObjectId = (digest) => `policy-${String(digest).replace(/[^a-z0-9]/gi, '').slice(0, 24)}`;
@@ -25,10 +28,21 @@ export const ruleName = (publishedAt, digest) => `Spending rule of ${day(publish
 /* What the copy must still say when it is read back. */
 export const contentHash = (text) => sha256(text).slice(0, 32);
 
-/* Readable by everyone on the site, like the announcement it belongs to. It holds no request. */
-export function policyObject({ rule, issueKeys = [], sequence, pageUrl }) {
+const SITE = [{ accessControls: [{ principals: [{ type: 'ATLASSIAN_WORKSPACE' }] }] }];
+const only = (accountIds) => [{ accessControls: [{ principals: accountIds.map(user) }] }];
+const siteReadable = (object) => JSON.stringify(object?.permissions ?? '').includes('ATLASSIAN_WORKSPACE');
+const isWithdrawn = (object) => Boolean(object?.[OBJECT_TYPE]?.labels?.includes('withdrawn'));
+async function within(ms, work, late) {
+  let timer;
+  try { return await Promise.race([work, new Promise((done) => { timer = setTimeout(() => done(late), ms); })]); } finally { clearTimeout(timer); }
+}
+
+/* It holds no request. The wording is for the publisher alone unless `siteWide`: the publisher chose that, and the page was
+   checked. With no publisher known, the wording is left out and only the fact that a rule was published remains. */
+export function policyObject({ rule, issueKeys = [], sequence, pageUrl, siteWide = false }) {
+  const wording = siteWide || rule.publishedBy;
   const text = [
-    'Published spending rule.', rule.policyText,
+    'Published spending rule.', wording ? rule.policyText : 'Its wording is not shared here.',
     `Published ${day(rule.publishedAt)}. Digest ${rule.digest}.`,
     pageUrl ? `Confluence page: ${pageUrl}` : '',
   ].filter(Boolean).join('\n');
@@ -37,7 +51,7 @@ export function policyObject({ rule, issueKeys = [], sequence, pageUrl }) {
     displayName: ruleName(rule.publishedAt, rule.digest),
     description: `Spending rule published with Rehearsal${rule.projectKey ? ` for project ${rule.projectKey}` : ''}.`,
     url: pageUrl, createdAt: rule.publishedAt, lastUpdatedAt: new Date(sequence).toISOString(),
-    permissions: [{ accessControls: [{ principals: [{ type: 'ATLASSIAN_WORKSPACE' }] }] }],
+    permissions: siteWide || !rule.publishedBy ? SITE : only([rule.publishedBy]),
     ...(issueKeys.length && { associations: { lastUpdatedAt: new Date(sequence).toISOString(), set: [{ associationType: 'issueIdOrKeys', values: issueKeys.slice(0, 500) }] } }),
     [OBJECT_TYPE]: { type: { category: 'PAGE' }, content: { mimeType: 'text/plain', text }, labels: ['spending-rule', `sha256-${contentHash(text)}`] },
   };
@@ -59,7 +73,7 @@ export function decisionObject({ record, rule, request, clauseText, withdrawn = 
     description: `Signed approval of ${b.issueKey} under the spending rule of ${day(rule?.publishedAt)} · ${String(b.policyDigest).replace(/^sha256[-:]/, '').slice(0, 8)}.`,
     url: issueUrl, createdAt: b.issuedAt, lastUpdatedAt: new Date(sequence).toISOString(),
     parentKey: { type: OBJECT_TYPE, value: { entityId: policyObjectId(b.policyDigest) } },
-    permissions: [{ accessControls: [{ principals: readers.map(user) }] }],
+    permissions: only(readers),
     associations: { lastUpdatedAt: new Date(sequence).toISOString(), set: [{ associationType: 'issueIdOrKeys', values: [b.issueKey] }] },
     [OBJECT_TYPE]: {
       type: { category: 'DOCUMENT' }, content: { mimeType: 'text/plain', text },
@@ -80,7 +94,7 @@ export function tally(res, ids) {
   return { accepted: accepted.filter((id) => !rejected.some((r) => r.id === id)), rejected, error: null };
 }
 
-export function createTwgConnector({ graph, storage, siteUrl = async () => null, now = Date.now, log = console }) {
+export function createTwgConnector({ graph, storage, siteUrl = async () => null, openToSite = null, witnessMs = WITNESS_MS, now = Date.now, log = console }) {
   async function onConnectionChange(request) {
     const event = request?.body ?? request ?? {};
     if (event.action === 'DELETED') {
@@ -98,10 +112,10 @@ export function createTwgConnector({ graph, storage, siteUrl = async () => null,
     return { success: true, message: `Connection ${String(event.action ?? 'saved').toLowerCase()}` };
   }
 
-  async function queue(kind, object) {
+  async function queue(kind, object, audience = null) {
     const old = await storage.getOutbox(object.id);
     const entry = {
-      id: object.id, kind, object, hash: labelHash(object), issueKeys: (object.associations?.set ?? []).flatMap((a) => a.values),
+      id: object.id, kind, object, ...(audience && { audience }), hash: labelHash(object), issueKeys: (object.associations?.set ?? []).flatMap((a) => a.values),
       state: 'PENDING', tries: 0, attempts: old?.attempts ?? 0, refusals: old?.refusals ?? 0, retries: old?.retries ?? 0,
       nextAt: 0, error: null, queuedAt: new Date(now()).toISOString(), acceptedAt: old?.acceptedAt ?? null, connectionId: old?.connectionId ?? null,
     };
@@ -115,7 +129,37 @@ export function createTwgConnector({ graph, storage, siteUrl = async () => null,
     const site = await siteUrl();
     const pageUrl = rule.pageUrl ?? (site && rule.pageId ? `${site}/wiki/pages/viewpage.action?pageId=${rule.pageId}` : site);
     if (!pageUrl) return null;
-    return queue('policy', policyObject({ rule, issueKeys: [...new Set([...(old?.issueKeys ?? []), ...(issueKeys ?? [])])], sequence: now(), pageUrl }));
+    const audience = await audienceOf(rule);
+    const object = policyObject({ rule, issueKeys: [...new Set([...(old?.issueKeys ?? []), ...(issueKeys ?? [])])], sequence: now(), pageUrl, siteWide: audience.readers === 'SITE' });
+    await queue('policy', object, audience.readers);
+    return audience;
+  }
+
+  /* Asked again at every write. The publisher's choice alone is not enough: a page with a view restriction, or one whose
+     restrictions could not be read, is never opened to the site. */
+  async function audienceOf(rule) {
+    if (rule.audience !== 'SITE') return { readers: 'PUBLISHER', why: 'NOT_CHOSEN' };
+    const unread = { open: false, why: 'UNVERIFIED' };
+    const page = openToSite && rule.pageId ? await within(AUDIENCE_MS, openToSite(rule.pageId).catch(() => unread), unread) : unread;
+    return page.open === true ? { readers: 'SITE', why: null } : { readers: 'PUBLISHER', why: page.why ?? 'UNVERIFIED' };
+  }
+
+  /* Rules written before readers were checked were open to the whole site. They are written again for the publisher only. */
+  async function narrowOld(entries) {
+    const old = entries.filter((e) => e.kind === 'policy' && !e.audience && siteReadable(e.object));
+    if (!old.length) return entries;
+    const reader = (await storage.getActiveRule())?.publishedBy;
+    const narrowed = [];
+    for (const e of old) {
+      const doc = e.object[OBJECT_TYPE];
+      const text = reader ? doc.content.text : 'Published spending rule.\nIts wording is not shared here.';
+      const object = {
+        ...e.object, updateSequenceNumber: now(), lastUpdatedAt: new Date(now()).toISOString(), permissions: reader ? only([reader]) : SITE,
+        [OBJECT_TYPE]: { ...doc, content: { ...doc.content, text }, labels: ['spending-rule', `sha256-${contentHash(text)}`] },
+      };
+      narrowed.push(await storage.saveOutbox({ ...e, object, audience: 'PUBLISHER', hash: labelHash(object), state: 'PENDING', tries: 0, nextAt: 0, error: null }));
+    }
+    return entries.map((e) => narrowed.find((n) => n.id === e.id) ?? e);
   }
 
   /* Called when an approval is signed or withdrawn: the receipt, and the policy revision it links to. */
@@ -127,11 +171,15 @@ export function createTwgConnector({ graph, storage, siteUrl = async () => null,
     await sync({ deadline: now() + 5000 });
   }
   async function publishPolicy(rule) {
-    await queuePolicy(rule);
+    const audience = await queuePolicy(rule);
     await sync({ deadline: now() + 5000 });
+    return audience;
   }
 
   async function settle(entry, error, connectionId) {
+    // Written again meanwhile, for example as withdrawn: this answer is about the older copy and must not replace the newer one.
+    const held = await storage.getOutbox(entry.id);
+    if (held && (held.hash !== entry.hash || held.object.updateSequenceNumber !== entry.object.updateSequenceNumber)) return held;
     const at = now();
     const base = { ...entry, connectionId, tries: entry.tries + 1, attempts: entry.attempts + 1, retries: entry.retries + (entry.tries > 0 ? 1 : 0), lastTriedAt: new Date(at).toISOString() };
     if (!error) return storage.saveOutbox({ ...base, state: 'ACCEPTED', error: null, nextAt: 0, acceptedAt: new Date(at).toISOString() });
@@ -143,7 +191,7 @@ export function createTwgConnector({ graph, storage, siteUrl = async () => null,
   async function sync({ deadline = now() + 20000 } = {}) {
     const connection = await storage.getConnection();
     if (!connection?.connectionId) return { connected: false, accepted: 0, refused: 0 };
-    const due = (await storage.listOutbox(1000))
+    const due = (await narrowOld(await storage.listOutbox(1000)))
       .filter((e) => ['PENDING', 'RETRYING'].includes(e.state) && (e.nextAt ?? 0) <= now())
       .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'policy' ? -1 : 1));
     let accepted = 0;
@@ -203,11 +251,17 @@ export function createTwgConnector({ graph, storage, siteUrl = async () => null,
     }
   }
 
-  /* The gate's second look at a receipt. Only a clear disagreement counts against it. */
+  /* The gate's second look at a receipt. A copy the graph never took says nothing. One it did take has to be read:
+     a failed, late or empty answer could hide a withdrawal. */
   async function witness(record) {
-    const found = await readBack(decisionObjectId(record));
+    const id = decisionObjectId(record);
+    const sent = await storage.getOutbox(id);
+    if (isWithdrawn(sent?.object)) return 'WITHDRAWN';
+    const connection = await storage.getConnection();
+    if (sent?.state !== 'ACCEPTED' || !connection?.connectionId || sent.connectionId !== connection.connectionId) return 'NOT_WRITTEN';
+    const found = await within(witnessMs, readBack(id), { state: 'UNREAD' });
     if (found.withdrawn) return 'WITHDRAWN';
-    return ['MATCHES', 'DIFFERS'].includes(found.state) ? found.state : 'UNREAD';
+    return ['MATCHES', 'DIFFERS'].includes(found.state) ? found.state : 'READ_FAILED';
   }
 
   async function indexed(id) {

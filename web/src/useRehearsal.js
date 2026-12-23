@@ -354,7 +354,7 @@ export function useRehearsal(bridge) {
     return response;
   };
 
-  const publish = async ({ spaceId, pageId, parentId, title, projectKey } = {}) => {
+  const publish = async ({ spaceId, pageId, parentId, title, projectKey, graphAudience, allowSampleRehearsal } = {}) => {
     if (overlayActive) {
       const problem = { code: 'PUBLISH_REFUSED', message: 'Turn off the sample goal links before publishing. They are not from your site.' };
       fail(problem);
@@ -365,7 +365,7 @@ export function useRehearsal(bridge) {
     const local = receiptBox();
     const response = await bridge.publishToConfluence(publishInput({
       ast, result, source: source.current, mode: data.mode, announcementTeam, simulateEmpty, disabledEdges,
-      knownTeams, ownerDecisions, onlyProject: projectFilter || null, target: { spaceId, pageId, parentId, title, projectKey },
+      knownTeams, ownerDecisions, onlyProject: projectFilter || null, graphAudience, allowSampleRehearsal, target: { spaceId, pageId, parentId, title, projectKey },
     }));
     if (!response.ok) {
       fail(response.error);

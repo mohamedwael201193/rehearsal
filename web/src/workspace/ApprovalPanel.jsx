@@ -52,7 +52,7 @@ export default function ApprovalPanel({ bridge, issueKey }) {
       )}
       {s?.canSign && asking && (
         <div className="ws-ap-confirm">
-          <p>You approve {issueKey} at {valueWords(s.seen)}. If the amount, the vendor, the category or the rule changes, this approval stops counting.</p>
+          <p>You approve {issueKey} at {valueWords(s.seen)}. If the amount, the description, a comment, another fact or the rule changes, this approval stops counting. That includes a new comment.</p>
           <button type="button" className="ws-ap-button" disabled={busy} onClick={() => send('approveRequest', { confirm: true, seen: s.seen })}>Sign approval</button>
           <button type="button" className="ws-ap-link" disabled={busy} onClick={() => setAsking(false)}>Cancel</button>
         </div>

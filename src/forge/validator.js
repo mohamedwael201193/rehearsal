@@ -28,7 +28,8 @@ const list = (names, mode) => names.join(mode === 'any' ? ' or ' : ' and ');
 const factList = (facts) => facts.map((f) => FACT_WORDS[f] ?? f).join(', ');
 
 /* `graphAs(accountId)` gives a graph client bound to that person, or null. `witness(record)` compares a receipt with
-   its copy in Teamwork Graph: 'MATCHES', 'DIFFERS', 'WITHDRAWN' or 'UNREAD'. */
+   its copy in Teamwork Graph: 'MATCHES', 'DIFFERS', 'WITHDRAWN', 'NOT_WRITTEN' when the graph never took a copy, or
+   'READ_FAILED' when it did and the copy could not be read now. Only the first and NOT_WRITTEN let a receipt count. */
 export function createPolicyValidator({ storage, appJira, graphAs = () => null, witness = null, now = Date.now, log = console }) {
   async function decide(payload) {
     const rule = await storage.getActiveRule();
@@ -84,9 +85,10 @@ export function createPolicyValidator({ storage, appJira, graphAs = () => null, 
     for (const record of await storage.getApprovals(issueKey)) {
       const failures = receiptFailures(record, { secret, issueKey, rule, request, approvers, now: at });
       if (!failures.length && witness) {
-        const seen = await witness(record).catch(() => 'UNREAD');
+        const seen = await witness(record).catch(() => 'READ_FAILED');
         if (seen === 'DIFFERS') failures.push('its copy in Teamwork Graph says something else');
         if (seen === 'WITHDRAWN') failures.push('it was withdrawn');
+        if (seen === 'READ_FAILED') failures.push('its copy in Teamwork Graph could not be read, so a withdrawal cannot be ruled out. Try again in a minute');
       }
       if (!failures.length) {
         const membership = await stillInTeam(record.body);

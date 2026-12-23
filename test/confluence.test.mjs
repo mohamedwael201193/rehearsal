@@ -105,3 +105,44 @@ test('a missing body or a bad id never leads to a write', async () => {
   await assert.rejects(adapter.getPage('1/../2'), { code: 'BAD_INPUT' });
   assert.equal(f.calls.length, 1);
 });
+
+const SECTION = renderReceiptStorage({ wording: 'New rule.', result: { summary: {}, traces: [] }, receipt: { contentHash: 'abc' } });
+const OLD = SECTION.replace('New rule.', 'Old rule.');
+
+test('a published page carries no marker lines, and publishing again replaces the section in place', async () => {
+  const f = fake((c) => res(page(`<h1>Mine</h1>${OLD.replace('<h2>', '<h2 local-id="q">')}<p>After</p>`)));
+  await createConfluenceAdapter(f).publish({ spaceId: '9', title: 'R', section: SECTION });
+  assert.equal(f.calls[0].body.body.value, SECTION);
+  assert.doesNotMatch(SECTION, /\[Rehearsal/);
+  await createConfluenceAdapter(f).publish({ pageId: '55', section: SECTION });
+  assert.equal(f.calls.at(-1).body.body.value, `<h1>Mine</h1>${SECTION}<p>After</p>`);
+});
+
+test('the marker lines of an earlier version go at the next publication, and nothing else does', () => {
+  const old = `<p>Before</p><p>${START_MARKER}</p>${OLD}<p local-id="z">${END_MARKER}</p><p>After</p>`;
+  assert.equal(mergeSection(old, SECTION), `<p>Before</p>${SECTION}<p>After</p>`);
+  for (const broken of [`${OLD}${OLD}`, SECTION.replace(/<p>A tamper-evident[^<]*<\/p>$/, ''), `<p>${START_MARKER}</p>${OLD}`, `${OLD}<p>${START_MARKER}</p><p>x</p><p>${END_MARKER}</p>`]) {
+    assert.throws(() => mergeSection(broken, SECTION), { code: 'MARKER_CONFLICT' });
+  }
+});
+
+test('a page counts as open only when it, every page above it and its space are, and all of that was read', async () => {
+  const check = (pages, viewers = ['group'], more = false) => {
+    const f = fake(({ path }) => {
+      if (path.includes('/spaces/')) return viewers ? res({ results: viewers.map((type) => ({ principal: { type }, operation: { key: 'read', targetType: 'space' } })), _links: more ? { next: '/n' } : {} }) : res({}, 404);
+      const [, id, state] = /pages\/(\d+)(\/restriction-state)?/.exec(path);
+      const p = pages[id];
+      if (!p) return res({}, 404);
+      return res(state ? { state: p.state } : { id, status: 'current', spaceId: '9', parentId: p.up ?? null, parentType: p.up ? p.kind ?? 'page' : null, ...p.extra });
+    });
+    return createConfluenceAdapter(f).openToSite('1');
+  };
+  assert.deepEqual(await check({ 1: { state: 'OPEN', up: '2' }, 2: { state: 'EDIT_RESTRICTED' } }), { open: true, why: null });
+  assert.equal((await check({ 1: { state: 'OPEN' } }, ['role'])).open, true);
+  const closed = {
+    RESTRICTED: [[{ 1: { state: 'VIEW_RESTRICTED' } }], [{ 1: { state: 'OPEN', up: '2' }, 2: { state: 'VIEW_RESTRICTED' } }], [{ 1: { state: 'OPEN' } }, ['user']]],
+    UNVERIFIED: [[{}], [{ 1: {} }], [{ 1: { state: 'SOMETHING_NEW' } }], [{ 1: { state: 'OPEN', up: '2' } }], [{ 1: { state: 'OPEN', up: '2', kind: 'folder' } }],
+      [{ 1: { state: 'OPEN', extra: { status: 'trashed' } } }], [{ 1: { state: 'OPEN' } }, null], [{ 1: { state: 'OPEN' } }, []], [{ 1: { state: 'OPEN' } }, ['user'], true], [{ 1: { state: 'OPEN', up: '1' } }]],
+  };
+  for (const [why, cases] of Object.entries(closed)) for (const c of cases) assert.deepEqual(await check(...c), { open: false, why }, JSON.stringify(c));
+});

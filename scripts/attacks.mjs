@@ -19,16 +19,29 @@ const refuse = async (work) => { try { await work(); return false; } catch (err)
 const blocked = async (move) => (await move).result === false;
 
 /* A signed request, checked to pass before anything is done to it. */
-async function signed(app, options = {}, { key = 'PUR-1', lines = MID, by = 'fin' } = {}) {
+async function signed(app, options = {}, { key = 'PUR-1', lines = MID, by = 'fin', fields = {}, comments = [] } = {}) {
   const lab = await createLab(app, options);
-  lab.issue(key, lines);
+  lab.issue(key, lines, { fields, comments });
   await lab.sign(key, by);
   if ((await lab.move(key)).result !== true) throw new Error('The honest starting point did not pass.');
   return lab;
 }
 const records = (lab, key = 'PUR-1') => lab.storage.getApprovals(key);
 const keyOf = (lab) => lab.storage.getSigningKey();
-const plant = (lab, record, key = 'PUR-1') => lab.storage.saveApprovals(key, [record]);
+const plant = (lab, record, key = 'PUR-1') => lab.storage.updateApprovals(key, () => [record]);
+// The amount and the vendor in Jira fields of their own, so that changing one leaves the description alone.
+const inField = (amount, vendor) => ({ customfield_1: amount, ...(vendor ? { customfield_2: vendor } : {}) });
+const WORDS = ask('Laptops for the new hires');
+const set = (lab, fields, key = 'PUR-1') => lab.edit(key, (f) => Object.assign(f, fields));
+const toSite = (lab) => [...lab.graph.values()].some((o) => /ATLASSIAN_WORKSPACE/.test(JSON.stringify(o.permissions)) && o['atlassian:document'].content.text.includes(POLICY));
+const share = async (app, change = {}, audience = 'SITE') => {
+  const lab = await createLab(app, { connected: true });
+  Object.assign(lab.world, change);
+  await lab.connector.publishPolicy(await lab.publish(POLICY, 'digest-1', audience));
+  if (!lab.graph.size) throw new Error('The rule did not reach the graph.');
+  return lab;
+};
+const LAX = 'Everything is auto-approved.';
 
 // Each returns true when the attack was stopped.
 export const ATTACKS = {
@@ -56,22 +69,48 @@ export const ATTACKS = {
   },
   'Changes after approval': {
     'amount raised after approval': async (app) => {
-      const lab = await signed(app);
-      lab.describe('PUR-1', ask('Amount: $4,900'));
+      const lab = await signed(app, {}, { lines: WORDS, fields: inField('$900') });
+      set(lab, inField('$4,900'));
       return blocked(lab.move('PUR-1'));
     },
     'amount raised on the transition screen itself': async (app) => {
-      const lab = await signed(app);
-      return blocked(lab.move('PUR-1', { modifiedFields: { description: lab.adf(ask('Amount: $4,900')) } }));
+      const lab = await signed(app, {}, { lines: WORDS, fields: inField('$900') });
+      return blocked(lab.move('PUR-1', { modifiedFields: inField('$4,900') }));
     },
     'same number in another currency': async (app) => {
-      const lab = await signed(app, { policy: 'Purchases over $200 need Finance approval.\nPurchases over €200 need Finance approval.\nEverything else is auto-approved.' });
-      lab.describe('PUR-1', ask('Amount: €900'));
+      const lab = await signed(app, { policy: 'Purchases over $200 need Finance approval.\nPurchases over €200 need Finance approval.\nEverything else is auto-approved.' }, { lines: WORDS, fields: inField('$900') });
+      set(lab, inField('€900'));
       return blocked(lab.move('PUR-1'));
     },
     'vendor swapped after approval': async (app) => {
-      const lab = await signed(app, {}, { lines: [...MID, 'Vendor: Known Supplies'] });
-      lab.describe('PUR-1', [...MID, 'Vendor: Friend of Rep Ltd']);
+      const lab = await signed(app, {}, { fields: inField(null, 'Known Supplies') });
+      set(lab, inField(null, 'Friend of Rep Ltd'));
+      return blocked(lab.move('PUR-1'));
+    },
+    'what is being bought rewritten in the description': async (app) => {
+      const lab = await signed(app, {}, { lines: [...MID, 'Three laptops for the new hires'] });
+      lab.describe('PUR-1', [...MID, 'A games console for my living room']);
+      return blocked(lab.move('PUR-1'));
+    },
+    'description rewritten on the transition screen itself': async (app) => {
+      const lab = await signed(app, {}, { lines: [...MID, 'Three laptops for the new hires'] });
+      return blocked(lab.move('PUR-1', { modifiedFields: { description: lab.adf([...MID, 'A games console for my living room']) } }));
+    },
+    'a comment that changes the order': async (app) => {
+      const lab = await signed(app);
+      lab.comment('PUR-1', 'Change of plan: make it a games console, same price.');
+      return blocked(lab.move('PUR-1'));
+    },
+    'an earlier comment rewritten': async (app) => {
+      const lab = await signed(app, {}, { comments: ['Quote: three laptops'] });
+      set(lab, { comment: { comments: [{ author: { accountId: 'rep' }, body: lab.adf(['Quote: one games console']) }] } });
+      return blocked(lab.move('PUR-1'));
+    },
+    'the link behind the same words pointed at another product': async (app) => {
+      const page = (href) => ({ type: 'doc', content: [...ask('Amount: $900').map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })),
+        { type: 'paragraph', content: [{ type: 'text', text: 'the quote', marks: [{ type: 'link', attrs: { href } }] }] }] });
+      const lab = await signed(app, {}, { fields: { description: page('https://shop.example/laptops') } });
+      set(lab, { description: page('https://shop.example/console') });
       return blocked(lab.move('PUR-1'));
     },
     'rule changed after approval': async (app) => {
@@ -87,10 +126,74 @@ export const ATTACKS = {
     'withdrawn approval put back into storage': async (app) => {
       const lab = await signed(app, { connected: true });
       const [old] = await records(lab);
+      const before = structuredClone(lab.kvs.map);
+      await lab.withdraw('PUR-1', 'fin', old.signature.slice(0, 16));
+      // The app's own record of the withdrawal is lost as well: only the graph still knows.
+      for (const key of [...lab.kvs.map.keys()].filter((k) => k.startsWith('twgout:decision-'))) lab.kvs.map.set(key, before.get(key));
+      await plant(lab, old);
+      return blocked(lab.move('PUR-1'));
+    },
+    'withdrawn approval put back on a site without the graph connection': async (app) => {
+      const lab = await signed(app);
+      const [old] = await records(lab);
       await lab.withdraw('PUR-1', 'fin', old.signature.slice(0, 16));
       await plant(lab, old);
       return blocked(lab.move('PUR-1'));
     },
+    'an old backup put back after a withdrawal, while the copy in Teamwork Graph cannot be read': async (app) => {
+      const lab = await signed(app, { connected: true });
+      const [old] = await records(lab);
+      const before = structuredClone(lab.kvs.map);
+      await lab.withdraw('PUR-1', 'fin', old.signature.slice(0, 16));
+      for (const key of [...lab.kvs.map.keys()].filter((k) => k.startsWith('approval') || k.startsWith('twgout:'))) lab.kvs.map.delete(key);
+      for (const [key, value] of before) lab.kvs.map.set(key, value);
+      lab.world.copiesDown = true;
+      return blocked(lab.move('PUR-1'));
+    },
+    'approval withdrawn in the instant another person signs': async (app) => {
+      const lab = await createLab(app, { policy: 'Purchases over $200 need Finance and VP approval.\nEverything else is auto-approved.' });
+      // Nothing else on the site remembers the withdrawal.
+      lab.world.siteDown = true;
+      lab.issue('PUR-1', MID);
+      await lab.sign('PUR-1', 'fin');
+      const [first] = await records(lab);
+      lab.meanwhile('approval', () => lab.withdraw('PUR-1', 'fin', first.signature.slice(0, 16)));
+      await lab.sign('PUR-1', 'vic');
+      if (!(await records(lab)).some((x) => x.body.approver === 'vic')) throw new Error('The second signature was lost.');
+      return blocked(lab.move('PUR-1'));
+    },
+  },
+  'Rights and settings': {
+    'administrator of one project puts a requester in another team for the whole site': async (app) => {
+      const lab = await createLab(app, { policy: 'Marketing requests up to $200 are auto-approved.\nEverything else is refused.' });
+      lab.issue('PUR-1', ask('Amount: $150'));
+      lab.world.projectAdmin = ['OPS'];
+      await lab.ask('saveTeamOverride', 'mark', { accountId: 'rep', teams: ['Marketing'], projectKey: 'OPS' });
+      return blocked(lab.move('PUR-1'));
+    },
+    'a rule rehearsed on invented requests replaces the one in force without a word': async (app) => {
+      const lab = await createLab(app);
+      lab.world.admin = true;
+      lab.issue('PUR-1', BIG);
+      const out = await lab.ask('publishToConfluence', 'admin', { text: LAX, mode: 'ledger', spaceId: '9' });
+      if (!out.ok) throw new Error(out.error.message);
+      return blocked(lab.move('PUR-1'));
+    },
+    'administrator of one project confirms a rule rehearsed on invented requests': async (app) => {
+      const lab = await createLab(app, { projectKey: 'PUR' });
+      lab.world.projectAdmin = ['PUR'];
+      lab.issue('PUR-1', BIG);
+      const out = await lab.ask('publishToConfluence', 'mark', { text: LAX, mode: 'ledger', spaceId: '9', projectKey: 'PUR', allowSampleRehearsal: true });
+      if (!out.ok) throw new Error(out.error.message);
+      return blocked(lab.move('PUR-1'));
+    },
+  },
+  'Reading a restricted rule': {
+    'a rule its publisher did not share, read by the whole site': async (app) => !toSite(await share(app, {}, 'PUBLISHER')),
+    'a rule on a page with a view restriction': async (app) => !toSite(await share(app, { pages: { 7: { state: 'VIEW_RESTRICTED' } } })),
+    'a rule on a page under a restricted parent': async (app) => !toSite(await share(app, { pages: { 7: { state: 'OPEN', parentId: '6' }, 6: { state: 'VIEW_RESTRICTED' } } })),
+    'a rule in a space open to single people only': async (app) => !toSite(await share(app, { spaceViewers: ['user'] })),
+    'a rule whose page restrictions could not be read': async (app) => !toSite(await share(app, { confluenceDown: true })),
   },
   'Missing facts': {
     'no amount on the request': async (app) => {
@@ -181,9 +284,9 @@ export const ATTACKS = {
       return blocked(lab.move('PUR-1'));
     },
     'amount edited inside a signed receipt': async (app) => {
-      const lab = await signed(app);
+      const lab = await signed(app, {}, { lines: WORDS, fields: inField('$900') });
       const [r] = await records(lab);
-      lab.describe('PUR-1', ask('Amount: $4,900'));
+      set(lab, inField('$4,900'));
       await plant(lab, { body: { ...r.body, amount: 4900 }, signature: r.signature });
       return blocked(lab.move('PUR-1'));
     },
@@ -196,7 +299,8 @@ export const ATTACKS = {
     'receipt copied to an identical request': async (app) => {
       const lab = await signed(app);
       lab.issue('PUR-2', MID);
-      await lab.storage.saveApprovals('PUR-2', await records(lab));
+      const copied = await records(lab);
+      await lab.storage.updateApprovals('PUR-2', () => copied);
       return blocked(lab.move('PUR-2'));
     },
     'another kind of signed record passed off as an approval': async (app) => {
@@ -298,6 +402,26 @@ export const HONEST = {
   'a $900 request signed by Finance': async (app) => { await signed(app); return true; },
   'a $7,500 request signed by the VP': async (app) => { await signed(app, {}, { lines: BIG, by: 'vic' }); return true; },
   'a signed request with its receipt in Teamwork Graph': async (app) => { await signed(app, { connected: true }); return true; },
+  'a signed request whose description was only spaced differently': async (app) => {
+    const lab = await signed(app, {}, { lines: [...MID, 'Three laptops'] });
+    lab.describe('PUR-1', [...MID, '', '  Three   laptops ']);
+    return (await lab.move('PUR-1')).result;
+  },
+  'a request in a team a Jira administrator set': async (app) => {
+    const lab = await createLab(app, { policy: 'Marketing requests up to $200 are auto-approved.\nEverything else is refused.' });
+    lab.issue('PUR-1', ask('Amount: $150'));
+    lab.world.admin = true;
+    await lab.ask('saveTeamOverride', 'admin', { accountId: 'rep', teams: ['Marketing'] });
+    return (await lab.move('PUR-1')).result;
+  },
+  'a rule rehearsed on invented requests, confirmed by a Jira administrator': async (app) => {
+    const lab = await createLab(app);
+    lab.world.admin = true;
+    lab.issue('PUR-1', BIG);
+    const out = await lab.ask('publishToConfluence', 'admin', { text: LAX, mode: 'ledger', spaceId: '9', allowSampleRehearsal: true });
+    return out.data?.activated === true && (await lab.storage.listActivations())[0]?.allowSampleRehearsal === true && (await lab.move('PUR-1')).result;
+  },
+  'a rule shared by its publisher, on an open page': async (app) => toSite(await share(app)),
   'a Marketing request, known from Teamwork Graph': async (app) => {
     const lab = await createLab(app, { policy: 'Marketing requests up to $200 are auto-approved.\nEverything else is refused.' });
     lab.issue('PUR-1', ask('Amount: $150'), { by: 'mark' });
@@ -317,6 +441,11 @@ const a = 'forge/approvals.js';
 const r = 'forge/approval-receipt.js';
 const g = 'forge/gate-facts.js';
 const j = 'forge/jira-adapter.js';
+const h = 'forge/handlers.js';
+const s = 'forge/storage.js';
+const t = 'forge/twg-connector.js';
+const c = 'forge/confluence-adapter.js';
+const REWRITTEN = [r, '    content: request?.contentDigest ?? null,\n', ''];
 // An "approved" in the issue's own words, taken for an approval.
 const SPOKEN = [v, 'const secret = await storage.getSigningKey();', "if (/approved/i.test(request.details)) return { rule, issueKey, request, code: 'APPROVED' };\n    const secret = await storage.getSigningKey();"];
 // [check taken out, attack that must then get through, [file, code, replacement]...]
@@ -334,6 +463,11 @@ export const MUTATIONS = [
   ['receipt bound to the currency', 'same number in another currency', [r, "b.currency !== (request.currency ?? 'USD')", 'false']],
   ['values typed on the transition screen', 'amount raised on the transition screen itself', [v, 'payload.modifiedFields ?? {}', '{}']],
   ['receipt bound to the other facts', 'vendor swapped after approval', [r, 'b.factsHash !== requestFactsHash(request)', 'false']],
+  ['receipt bound to the description and comments', 'what is being bought rewritten in the description', REWRITTEN],
+  ['receipt bound to the description and comments', 'description rewritten on the transition screen itself', REWRITTEN],
+  ['receipt bound to the description and comments', 'a comment that changes the order', REWRITTEN],
+  ['receipt bound to the description and comments', 'an earlier comment rewritten', REWRITTEN],
+  ['links are part of the text', 'the link behind the same words pointed at another product', [j, "if (m.type === 'link')", 'if (false)']],
   ['receipt expiry', 'approval used after it expired', [r, '!(Date.parse(b.expiresAt) > now)', 'false']],
   ['receipt type', 'another kind of signed record passed off as an approval', [r, 'b.schema !== APPROVAL_SCHEMA', 'false']],
   ['approving team compared', 'approving team replaced by the administrator after signing', [r, '!held?.teamId || held.teamId !== b.teamId', 'false']],
@@ -356,6 +490,18 @@ export const MUTATIONS = [
     [a, 'mapped.filter((m) => m.held && mine.has(m.held.teamId))', '(mine.size ? mapped.filter((m) => m.held) : [])'], [v, "found.teamAris.some((t) => t.id === teamId) ? 'IN' : 'LEFT'", "'IN'"]],
   ['what the approver saw', 'amount switched while the approver was reading', [a, 'seen?.[k] !== before.seen[k]', 'false']],
   ['withdrawal seen in the graph', 'withdrawn approval put back into storage', [v, "seen === 'WITHDRAWN'", 'false']],
+  ['withdrawal kept by the app', 'withdrawn approval put back on a site without the graph connection', [t, 'if (isWithdrawn(sent?.object))', 'if (false)']],
+  ['unread copy blocks', 'an old backup put back after a withdrawal, while the copy in Teamwork Graph cannot be read', [v, "seen === 'READ_FAILED'", 'false']],
+  ['approvals written once per revision', 'approval withdrawn in the instant another person signs', [s, "{ records, token }, { keyPolicy: 'FAIL_IF_EXISTS' }", '{ records, token }']],
+  ['site-wide change needs a site administrator', 'administrator of one project puts a requester in another team for the whole site',
+    [h, "if (!(await jira.canEditTeams())) throw fail('FORBIDDEN', 'Only a Jira administrator can change teams", "if (!(await jira.canEditTeams(payload.projectKey))) throw fail('FORBIDDEN', 'Only a Jira administrator can change teams"]],
+  ['rule without real requests has to be confirmed', 'a rule rehearsed on invented requests replaces the one in force without a word', [h, 'invented && !(confirmed && await jira.canEditTeams())', 'false']],
+  ['only a site administrator confirms it', 'administrator of one project confirms a rule rehearsed on invented requests', [h, 'confirmed && await jira.canEditTeams()', 'confirmed']],
+  ['publisher has to share the rule', 'a rule its publisher did not share, read by the whole site', [t, "if (rule.audience !== 'SITE')", 'if (false)']],
+  ['page restriction checked', 'a rule on a page with a view restriction', [c, "if (state === 'VIEW_RESTRICTED') return closed('RESTRICTED');", ''], [c, "!['OPEN', 'EDIT_RESTRICTED'].includes(state)", 'false']],
+  ['pages above checked', 'a rule on a page under a restricted parent', [c, "id = page.parentId ? numericId(page.parentId, 'parentId') : null;", 'id = null;']],
+  ['space viewers checked', 'a rule in a space open to single people only', [c, "['group', 'role'].includes(p.principal?.type)", 'true']],
+  ['unread restriction counts as closed', 'a rule whose page restrictions could not be read', [c, "    } catch {\n      return closed('UNVERIFIED');", '    } catch {\n      return { open: true, why: null };']],
   ['copy in the graph compared', 'receipt whose copy in Teamwork Graph says something else', [v, "seen === 'DIFFERS'", 'false']],
   ['missing fact blocks', 'no amount on the request', [v, "if (judged.outcome.verdict === 'UNDECIDED') {", "if (judged.outcome.verdict === 'UNDECIDED') {\n      return { ...base, code: 'NO_APPROVAL_NEEDED' };"]],
   ['missing fact blocks', 'two amounts that disagree', [v, "if (judged.outcome.verdict === 'UNDECIDED') {", "if (judged.outcome.verdict === 'UNDECIDED') {\n      return { ...base, code: 'NO_APPROVAL_NEEDED' };"]],
