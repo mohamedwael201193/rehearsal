@@ -1,0 +1,364 @@
+{
+ "ae8bdc419e515b501c091fe361ffbb23": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "documentation",
+    "quote": "The department director or supervisor must submit a P-Card request form to the Finance Department, indicating the business need, recommended transaction limits, and any special considerations."
+   }
+  ]
+ },
+ "a8bb50770826d2a9bdcc2b2e7647b834": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "prohibited",
+    "quote": "Only the cardholders may place orders"
+   },
+   {
+    "type": "prohibited",
+    "quote": "they shall not provide their account details to other employees"
+   }
+  ]
+ },
+ "b12bac042acac29dd17e290e1ffaa031": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "other",
+    "quote": "the joint element shall end at completion of the tender evaluation report stage"
+   }
+  ]
+ },
+ "411ac83c23b0931c7bbca379528576af": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "other",
+    "quote": "the Board of Health shall adopt policies with respect to its procurement of goods and services"
+   }
+  ]
+ },
+ "29af3a1005968fe9f83ce5fece713c17": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "other",
+    "quote": "shall make available electronically, at no cost to the prospective bidders, bid forms with sets of specifications and drawings"
+   },
+   {
+    "type": "other",
+    "quote": "shall provide a convenient place where bidders, subcontractors, and material personnel may examine the specifications and drawings"
+   }
+  ]
+ },
+ "5d9bd40ae404d723aa36a3637d06b3b8": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "approval",
+    "quote": "may only be recommended for award to the preferred bidder after the Chief Financial Officer has verified in writing that budgetary provision exists",
+    "who": "Chief Financial Officer"
+   }
+  ],
+  "amount": {
+   "min": 10000000,
+   "min_inclusive": false,
+   "max_inclusive": false
+  }
+ },
+ "b2d3b93fd0ffca7cb18942129b045c3e": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "documentation",
+    "quote": "The Previous Total field should be the original total of the purchase order including any previous change orders done to the total, such as increases or decreases."
+   }
+  ]
+ },
+ "886f5c625d94ba878280ef91dc277295": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "competitive_bid",
+    "quote": "all purchase requirements (tenders) above “Threshold Values” are open to European Competition"
+   }
+  ],
+  "amount": {
+   "min_inclusive": false,
+   "max_inclusive": false
+  }
+ },
+ "aeba81100354f6d0eb03bd6d69029ae0": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "prohibited",
+    "quote": "Procurement Officer may not change unit price."
+   }
+  ]
+ },
+ "741fe86276374ac6f9396489f36cfc2d": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "other",
+    "quote": "Allowances of up to £20 for dinner and £10 for breakfast, when these are not included in the accommodation cost, may be paid."
+   }
+  ],
+  "amount": {
+   "min_inclusive": false,
+   "max": 20,
+   "max_inclusive": true
+  }
+ },
+ "953253ebb27cca9268029df2c2260956": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "other",
+    "quote": "The P-Card may be used on Statewide contracts when the contract or subsequent amendment indicates that P-Card use is allowed."
+   }
+  ]
+ },
+ "1e972a9fed166b7b06ffbbd0ae266471": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "documentation",
+    "quote": "A copy of the Purchase Card Account Distribution Summary Report, with any bid information, must be sent to the District monthly."
+   }
+  ]
+ },
+ "8ea06fecf76562fb11d43ae523232be6": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "contract",
+    "quote": "The City shall maintain a banking contract which allows for the administration of a Purchasing Card Program."
+   }
+  ]
+ },
+ "01f16ffa0c963ff054f7f2ebbafd0312": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "approval",
+    "quote": "Review and may authorize all Single, Sole and Emergency Purchase Acquisitions"
+   },
+   {
+    "type": "approval",
+    "quote": "with the approval of the CAO",
+    "who": "the CAO"
+   }
+  ]
+ },
+ "4cc3d01b92af56b418ae1a02e7d12d1d": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "other",
+    "quote": "Employees must follow the guidance and procedures provided by Procurement."
+   }
+  ]
+ },
+ "727fd3f630a92d8faaa3cd30ac26ff3b": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "competitive_bid",
+    "quote": "the competitive bidding process must be utilized"
+   }
+  ]
+ },
+ "57d7b317afc87dc5c5b191ba7848200b": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "documentation",
+    "quote": "must be documented"
+   },
+   {
+    "type": "approval",
+    "quote": "approved in advance"
+   }
+  ]
+ },
+ "b77513e0ac22aacb2d5e73fc1f9f1020": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "documentation",
+    "quote": "Upon obtaining required documentation that the above sources cannot supply the required items"
+   },
+   {
+    "type": "other",
+    "quote": "the purchaser may proceed to local supplier sources"
+   }
+  ]
+ },
+ "997004bfa8f9b7e278396866f38cc53a": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "other",
+    "quote": "the Accounting Officer must, in writing, notify the Auditor-General, the Provincial Treasury and the National Treasury of the reasons for deviating from such recommendation"
+   }
+  ]
+ },
+ "f6d7db61357344462b0225573bd680e0": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "other",
+    "quote": "immediate supervisors must engage with their Vice-Presidents or the CFO to determine how to mitigate real or perceived conflict of interest in the particular procurement activity"
+   }
+  ]
+ },
+ "d9d481144a3737462514fa0270b5529e": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "other",
+    "quote": "We will compare standard class public transport costs, and, if cheaper and practical, should opt for rail travel when a direct rail service is available."
+   }
+  ]
+ },
+ "f845db4699aef7f5713880a0b562d29e": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "other",
+    "quote": "should invite a Purchasing representative to attend the presentation"
+   }
+  ]
+ },
+ "eadf8a7797f6b2c2428a834804d53b6c": {
+  "states_rule": false,
+  "actions": []
+ },
+ "4232624aeb675f9d57079749a60036d7": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "prohibited",
+    "quote": "The individual named on the card is the only one authorized to use the Purchasing Card."
+   }
+  ]
+ },
+ "499d41f28b730d040671753be1f92d51": {
+  "states_rule": false,
+  "actions": []
+ },
+ "eb45eccf93f78036c22018bde67f29a9": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "prohibited",
+    "quote": "Purchasing Cards shall not be issued to undergraduate student employees."
+   }
+  ]
+ },
+ "08abd7dfa2043f67a6473e024f649f54": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "other",
+    "quote": "The performance of a Vendor under contract must be monitored and tracked in accordance with the Vendor Performance Procedure."
+   }
+  ]
+ },
+ "3fd6b5d89100aa81870150f0a62e7d58": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "other",
+    "quote": "Procurement must proactively review and follow any donor requirements on supplier clearing."
+   }
+  ]
+ },
+ "10f51938bda14254ed7bc2bfd1213078": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "documentation",
+    "quote": "P-card administrators are required to submit the State of Oklahoma Purchase Card Policy and Procedures Acknowledgment (OMES Form CP143) within 60 days of each statewide policy update."
+   }
+  ]
+ },
+ "c0c5d17d42a696747efbc8da7634fd68": {
+  "states_rule": false,
+  "actions": []
+ },
+ "001473d46bcfcc6afcfbdc9c88898e1d": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "other",
+    "quote": "all statements must be paid off monthly"
+   }
+  ]
+ },
+ "153a3f9363aa695e707f498846f5b7d0": {
+  "states_rule": false,
+  "actions": []
+ },
+ "ca39dce71d7b8544678f5d2c8aad52a6": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "prohibited",
+    "quote": "No purchases shall be made by the Health Unit on behalf of elected members and/or employees of the Health Unit through the quotation or tender process."
+   }
+  ]
+ },
+ "2880eb59fc57dbb918d370dee9156a75": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "other",
+    "quote": "an authorised member of staff will ensure that sufficient detail is provided to those invited to quote to enable accurate, comparable quotes to be received"
+   }
+  ]
+ },
+ "249a6819d6539af781cfb97d455f64df": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "approval",
+    "quote": "this must be agreed prior to the expense being incurred by the Headteacher",
+    "who": "the Headteacher"
+   }
+  ]
+ },
+ "a7d1eca8b2f885053a3a887cfc0cd1cd": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "competitive_bid",
+    "quote": "must re-invite bids"
+   },
+   {
+    "type": "documentation",
+    "quote": "in the “fresh” bid documents, stipulate the revised preference point system to be applied"
+   }
+  ]
+ },
+ "a9b98344b1ea1721c62846ad1c3e4445": {
+  "states_rule": true,
+  "actions": [
+   {
+    "type": "competitive_bid",
+    "quote": "Tenders with a value above the applicable Threshold Value must be published in the supplement to the Official Journal of the European Union (OJEU)"
+   }
+  ],
+  "amount": {
+   "min_inclusive": false,
+   "max_inclusive": false
+  }
+ },
+ "e88c63078477a7b62dd297090bae5445": {
+  "states_rule": false,
+  "actions": []
+ }
+}

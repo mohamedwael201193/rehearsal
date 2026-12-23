@@ -62,6 +62,13 @@ test('an amount written in words is reported, never dropped', () => {
   assert.equal(c.kind, 'unparsed');
 });
 
+test('money in a currency the app does not read is reported, never dropped', () => {
+  for (const s of [
+    'Contracts above the value of R10 million must be approved by the Chief Financial Officer in writing.',
+    'Orders above CHF 5,000 must be supported by a written justification from the department.',
+  ]) assert.equal(compilePolicy(s).clauses[0].kind, 'unparsed', s);
+});
+
 test('an accepted reading is used only for its own sentence, is checked again, and decides nothing', () => {
   const text = 'Kindly loop in the finance desk to endorse every order of more than $900.\nEverything else is auto-approved.';
   const [sentence] = text.split('\n');

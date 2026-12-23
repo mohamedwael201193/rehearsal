@@ -1,0 +1,485 @@
+{
+ "description": "The one blind run on locked-40-v3.json, as it came out.",
+ "reader": "649f9f0",
+ "date": "2026-12-23",
+ "asked": 38,
+ "alone": {
+  "rules": {
+   "total": 34,
+   "correct": 16,
+   "notUnderstood": 15,
+   "wrong": 3
+  },
+  "sentencesWithoutARule": {
+   "total": 6,
+   "leftAlone": 3,
+   "wrong": 3
+  },
+  "results": [
+   {
+    "id": "V001",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V002",
+    "result": "wrong",
+    "differences": [
+     "action missing: other",
+     "adds a duty: documentation"
+    ]
+   },
+   {
+    "id": "V003",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V004",
+    "result": "wrong",
+    "differences": [
+     "a sentence that states no rule was read as one"
+    ]
+   },
+   {
+    "id": "V005",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V006",
+    "result": "wrong",
+    "differences": [
+     "the amount is missing",
+     "action missing: approval by Chief Financial Officer",
+     "adds a duty: conduct"
+    ]
+   },
+   {
+    "id": "V007",
+    "result": "not_understood",
+    "differences": [
+     "kept in its own words; the kind of duty was not recognised"
+    ]
+   },
+   {
+    "id": "V008",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "V009",
+    "result": "not_understood",
+    "differences": [
+     "kept in its own words; the kind of duty was not recognised"
+    ]
+   },
+   {
+    "id": "V010",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V011",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "V012",
+    "result": "not_understood",
+    "differences": [
+     "kept in its own words; the kind of duty was not recognised"
+    ]
+   },
+   {
+    "id": "V013",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V014",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V015",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V016",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V017",
+    "result": "not_understood",
+    "differences": [
+     "kept in its own words; the kind of duty was not recognised"
+    ]
+   },
+   {
+    "id": "V018",
+    "result": "not_understood",
+    "differences": [
+     "kept in its own words; the kind of duty was not recognised"
+    ]
+   },
+   {
+    "id": "V019",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V020",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V021",
+    "result": "wrong",
+    "differences": [
+     "a sentence that states no rule was read as one"
+    ]
+   },
+   {
+    "id": "V022",
+    "result": "not_understood",
+    "differences": [
+     "kept in its own words; the kind of duty was not recognised"
+    ]
+   },
+   {
+    "id": "V023",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V024",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V025",
+    "result": "wrong",
+    "differences": [
+     "a sentence that states no rule was read as one"
+    ]
+   },
+   {
+    "id": "V026",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V027",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V028",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "V029",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V030",
+    "result": "wrong",
+    "differences": [
+     "adds an exception"
+    ]
+   },
+   {
+    "id": "V031",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V032",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "V033",
+    "result": "not_understood",
+    "differences": [
+     "kept in its own words; the kind of duty was not recognised"
+    ]
+   },
+   {
+    "id": "V034",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V035",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V036",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V037",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "V038",
+    "result": "not_understood",
+    "differences": [
+     "kept in its own words; the kind of duty was not recognised"
+    ]
+   },
+   {
+    "id": "V039",
+    "result": "not_understood",
+    "differences": [
+     "kept in its own words; the kind of duty was not recognised"
+    ]
+   },
+   {
+    "id": "V040",
+    "result": "not_understood",
+    "differences": [
+     "kept in its own words; the kind of duty was not recognised"
+    ]
+   }
+  ]
+ },
+ "withSecondReading": {
+  "rules": {
+   "total": 34,
+   "correct": 30,
+   "notUnderstood": 1,
+   "wrong": 3
+  },
+  "sentencesWithoutARule": {
+   "total": 6,
+   "leftAlone": 4,
+   "wrong": 2
+  },
+  "results": [
+   {
+    "id": "V001",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V002",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V003",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V004",
+    "result": "wrong",
+    "differences": [
+     "a sentence that states no rule was read as one"
+    ]
+   },
+   {
+    "id": "V005",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V006",
+    "result": "wrong",
+    "differences": [
+     "the amount is missing",
+     "action missing: approval by Chief Financial Officer",
+     "adds a duty: conduct"
+    ]
+   },
+   {
+    "id": "V007",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V008",
+    "result": "not_understood",
+    "differences": []
+   },
+   {
+    "id": "V009",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V010",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V011",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V012",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V013",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V014",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V015",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V016",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V017",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V018",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V019",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V020",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V021",
+    "result": "wrong",
+    "differences": [
+     "a sentence that states no rule was read as one"
+    ]
+   },
+   {
+    "id": "V022",
+    "result": "wrong",
+    "differences": [
+     "action missing: documentation",
+     "adds a duty: other",
+     "the exception is missing"
+    ]
+   },
+   {
+    "id": "V023",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V024",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V025",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V026",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V027",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V028",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V029",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V030",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V031",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V032",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V033",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V034",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V035",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V036",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V037",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V038",
+    "result": "wrong",
+    "differences": [
+     "adds a duty: documentation"
+    ]
+   },
+   {
+    "id": "V039",
+    "result": "correct",
+    "differences": []
+   },
+   {
+    "id": "V040",
+    "result": "correct",
+    "differences": []
+   }
+  ]
+ }
+}

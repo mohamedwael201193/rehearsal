@@ -123,3 +123,27 @@ One person chose the policies, wrote the labels and built the reader, so a reade
 | T034 | wrong | a sentence that states no rule was read as one | The Trust Board must ensure appropriate action is being taken to maintain financial viability including addressing variances between the bud |
 | T035 | not understood | left unread | To avoid any misunderstanding that might arise, all members, the Trust Board, leadership team and staff with significant financial or spendi |
 | T036 | wrong | a sentence that states no rule was read as one | The signature sign off on the form details the order in which the list should be signed and approved. |
+
+## Result of the third set
+
+Scored once, on 23 December 2026, by the reader in commit `649f9f0`. Results are in `locked-40-v3-first-run.json`, and the model's answers in `locked-40-v3-proposals.json`.
+
+| Reading | Rules read correctly | Not understood | Wrong readings | Sentences without a rule, left alone |
+|---|---:|---:|---:|---:|
+| The app's own reader alone | 16 of 34 (47%) | 15 | 6 (3 rules, 3 without a rule) | 3 of 6 |
+| **With the second reading** | **30 of 34 (88%)** | 1 | **5** (3 rules, 2 without a rule) | 4 of 6 |
+
+The targets were at least 88% of rules and at most one wrong reading. **The first was met with the second reading; the second was missed.** On the 168 undamaged development sentences the same reader gets 136 of 148 rules (92%) with 6 wrong readings; those were used to adjust it, so they are not a blind result.
+
+"With the second reading" takes the person to accept every proposal that passes the check and to leave out what the model calls a remark. Of the 40 sentences, 38 were sent to the model.
+
+| Id | What went wrong |
+|---|---|
+| V004 | A council's duty to adopt purchasing policies was kept as a duty; the label calls it general governance |
+| V006 | "Above the value of R10 million" was dropped, and the named approver with it. Amounts in currencies the app does not read are now reported; the set was not scored again |
+| V008 | Not understood: two allowances in one sentence |
+| V021 | "The manual should be consulted" was kept as a duty; the label calls it a pointer to another document |
+| V022 | A written notice was kept as a general duty, and "other than" was not shown as an exception |
+| V038 | A duty to repeat a tender was read, with one duty too many |
+
+None of these can decide a request: each is kept in its own words, or reported as not understood.

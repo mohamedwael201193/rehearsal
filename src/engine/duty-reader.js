@@ -354,11 +354,14 @@ function amountsOf(original) {
   const amounts = findAmounts(plain).filter((a, i, all) => !all.slice(0, i).some((b) => ['min', 'max', 'minInclusive', 'maxInclusive', 'currency'].every((k) => a[k] === b[k])));
   if (amounts.length > 1) refuse('Two amounts cannot be attached to the right parts of this sentence.');
   if (!amounts.length && WORDED_MONEY.test(original)) refuse('An amount written in words is not read. Write it in figures, such as $5,000.');
+  if (!amounts.length && OTHER_MONEY.test(original)) refuse('Only US dollars, euros and pounds are read.');
   if (/(?![$€£])\p{Sc}/u.test(original)) refuse('Only US dollars, euros and pounds are read.');
   if (amounts.length && PERIOD.test(original)) refuse('A total over a period is not read from this wording.');
   return amounts;
 }
 const WORDED_MONEY = W(String.raw`(?:hundred|thousand|million|ten|fifty|twenty|thirty|forty|sixty|seventy|eighty|ninety)\s+(?:US\s+)?(?:dollars|pounds|euros)`);
+// "R10 million", "CHF 5,000", "3 million": money this app does not read, so the sentence must not lose it silently.
+const OTHER_MONEY = /(?<![\p{L}\p{N}])(?:(?:R|Rs\.?|ZAR|INR|CHF|SEK|NOK|DKK|kr\.?|PLN|CZK|HUF|JPY|CNY|SGD|HKD|KES|NGN|AED|SAR|EGP|BRL|MXN)\s?\d[\d,. ]*\d|\d[\d,.]*\s(?:thousand|million|billion))(?![\p{L}\p{N}])/u;
 const PERIOD = W(String.raw`spend(?!ing\s+limit)|combined|weekly|daily|monthly|quarterly|yearly|annual|annually|(?:per|a|each|every)\s+(?:day|week|month|quarter|year|annum|night|person)`);
 
 // What an obligation verb is applied to.
