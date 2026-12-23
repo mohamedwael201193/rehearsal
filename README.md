@@ -44,17 +44,53 @@ Each figure has its own data set and its own count. They measure different thing
 | What team data decides | The same 581 records, publishing agency standing in for team | **0** undecided with the agency known, **79** without it | `npm run replay:public` |
 | What Teamwork Graph decides | 48 invented requests, goal-backed draft | Undecided: **2** with the full graph, **6** without teams, **21** without goal links, **23** without both | `npm run proof` (`goalAblation`) |
 | Same answer alone or in a batch | 1,000 random batches of 72 generated requests, mocked graph with failed and hidden reads | Every answer equals the single check | `npm test` |
-| Automated tests | This repository | **596** tests, including **23,000** generated cases, and **27** verifier checks | `npm test && npm run verify` |
+| Automated tests | This repository | **601** tests, including **23,000** generated cases, and **27** verifier checks | `npm test && npm run verify` |
 
 The purchase orders come from the Office of Contracting and Procurement under CC BY 4.0. The what-if limit is ours, not the District's. Source, licence, omissions and file hash: [data/public](data/public/README.md). Sentence sources, scoring rules and every miss: [policy-sentences](test/fixtures/policy-sentences/README.md).
 
-**Seen live in Jira** on 23 December 2026, development build, in a company-managed project with the gate on its Done transition:
+### Seen live
+
+On our own test site, 23 December 2026, with the development build. Each picture is cut from a screenshot of that run.
+
+**A goal's health changes the answers.** The draft says: "Purchases up to $1,000 linked to an on-track goal are auto-approved. Everything else goes to Finance." It was rehearsed on 24 Jira issues and not published. Between the two runs only the status of one goal in Atlassian changed.
+
+| Status of the goal | Would change | Approved | Finance | Undecided | Undecided without goal links |
+|---|---|---:|---:|---:|---:|
+| On track | 5 of 24, $12,500 | 3 | 20 | 1 | 15 |
+| Off track | 2 of 24, $10,790 | 0 | 24 | 0 | 15 |
+
+The one undecided request has no amount. With the goal off track, the first sentence cannot apply to it, so the amount no longer matters. Team membership decides nothing under this draft.
+
+<img src="docs/screenshots/live-goal-on-track.png" alt="Goal on track: 5 of 24 past requests would change, $12,500; 3 approved, 20 to Finance, 1 undecided" width="100%">
+<img src="docs/screenshots/live-goal-off-track.png" alt="Goal off track: 2 of 24 past requests would change, $10,790; none approved, 24 to Finance, none undecided" width="100%">
+
+**Published rules and approvals reach Teamwork Graph.** Publishing a rule raised the accepted count from 2 to 3, with none waiting or set aside. All three objects read back the same as sent. Search had not indexed them after about 12 minutes. The approval among them was signed earlier through the test hook described below.
+
+<img src="docs/screenshots/live-twg-accepted.png" alt="Decisions in Teamwork Graph: connected, 3 accepted, 0 waiting, 0 set aside, three objects read back the same as sent and not yet in search" width="100%">
+
+**The gate blocks, and nobody approves their own request.** A $900 request could not be moved to Done without a Finance signature. Rule check offered its requester no way to sign.
+
+<table><tr>
+<td width="55%"><img src="docs/screenshots/live-gate-blocked.png" alt="Jira message: Transition failed. Blocked by Rehearsal. Needs Finance approval: Purchases over $500 need Finance approval."></td>
+<td width="45%"><img src="docs/screenshots/live-self-approval-refused.png" alt="Rule check: Still needed: Finance. You made this request, so someone else has to approve it."></td>
+</tr></table>
+
+<sub>Left: two parts of one screenshot, the request and Jira's message.</sub>
+
+**The weekly digest arrives in Confluence, and the installation link opens.** The link was opened, not used to install. The bracketed marker lines on this digest page are removed in the current build.
+
+<table><tr>
+<td width="50%"><img src="docs/screenshots/live-digest-confluence.png" alt="Confluence page Rehearsal weekly spending digest: 9 requests, 1 waiting for data, RGT-1 missing its amount"></td>
+<td width="50%"><img src="docs/screenshots/live-install-link.png" alt="Atlassian installation page for Rehearsal, for Jira and Confluence, with the Get app button and the permissions"></td>
+</tr></table>
+
+**Earlier the same day**, on the previous development build, in a company-managed project with the gate on its Done transition:
 
 - Blocked: no amount on the request; $7,500 carrying the labels `rehearsal-approved` and `finance-approved`; gift cards, which the rule refuses; $900 without a signature.
 - Allowed: $90, which the rule approves by itself, and a request signed by a member of the Finance team.
 - Blocked after a signature: the amount raised, the receipt copied to another request, the receipt edited, and a forged signature.
 
-Team facts were read live from Teamwork Graph as the person moving the issue. The approvals were signed through a temporary test hook that called the app's own signing code; the button in Rule check was tested in a browser against the same server code, not yet by a person in Jira.
+Those approvals were signed through a temporary test hook that called the app's own signing code. A person has not yet pressed Sign in Jira: the test site has one member, who made the requests.
 
 On 22 December, on an earlier build with 13 demonstration issues, a goal-backed draft changed 7 of 13 answers, $27,350. Undecided requests went from 3 with the full graph to 5 without teams, 8 without goal links and 9 without the graph.
 
@@ -88,7 +124,7 @@ A Jira administrator adds **Rehearsal spending policy gate** as a validator on a
 
 - **Limiting words count wherever they stand.** When the rule names something the app cannot check as a field, such as weapons, the gate looks for it in the title, description, details and comments.
 
-When you publish, you choose whether the gate checks every project or one. One rule is in force at a time, and other projects are not checked. Anyone who can edit the workflow can remove the gate, and a signature proves what this app recorded, not a legal signature.
+**Workspace** can show the requests of one project, and the receipt then covers only those. When you publish, you choose whether the gate checks every project or one; the project you were looking at is suggested. One rule is in force at a time, and other projects are not checked. Anyone who can edit the workflow can remove the gate, and a signature proves what this app recorded, not a legal signature.
 
 ## Teamwork Graph
 
@@ -145,9 +181,15 @@ forge install --site <your-site> --product jira
 - The second reading uses Forge LLM. Forge gives an app without a paid listing $1.00 of use per hour, shared by every site that installed it, and each sentence is sent to at least two models. After that the button says to try later; nothing else depends on it.
 - Reading facts from ticket text is tested on tickets we wrote to be messy, not on a customer's.
 - Rules are read in English. Other currencies than USD, EUR and GBP stay undecided.
-- Event triggers and the weekly digest have no signed-in person, so they never read the graph. The weekly Confluence page leaves out issues with a Jira security level and totals that include one.
+- Event triggers and the weekly digest have no signed-in person, so they never read the graph. The weekly Confluence page leaves out issues with a Jira security level and totals that include one, and says so.
 - Period totals read up to 300 earlier issues; beyond that a cap stays undecided.
-- The graph connector was connected on our own site on 23 December 2026. Accepted objects and their place in search have not been checked there yet. Also not yet seen live: a Rovo chat, a person pressing Sign, a delivered weekly page, a space with linked teams, and a goal-health rule changing an answer. Tests cover them with mocked replies.
+- Not yet seen live:
+  - **A person pressing Sign in Jira.** It needs a second Finance member on the test site.
+  - **Our objects in Rovo Search.** The graph accepted them, but still reported them as not indexed after about 12 minutes.
+  - **The Rovo agent in chat.** Rovo chat is not available on the test site. Tests cover the agent's actions with mocked replies.
+  - **A space with linked teams.**
+  - **This build's newest changes:** the digest page without marker lines, rule names that carry the start of the digest, the project filter, and the reminder for a role without a team. They are tested, and came after the screenshots above.
+- One new test issue could not be linked to a goal, because Atlassian Home for Jira Cloud is turned off on the test site. The goal test used issues that were already linked.
 
 The manifest declares no external hosts, and the language model runs on Atlassian's platform. Every scope is listed in [manifest.yml](manifest.yml).
 
