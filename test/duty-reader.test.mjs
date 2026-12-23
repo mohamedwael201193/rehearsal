@@ -79,3 +79,17 @@ test('a sentence kept in its own words never changes an answer, and is never sai
   }
   assert.ok(kept >= 20);
 });
+
+test('a negated comparison is never read the other way round', () => {
+  for (const [words, want] of [
+    ['does not exceed $40,000', [null, true, 40000, true, 'USD']], ['is not over $40,000', [null, true, 40000, true, 'USD']],
+    ['is not more than $40,000', [null, true, 40000, true, 'USD']], ['is not below $40,000', [40000, true, null, true, 'USD']],
+    ['exceeds $40,000', [40000, false, null, true, 'USD']], ['is over $40,000', [40000, false, null, true, 'USD']],
+  ]) {
+    const { clauses } = compilePolicy(`When the price of laboratory equipment ${words}, quotations must be obtained from two qualified sources.`);
+    for (const c of clauses) if (c.kind !== 'unparsed') assert.deepEqual(range(c), want, words);
+    const [short] = compilePolicy(`If the total cost ${words}, three quotes are required.`).clauses;
+    if (short.kind !== 'unparsed') assert.deepEqual(range(short), want, words);
+  }
+  assert.equal(range(one('If the total cost does not exceed $40,000, three quotes are required.'))[2], 40000);
+});

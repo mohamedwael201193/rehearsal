@@ -76,3 +76,40 @@ The script first counted 6 correct. The hand check lowered that to 5: only the f
 | S069 | Purchase orders are required for purchases of $10,000 and above, regardless of whether the transaction is for a single item or multiple items. |
 | S073 | Travel reimbursement calculations must involve mileage from the starting address of the employee’s regularly assigned duty station or home, whichev... |
 | S078 | Specific dates of lodging must be listed on the reimbursement request, which shall be substantiated by a zero-balance receipt from a commercial lod... |
+
+## Result of the second set
+
+Scored once, on 23 December 2026, by the reader in commit `1f0d217`. Saved in `locked-40-v2-first-run.json`.
+
+| Rules read correctly | Not understood | Wrong readings | Sentences without a rule, left alone |
+|---:|---:|---:|---:|
+| **19 of 30 (63%)** | 10 | **7** (1 rule, 6 sentences without a rule) | 4 of 10 |
+
+**Both targets, 80% correct and no wrong reading, were missed.** Reading rose from 16% to 63% on unseen policies, and the price was wrong readings, which the first set did not have.
+
+- **One rule was turned around (T026):** "does not exceed $250,000" was read as over $250,000. Negated comparisons were then corrected in general, with their own tests. The set was not scored again.
+- **Six sentences that state no spending rule were kept as duties.** They are shown word for word.
+- **None of the seven changes an answer.** The reader kept each one as a requirement, and requirements never decide a request.
+- **Not all correct readings are equally deep.** Of the 19, 7 name a specific kind of duty (approval, tender, order, papers); 12 are "another duty or permission" with the sentence kept whole.
+
+One person chose the policies, wrote the labels and built the reader, so a reader with other labels may count differently.
+
+| Id | Result | Difference | Sentence |
+|---|---|---|---|
+| T002 | not understood | left unread | BID CORRECTIONS: After the bid opening, the bidder may not amend, correct, modify, or change in any fashion a bid which would be contradicto |
+| T004 | not understood | kept in its own words; the kind of duty was not recognised | DISTRIBUTION: One copy of the purchase order shall be given to the vendor, one to the Finance Department, and one maintained in the departme |
+| T008 | wrong | a sentence that states no rule was read as one | Section 5.7 Quantities and Price shall apply to vendor list bid procedures. |
+| T010 | not understood | left unread | No staff member, including the Town Manager, will use reserve funds for discretionary expenditures without the express approval of the Selec |
+| T011 | not understood | left unread | Competitive bidding may be conducted either by "open" bidding (i.e., the sealed bids are opened in full view of all who may wish to witness  |
+| T014 | wrong | a sentence that states no rule was read as one | The Procurement Department may suggest the individual who should be contacted, or it may determine that it is not suitable for demonstration |
+| T015 | not understood | kept in its own words; the kind of duty was not recognised | However, even if the requirement for the waiver of advertisement is granted, the Procurer must still competitively procure the goods, equipm |
+| T020 | not understood | kept in its own words; the kind of duty was not recognised | If there are limited sources of supply, purchases may be approved without two or more bids, but the department must justify the purchase wit |
+| T021 | not understood | kept in its own words; the kind of duty was not recognised | In addition to the information normally required for processing, this requisition must also note the purchase order number issued by Materia |
+| T026 | wrong | min is 250000, expected null; max is null, expected 250000 | In order to purchase goods or services from a Supplier that is not a University Preferred Supplier (listed in the University Buying Guide) t |
+| T028 | wrong | a sentence that states no rule was read as one | Once a Supplier Gateway account has been approved, the Supplier is responsible for maintaining their account information, as needed. |
+| T030 | not understood | left unread | Where a relevant approved supplier list exists, approved suppliers will be used unless written permission is received from the Trust Board o |
+| T032 | not understood | left unread | When seeking approval, TCAT will ensure that it has the relevant information about the supplier, including the supplier’s name, address and  |
+| T033 | wrong | a sentence that states no rule was read as one | SIPs should include cost estimates, both capital and revenue, associated with the achievement of each objective, including success criteria  |
+| T034 | wrong | a sentence that states no rule was read as one | The Trust Board must ensure appropriate action is being taken to maintain financial viability including addressing variances between the bud |
+| T035 | not understood | left unread | To avoid any misunderstanding that might arise, all members, the Trust Board, leadership team and staff with significant financial or spendi |
+| T036 | wrong | a sentence that states no rule was read as one | The signature sign off on the form details the order in which the list should be signed and approved. |

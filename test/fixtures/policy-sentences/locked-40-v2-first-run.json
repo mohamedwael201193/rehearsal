@@ -1,0 +1,242 @@
+{
+  "description": "The only scoring run of locked-40-v2.json, saved as it came out.",
+  "reader": "1f0d217",
+  "lockedIn": "cc4c6c8",
+  "date": "2026-12-23",
+  "rules": {
+    "total": 30,
+    "correct": 19,
+    "notUnderstood": 10,
+    "wrong": 1
+  },
+  "sentencesWithoutARule": {
+    "total": 10,
+    "leftAlone": 4,
+    "wrong": 6
+  },
+  "results": [
+    {
+      "id": "T001",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T002",
+      "result": "not_understood",
+      "differences": []
+    },
+    {
+      "id": "T003",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T004",
+      "result": "not_understood",
+      "differences": [
+        "kept in its own words; the kind of duty was not recognised"
+      ]
+    },
+    {
+      "id": "T005",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T006",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T007",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T008",
+      "result": "wrong",
+      "differences": [
+        "a sentence that states no rule was read as one"
+      ]
+    },
+    {
+      "id": "T009",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T010",
+      "result": "not_understood",
+      "differences": []
+    },
+    {
+      "id": "T011",
+      "result": "not_understood",
+      "differences": []
+    },
+    {
+      "id": "T012",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T013",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T014",
+      "result": "wrong",
+      "differences": [
+        "a sentence that states no rule was read as one"
+      ]
+    },
+    {
+      "id": "T015",
+      "result": "not_understood",
+      "differences": [
+        "kept in its own words; the kind of duty was not recognised"
+      ]
+    },
+    {
+      "id": "T016",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T017",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T018",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T019",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T020",
+      "result": "not_understood",
+      "differences": [
+        "kept in its own words; the kind of duty was not recognised"
+      ]
+    },
+    {
+      "id": "T021",
+      "result": "not_understood",
+      "differences": [
+        "kept in its own words; the kind of duty was not recognised"
+      ]
+    },
+    {
+      "id": "T022",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T023",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T024",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T025",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T026",
+      "result": "wrong",
+      "differences": [
+        "min is 250000, expected null",
+        "max is null, expected 250000"
+      ]
+    },
+    {
+      "id": "T027",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T028",
+      "result": "wrong",
+      "differences": [
+        "a sentence that states no rule was read as one"
+      ]
+    },
+    {
+      "id": "T029",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T030",
+      "result": "not_understood",
+      "differences": []
+    },
+    {
+      "id": "T031",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T032",
+      "result": "not_understood",
+      "differences": []
+    },
+    {
+      "id": "T033",
+      "result": "wrong",
+      "differences": [
+        "a sentence that states no rule was read as one"
+      ]
+    },
+    {
+      "id": "T034",
+      "result": "wrong",
+      "differences": [
+        "a sentence that states no rule was read as one"
+      ]
+    },
+    {
+      "id": "T035",
+      "result": "not_understood",
+      "differences": []
+    },
+    {
+      "id": "T036",
+      "result": "wrong",
+      "differences": [
+        "a sentence that states no rule was read as one"
+      ]
+    },
+    {
+      "id": "T037",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T038",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T039",
+      "result": "correct",
+      "differences": []
+    },
+    {
+      "id": "T040",
+      "result": "correct",
+      "differences": []
+    }
+  ]
+}

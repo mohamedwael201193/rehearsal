@@ -16,8 +16,8 @@ const NUMBER = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s?(?:million|b
 const MONEY_RE = new RegExp(String.raw`(?:(?:[$€£]|(?<![\p{L}])(?:USD|EUR|GBP)(?![\p{L}]))\s?${NUMBER}|(?<![\p{L}\p{N}.,])${NUMBER}\s?(?:€|(?:USD|EUR|GBP|euros?|pounds?(?:\s+sterling)?|dollars?)(?![\p{L}])))(?![\d]|[.,]\d)`, 'giu');
 
 const OPERATORS = [
-  ['max', true, 'up to and including|up to a maximum of|up to|to a maximum of|a maximum of|maximum of|not to exceed|not exceeding|no more than|not more than|no greater than|not greater than|less than or equal to|equal to or less than|at or below|under or equal to|<=|≤'],
-  ['min', true, 'greater than or equal to|equal to or greater than|equal to or more than|more than or equal to|equal to or above|equals? or exceeds?|equal to or exceeding|at least|a minimum of|minimum of|no less than|not less than|at or above|>=|≥'],
+  ['max', true, 'do not exceed|does not exceed|not over|not above|not in excess of|no higher than|not higher than|up to and including|up to a maximum of|up to|to a maximum of|a maximum of|maximum of|not to exceed|not exceeding|no more than|not more than|no greater than|not greater than|less than or equal to|equal to or less than|at or below|under or equal to|<=|≤'],
+  ['min', true, 'not under|not below|not lower than|no lower than|greater than or equal to|equal to or greater than|equal to or more than|more than or equal to|equal to or above|equals? or exceeds?|equal to or exceeding|at least|a minimum of|minimum of|no less than|not less than|at or above|>=|≥'],
   ['max', false, 'less than|lower than|under|below|<'],
   ['min', false, 'greater than|more than|higher than|in excess of|exceeding|exceeds|exceed|over|above|>'],
 ];
