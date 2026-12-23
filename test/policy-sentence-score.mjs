@@ -1,4 +1,4 @@
-// Compares what the compiler read with a hand-labelled reading. Used for the development benchmark.
+// Compares what the compiler read with a hand-labelled reading. Used for both halves of the sentence set.
 import { compilePolicy } from '../src/engine/policy-compiler.js';
 
 const DECIDES = new Set(['rule', 'fallback']);
@@ -44,6 +44,8 @@ export function compareReading(expected, clauses) {
     return read.length ? { result: 'wrong', differences: ['a sentence that states no rule was read as one'] } : { result: 'correct', differences: [] };
   }
   if (!read.length) return { result: 'not_understood', differences: [] };
+  // Part of the sentence was reported as unread: safe, but the rule was not understood.
+  const partly = clauses.some((c) => c.kind === 'unparsed');
   const differences = [];
   const amounts = read.map((c) => c.conditions.amount).filter(Boolean);
   const want = expected.amount;
@@ -66,6 +68,7 @@ export function compareReading(expected, clauses) {
   differences.push(...extraActions(expected, read));
   const exceptions = read.flatMap((c) => c.exceptions);
   if (Boolean(expected.exceptions) !== Boolean(exceptions.length)) differences.push(expected.exceptions ? 'the exception is missing' : 'adds an exception');
+  if (!differences.length && partly) return { result: 'not_understood', differences: ['only part of it was read; the rest was reported'] };
   return { result: differences.length ? 'wrong' : 'correct', differences };
 }
 
