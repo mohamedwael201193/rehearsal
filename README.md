@@ -23,12 +23,13 @@ Each figure has its own data set and its own count. They measure different thing
 
 | What was measured | Data | Result | Reproduce |
 |---|---|---|---|
-| Reading real policy sentences, unseen | 40 sentences from 11 public organisations, locked by hash before the reader was written | **0 misread.** Only **5 of 32** rules read (target 80%, missed); the other 27 were reported as unread and not applied | `node --test test/policy-sentences-locked.test.mjs` |
+| Reading real policy sentences, blind | 40 sentences from 10 public organisations, locked by hash after the reader was frozen, scored once | **19 of 30** rules read (63%; target 80%, missed). **7 wrong readings** (target 0, missed): one limit turned around, since fixed, and 6 sentences without a rule kept as duties. None of them decides a request | `node --test test/policy-sentences-locked-v2.test.mjs` |
+| The same, first reader | 40 earlier sentences from 11 organisations | 5 of 32 rules read (16%), 0 wrong | [all results](test/fixtures/policy-sentences/README.md) |
 | Replay on real spending records | 581 purchase orders of the District of Columbia. Public records, not a customer | Raising a $10,000 limit to $25,000 changes **54 of 581** answers, **$959,243**; 0 undecided. A separate calculation agrees on 581 of 581 | `npm run replay:public` |
 | What team data decides | The same 581 records, publishing agency standing in for team | **0** undecided with the agency known, **79** without it | `npm run replay:public` |
 | What Teamwork Graph decides | 48 invented requests, goal-backed draft | Undecided: **2** with the full graph, **6** without teams, **21** without goal links, **23** without both | `npm run proof` (`goalAblation`) |
 | Same answer alone or in a batch | 1,000 random batches of 72 generated requests, mocked graph with failed and hidden reads | Every answer equals the single check | `npm test` |
-| Automated tests | This repository | **538** tests, including **23,000** generated cases, and **27** verifier checks | `npm test && npm run verify` |
+| Automated tests | This repository | **555** tests, including **23,000** generated cases, and **27** verifier checks | `npm test && npm run verify` |
 
 The purchase orders come from the Office of Contracting and Procurement under CC BY 4.0. The what-if limit is ours, not the District's. Source, licence, omissions and file hash: [data/public](data/public/README.md). Sentence sources, scoring rules and every miss: [policy-sentences](test/fixtures/policy-sentences/README.md).
 
@@ -36,11 +37,12 @@ The purchase orders come from the Office of Contracting and Procurement under CC
 
 ## How it works
 
-1. **Read.** Each sentence becomes a typed rule: scope, amount, condition, approvers. A sentence that is not fully understood is marked and not applied. Where a supported wording is close, the app offers it, and nothing changes until a person accepts it.
-2. **Replay.** The rule runs on past requests with ordinary code: no model call, clock or randomness. A missing fact gives **undecided**, with the fact named.
-3. **Decide.** A person answers the undecided requests. Publishing is blocked while a sentence is unread or a request is undecided.
-4. **Publish.** The rule goes to Confluence with a tamper-evident SHA-256 digest of its inputs. The digest shows that inputs match; it does not show who ran it.
-5. **Check weekly.** Requests that drifted from the rule, caps close to their limit, and requests with missing data.
+1. **Read.** Each sentence becomes a typed rule: scope, amount, condition, approvers. A long policy sentence that states a duty is kept in its own words, with the amount, approver, quotes or papers it names; it is shown for a person to check and decides nothing. Any other sentence that is not fully understood is marked and not applied. Where a supported wording is close, the app offers it, and nothing changes until a person accepts it.
+2. **Collect.** Amount, supplier, category and approver come from Jira fields or labelled lines. Where there are none, fixed patterns read the summary, description and comments. Receipts say which: "Jira field" or "extracted from description". Two competing amounts, or an estimate, leave the fact unknown, and "approved by" in the text is never counted as a decision.
+3. **Replay.** The rule runs on past requests with ordinary code: no model call, clock or randomness. A missing fact gives **undecided**, with the fact named.
+4. **Decide.** A person answers the undecided requests. Publishing is blocked while a sentence is unread or a request is undecided.
+5. **Publish.** The rule goes to Confluence with a tamper-evident SHA-256 digest of its inputs. The digest shows that inputs match; it does not show who ran it.
+6. **Check weekly.** Requests that drifted from the rule, caps close to their limit, and requests with missing data.
 
 Rules it reads:
 
@@ -91,7 +93,8 @@ forge install --site <your-site> --product jira
 ## Limits
 
 - The four built-in packs hold invented requests. No customer has used Rehearsal yet.
-- Long sentences copied from an existing policy are mostly not read yet (see the first row of the proof table). Expect to reword them into short rules like the examples above.
+- About a third of the rules in an unseen policy are still not read, and a general remark can be kept as a duty (first row of the proof table). A rule that should decide requests works best as a short sentence like the examples above.
+- Reading facts from ticket text is tested on tickets we wrote to be messy, not on a customer's, and has not been seen live.
 - Rules are read in English. Other currencies than USD, EUR and GBP stay undecided.
 - Event triggers, the weekly digest and the optional approval gate have no signed-in person, so they never read the graph. The gate blocks clear violations only.
 - Period totals read up to 300 earlier issues; beyond that a cap stays undecided.
