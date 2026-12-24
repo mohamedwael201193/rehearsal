@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="1280" height="340" role="img" aria-labelledby="t d">
   <title id="t">Rehearsal: rehearse the rule before you publish it</title>
-  <desc id="d">Past purchase requests replayed against a draft spending rule, showing which answers change, with Teamwork Graph team, goal and space edges.</desc>
+  <desc id="d">Past purchase requests replayed against a draft spending rule, showing which answers change, with Teamwork Graph team, goal and goal health links.</desc>
   <defs>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
       <path d="M32 0H0V32" fill="none" stroke="#1E293B" stroke-width="1"/>
@@ -30,8 +30,8 @@
     <text x="72" y="112" font-size="14" font-weight="500" fill="#A9B6CA" font-family="'JetBrains Mono', ui-monospace, monospace">Jira + Confluence  ·  Teamwork Graph  ·  Runs on Atlassian</text>
     <text x="72" y="176" font-size="50" font-weight="700" fill="#F8FAFC" letter-spacing="-1.8">Rehearse the rule</text>
     <text x="72" y="232" font-size="50" font-weight="700" letter-spacing="-1.8"><tspan fill="#F8FAFC">before you </tspan><tspan fill="#6EA0FF">publish</tspan><tspan fill="#F8FAFC"> it.</tspan></text>
-    <text x="72" y="276" font-size="18" fill="#CBD5E1">Run a draft spending rule on last quarter's real requests and see</text>
-    <text x="72" y="302" font-size="18" fill="#CBD5E1">which answers would change, before anyone has to live with it.</text>
+    <text x="72" y="276" font-size="18" fill="#CBD5E1">Run a draft spending rule on past purchase requests and see which</text>
+    <text x="72" y="302" font-size="18" fill="#CBD5E1">answers would change, before anyone has to live with it.</text>
   </g>
 
   <!-- right: replay score schematic -->
@@ -82,7 +82,7 @@
     <g font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11">
       <g transform="translate(22 214)"><rect width="128" height="30" rx="8" fill="#111827" stroke="#263145"/><circle cx="16" cy="15" r="4" fill="#6EA0FF"/><text x="28" y="19" fill="#CBD5E1">user teams</text></g>
       <g transform="translate(160 214)"><rect width="128" height="30" rx="8" fill="#111827" stroke="#263145"/><circle cx="16" cy="15" r="4" fill="#34D399"/><text x="28" y="19" fill="#CBD5E1">request goals</text></g>
-      <g transform="translate(298 214)"><rect width="136" height="30" rx="8" fill="#111827" stroke="#263145"/><circle cx="16" cy="15" r="4" fill="#6EA0FF"/><text x="28" y="19" fill="#CBD5E1">team rosters</text></g>
+      <g transform="translate(298 214)"><rect width="136" height="30" rx="8" fill="#111827" stroke="#263145"/><circle cx="16" cy="15" r="4" fill="#6EA0FF"/><text x="28" y="19" fill="#CBD5E1">goal health</text></g>
     </g>
   </g>
 </svg>

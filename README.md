@@ -2,7 +2,7 @@
   <a href="https://rehearsal-policy.vercel.app"><img src="assets/rehearsal-banner.svg" alt="Rehearsal: rehearse the rule before you publish it." width="100%"></a>
 </p>
 
-**See which past purchase requests a new spending rule would change, before you publish it.** Rehearsal is a Forge app for Jira and Confluence, for finance, procurement and operations leads.
+**See which past purchase requests a new spending rule would change, before you publish it.** Rehearsal is a Forge app for Jira and Confluence, for finance, procurement and operations leads. It is eligible for **Runs on Atlassian** and declares no external hosts.
 
 Write the rule in short sentences. The **Rehearse** view answers three things: what the rule says, how many past requests would get a different answer and for how much money, and which requests it cannot decide and what each one is missing. After you publish, an approval gate on the Jira workflow holds requests to the rule, and a weekly check lists those decided differently.
 
@@ -12,7 +12,7 @@ Write the rule in short sentences. The **Rehearse** view answers three things: w
 
 ## Try it
 
-- **Install (production, needs a Jira administrator):** [judge installation link](https://developer.atlassian.com/console/install/61cb3d9c-49e4-4072-8f75-c5c442b275e7?signature=AYABeAhdgAMM8h9Ggiulv%2F2851cAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB2YKVmKwjG%2BFGpQxjcz6mVgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDAzeP9pzST5r7mm%2FRgIBEIA7l1WgmN%2FoOgtV%2BLOYt7aAVippcrcRPO23rYMQddyI3fOLi%2Fv4dQZAaVi0wSVHiytxOzhfcAUDwUMahXYAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH1iZg5t7qtk7ILwF3nZCz2AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMa9RduWvOxY%2BKJEifAgEQgDviaZhYicx2TXfI6%2FY%2FObM9a6QqW4NGK6RzOcU704nXwiIIlWRSwIgcA%2F444iMbDBi4L5%2FXfM3wDfuSbAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbZ8zGERrBG8fAELUwd1s0EAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAy0OsxFSI4IL2qEzjUCARCAOwsqHNO81HLAJU9kCCXoTiIWyLj56PybTj5%2FhP9v77nVg2jHtmpAcUsCHDYlCh%2FygKOVUiwdYtMOu4tiAgAAAAAMAAAQAAAAAAAAAAAAAAAAAG%2FtrwL2i4GLl%2BBcxHoQkML%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIqH%2Bq9uPMqwaqbb7rtHX8pJEu8ygUK16aLdgNZCH1FzYPS3Y7BcUqOa%2FX20qgVMabtw5atf2jZLeD6KUfoPYt6qwI%3D&product=jira&product=confluence)
+- **Install (production, needs a site administrator):** [judge installation link](https://developer.atlassian.com/console/install/61cb3d9c-49e4-4072-8f75-c5c442b275e7?signature=AYABeAhdgAMM8h9Ggiulv%2F2851cAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB2YKVmKwjG%2BFGpQxjcz6mVgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDAzeP9pzST5r7mm%2FRgIBEIA7l1WgmN%2FoOgtV%2BLOYt7aAVippcrcRPO23rYMQddyI3fOLi%2Fv4dQZAaVi0wSVHiytxOzhfcAUDwUMahXYAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH1iZg5t7qtk7ILwF3nZCz2AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMa9RduWvOxY%2BKJEifAgEQgDviaZhYicx2TXfI6%2FY%2FObM9a6QqW4NGK6RzOcU704nXwiIIlWRSwIgcA%2F444iMbDBi4L5%2FXfM3wDfuSbAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbZ8zGERrBG8fAELUwd1s0EAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAy0OsxFSI4IL2qEzjUCARCAOwsqHNO81HLAJU9kCCXoTiIWyLj56PybTj5%2FhP9v77nVg2jHtmpAcUsCHDYlCh%2FygKOVUiwdYtMOu4tiAgAAAAAMAAAQAAAAAAAAAAAAAAAAAG%2FtrwL2i4GLl%2BBcxHoQkML%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIqH%2Bq9uPMqwaqbb7rtHX8pJEu8ygUK16aLdgNZCH1FzYPS3Y7BcUqOa%2FX20qgVMabtw5atf2jZLeD6KUfoPYt6qwI%3D&product=jira&product=confluence)
 - **No install:** [web page](https://rehearsal-policy.vercel.app), and the [app itself on sample data](https://rehearsal-policy.vercel.app/app). It is the same app and the same engine as in Jira, but not connected to Jira.
 - **Builds:** production 4.5.0 and development 6.7.0, both from commit `4e50ea4`, as is the web page.
 - **Video:** not recorded yet.
@@ -29,7 +29,7 @@ The times are a plan, not a measurement. The first three need no install.
 | 2:00 | Jira → Apps → Rehearsal | **Jira & Setup** → **Requests**: create the sample issues in a test project, then open **Rehearse** | The same view on live Jira issues |
 | 3:00 | **Rehearse** → the blue button | Answer what is undecided, press **Publish with proof**, choose a space and the project the gate checks. With sample issues only, tick the box that puts the rule in force anyway. Publish | A Confluence page with the rule and its receipt |
 | 4:00 | **Teamwork Graph** → **Sent to Atlassian** | Press **Read again** | With the connector on: accepted, waiting and set-aside counts, and the object read back from the graph. Otherwise the object waits, and the card says where to turn the connector on |
-| 5:00 | A Jira issue in that project | Add the gate to a transition as **Jira & Setup** → **Gate** shows. Try to move a request, open **Rule check**, sign, move it again | Blocked with the reason, then allowed once everyone the rule names has signed |
+| 5:00 | A Jira issue in that project | In **Jira & Setup** → **Gate**, choose a team under **Who approves**, then add the gate to a transition as shown there. Try to move a request that needs approval | Jira blocks it and gives the reason. To see it allowed, a member of that team who did not create the request signs in **Rule check**. This needs a second person: nobody can approve their own request |
 
 ## The app
 
@@ -52,10 +52,15 @@ Six views in a sidebar, the same on the web page and inside Jira. All pictures i
 
 <img src="docs/screenshots/web-receipt.png" alt="A thermal printer with a printed receipt: 21 of 48 answers changed, $40,621 affected, and the SHA-256 digest beside it" width="100%">
 
+**Why an answer changed.** The sentence that decided it, and the facts behind it.
+
+<p align="center"><img src="docs/screenshots/web-explain.png" alt="Explanation of request FIN-101: Finance before, approved with this draft, the sentence that decided it and the facts on the request" width="560"></p>
+
+**Rule Check.** One request, sentence by sentence.
+
+<img src="docs/screenshots/web-rule-check.png" alt="Rule Check: one request, approved, with every sentence marked matches or does not match" width="100%">
+
 <table><tr>
-<td width="50%"><img src="docs/screenshots/web-explain.png" alt="Explanation of request FIN-101: Finance before, approved with this draft, the sentence that decided it and the facts on the request"></td>
-<td width="50%"><img src="docs/screenshots/web-rule-check.png" alt="Rule Check: one request, approved, with every sentence marked matches or does not match"></td>
-</tr><tr>
 <td width="50%"><img src="docs/screenshots/web-landing.png" alt="The web page: Rehearse the spending rule before anyone lives with it"></td>
 <td width="50%"><img src="docs/screenshots/web-home.png" alt="Home: the five-step tour and four figures"></td>
 </tr></table>
@@ -72,7 +77,7 @@ Each figure has its own data set and its own count. They measure different thing
 | Getting past the approval gate | 60 scripted attacks: false labels, amounts, descriptions and comments changed after approval, missing facts, forged and copied receipts, the wrong approver, a withdrawal undone by a signature at the same moment, settings changed without the right to, a restricted rule read by the whole site. Jira, storage and the graph are stand-ins | **60 of 60** blocked, and 10 of 10 honest requests pass. Every attack has a removal test: with its check taken out, it gets through, 60 of 60 | `npm run attacks` |
 | Replay on real spending records | 581 purchase orders of the District of Columbia. Public records, not a customer | Raising a $10,000 limit to $25,000 changes **54 of 581** answers, **$959,243**; 0 undecided. A separate calculation agrees on 581 of 581 | `npm run replay:public` |
 | What team data decides | The same 581 records, publishing agency standing in for team | **0** undecided with the agency known, **79** without it | `npm run replay:public` |
-| What Teamwork Graph decides | 48 invented requests, goal-backed draft | Undecided: **2** with the full graph, **6** without teams, **21** without goal links, **23** without both | `npm run proof` (`goalAblation`) |
+| What Teamwork Graph decides | 48 invented requests, goal-backed draft | Undecided: **2** with the full graph, **6** without teams, **21** without goal links, **23** without both | `npm run proof` (`goalAblation`; rewrites `web/src/proof.json`) |
 | Same answer alone or in a batch | 1,000 random batches of 72 generated requests, mocked graph with failed and hidden reads | Every answer equals the single check | `npm test` |
 | Automated tests | This repository | **622** tests, including **23,000** generated cases, and **27** verifier checks | `npm test && npm run verify` |
 
@@ -80,41 +85,46 @@ The purchase orders come from the Office of Contracting and Procurement under CC
 
 ### Seen live
 
-On our own test site, 23 December 2026, with the development build at that time. Each picture is cut from a screenshot of that run, so it shows **the earlier interface**. What came later and has not been seen live is listed under [Limits](#limits).
+On our own test site, 24 December 2026, with the development build and the current interface. Each picture is cut from a recording of that run, except the picture of Jira's message, which is from 23 December. What has not been seen live is listed under [Limits](#limits).
 
-**A goal's health changes the answers.** The draft says: "Purchases up to $1,000 linked to an on-track goal are auto-approved. Everything else goes to Finance." It was rehearsed on 24 Jira issues and not published. Between the two runs only the status of one goal in Atlassian changed.
+**A goal's health changes the answers.** The draft says: "Purchases up to $1,000 linked to an on-track goal are auto-approved. Everything else goes to Finance." It was rehearsed on 25 Jira issues and not published. Between the two runs only the status of one goal in Atlassian changed.
 
-| Status of the goal | Would change | Approved | Finance | Undecided | Undecided without goal links |
-|---|---|---:|---:|---:|---:|
-| On track | 5 of 24, $12,500 | 3 | 20 | 1 | 15 |
-| Off track | 2 of 24, $10,790 | 0 | 24 | 0 | 15 |
+| Status of the goal | Would change | Approved | Finance | Undecided |
+|---|---|---:|---:|---:|
+| On track | 5 of 25, $12,500 | 3 | 21 | 1 |
+| Off track | 2 of 25, $10,790 | 0 | 25 | 0 |
 
-The one undecided request has no amount. With the goal off track, the first sentence cannot apply to it, so the amount no longer matters. Team membership decides nothing under this draft.
+The one undecided request has no amount. With the goal off track, the first sentence cannot apply to it, so the amount no longer matters. The draft names no team, so team membership decides nothing.
 
-<img src="docs/screenshots/live-goal-on-track.png" alt="Goal on track: 5 of 24 past requests would change, $12,500; 3 approved, 20 to Finance, 1 undecided" width="100%">
-<img src="docs/screenshots/live-goal-off-track.png" alt="Goal off track: 2 of 24 past requests would change, $10,790; none approved, 24 to Finance, none undecided" width="100%">
+**On track**
 
-**Published rules and approvals reach Teamwork Graph.** Publishing a rule raised the accepted count from 2 to 3, with none waiting or set aside. All three objects read back the same as sent. Search had not indexed them: looked at again at 13:55 Cairo time, more than two hours after they were accepted, all three still said **Not yet**. The approval among them was signed earlier through the test hook described below.
+<p align="center"><img src="docs/screenshots/live-goal-on-track.png" alt="Live Jira, goal on track: 5 of 25 past requests would change, $12,500; 3 approved, 21 to Finance, 1 undecided" width="646"></p>
 
-<img src="docs/screenshots/live-twg-accepted.png" alt="Decisions in Teamwork Graph: connected, 3 accepted, 0 waiting, 0 set aside, three objects read back the same as sent and not yet in search" width="100%">
+**Off track**
 
-**The gate blocks, and nobody approves their own request.** A $900 request could not be moved to Done without a Finance signature. Rule check offered its requester no way to sign.
+<p align="center"><img src="docs/screenshots/live-goal-off-track.png" alt="Live Jira, goal off track: 2 of 25 past requests would change, $10,790; none approved, 25 to Finance, none undecided" width="646"></p>
 
-<table><tr>
-<td width="55%"><img src="docs/screenshots/live-gate-blocked.png" alt="Jira message: Transition failed. Blocked by Rehearsal. Needs Finance approval: Purchases over $500 need Finance approval."></td>
-<td width="45%"><img src="docs/screenshots/live-self-approval-refused.png" alt="Rule check: Still needed: Finance. You made this request, so someone else has to approve it."></td>
-</tr></table>
+**Published rules and approvals reach Teamwork Graph.** The graph has accepted four objects, three rules and one approval, with none waiting or set aside. All four read back the same as sent. Search had not indexed them: all four still said **Not yet**. The approval was signed earlier through the test hook described below.
 
-<sub>Left: two parts of one screenshot, the request and Jira's message.</sub>
+<p align="center"><img src="docs/screenshots/live-twg-accepted.png" alt="Sent to Atlassian: connected, 4 accepted, 0 waiting, 0 set aside, four objects read back the same as sent and not yet in search" width="640"></p>
 
-**The weekly digest arrives in Confluence, and the installation link opens.** The link was opened, not used to install. The bracketed marker lines on this digest page are removed in the current build.
+**The gate blocks, and nobody approves their own request.** A $900 request could not be moved to Done without a Finance signature.
 
-<table><tr>
-<td width="50%"><img src="docs/screenshots/live-digest-confluence.png" alt="Confluence page Rehearsal weekly spending digest: 9 requests, 1 waiting for data, RGT-1 missing its amount"></td>
-<td width="50%"><img src="docs/screenshots/live-install-link.png" alt="Atlassian installation page for Rehearsal, for Jira and Confluence, with the Get app button and the permissions"></td>
-</tr></table>
+<p align="center"><img src="docs/screenshots/live-gate-blocked.png" alt="Jira message: Transition failed. Blocked by Rehearsal. Needs Finance approval: Purchases over $500 need Finance approval." width="640"></p>
 
-**Earlier the same day**, on the previous development build, in a company-managed project with the gate on its Done transition:
+<p align="center"><sub>23 December. Two parts of one screenshot: the request and Jira's message.</sub></p>
+
+The **Rule Check** view says the same: a requester cannot sign. Here that request is tried against another draft, and the person who asked is chosen as the signer. Nothing is saved in this view.
+
+<p align="center"><img src="docs/screenshots/live-self-approval-refused.png" alt="Rule Check on RGT-10, $900, with its requester chosen as signer: Blocked, people cannot sign their own request. Checked when someone signs in Jira." width="640"></p>
+
+**The weekly digest arrives in Confluence.** This page was written on 23 December.
+
+<p align="center"><img src="docs/screenshots/live-digest-confluence.png" alt="Confluence page Rehearsal weekly spending digest: 11 requests, 1 waiting for data, RGT-1 missing its amount" width="640"></p>
+
+The installation link opens Atlassian's page for the app. It was opened, not used to install.
+
+**On 23 December**, on earlier development builds, in a company-managed project with the gate on its Done transition:
 
 - Blocked: no amount on the request; $7,500 carrying the labels `rehearsal-approved` and `finance-approved`; gift cards, which the rule refuses; $900 without a signature.
 - Allowed: $90, which the rule approves by itself, and a request signed by a member of the Finance team.
@@ -145,13 +155,12 @@ Rules it reads:
 
 ## The approval gate
 
-A Jira administrator adds **Rehearsal spending policy gate** as a validator on a workflow transition. A request then moves only if the published rule approves it by itself, or everyone the rule names has signed.
+A Jira administrator adds **Rehearsal spending policy gate** as a validator on a workflow transition in a company-managed project. A request then moves only if the published rule approves it by itself, or everyone the rule names has signed.
 
 - **It fails closed.** No published rule, a missing fact, an unread sentence or a check that could not finish all block, and the message names the reason.
-- **Labels and comments prove nothing.** An approver signs in **Rule check** on the issue. The receipt is signed with HMAC-SHA256, with a key kept in Forge's secret storage. It covers the issue, rule, amount, currency, other request facts, the whole description, every comment open to all, approver, team and expiry (30 days). If any of them changes, the receipt stops counting. A new comment counts as a change too, so the approver signs again.
+- **Labels and comments prove nothing.** An approver signs in **Rule check** on the issue. The receipt is signed with HMAC-SHA256, with a key kept in Forge's secret storage. It covers the issue, rule, amount, currency, other request facts, the whole description, every comment open to all, where their links point, approver, team and expiry (30 days). If any of them changes, the receipt stops counting. A new comment counts as a change too, so the approver signs again.
 - **Roles come from Atlassian teams.** An administrator picks the team that approves for each role in the rule. The approver's membership is read from Teamwork Graph when they sign and again at the gate. Someone who has left the team no longer counts. If the graph cannot be read at the gate, a signature counts only for its first day. Requesters cannot approve their own requests.
 - **Team and goal facts are read at the gate** as the person moving the issue. If that read fails, facts signed within the last day by someone's Rule check are used. If there are none, the transition is blocked.
-
 - **A withdrawal stays withdrawn.** Approvals are stored as numbered revisions that are each written once, so a signature given at the same moment cannot bring a withdrawn one back.
 - **Limiting words count wherever they stand.** When the rule names something the app cannot check as a field, such as weapons, the gate looks for it in the title, description, details and comments.
 
@@ -201,8 +210,9 @@ An organisation administrator has to connect it once, in Atlassian Administratio
 
 - **Rovo agent**, Rehearsal Policy Advisor, four read-only actions: rehearse a draft, check an issue and its approvals, measure what the graph decides, list this week's drift. Try: "Rehearse: Requests over $5,000 need VP approval. Everything else goes to Finance."
 - **MCP server:** `npm run mcp`, five read-only tools over stdio. Four use supplied or sample requests; `rehearsal_rehearse_live_jira` reads Jira with your own API token.
+- **Remote MCP:** the manifest also offers the agent's four actions as tools through Atlassian's MCP server (`rovo:mcp`).
 
-Both use the engine the app uses, and neither can publish a rule or change an issue.
+All three use the engine the app uses, and none can publish a rule or change an issue.
 
 ## Run it
 
@@ -214,15 +224,17 @@ npm ci && npm ci --prefix web
 npm test && npm run verify && npm run attacks
 npm run build:web      # web demo
 npm run build:forge    # interface for Jira and Confluence
+forge register         # your own app ID
 forge deploy -e development
-forge install --site <your-site> --product jira
+forge install -e development --site <your-site> --product jira
+forge install -e development --site <your-site> --product confluence
 ```
 
 `src/engine` rules and replay · `src/forge` Jira, Confluence, Rovo and graph · `mcp` MCP server · `web` interface · `data/public` public records
 
 ## Limits
 
-- The four built-in packs hold invented requests. No customer has used Rehearsal yet.
+- The four built-in packs hold 192 invented requests. No customer has used Rehearsal yet.
 - Even with the second reading, about one sentence in six of an unseen policy was misread or left unread (7 of 40, first row of the proof table), and the expected answers were labelled by automated passes, not checked by a person. That is why a reading has to be accepted, and why a long sentence never decides a request. A rule that should decide requests works best as a short sentence like the examples above.
 - The second reading uses Forge LLM. Forge gives an app without a paid listing $1.00 of use per hour, shared by every site that installed it, and each sentence is sent to at least two models. After that the button says to try later; nothing else depends on it.
 - Reading facts from ticket text is tested on tickets we wrote to be messy, not on a customer's.
@@ -231,11 +243,11 @@ forge install --site <your-site> --product jira
 - Period totals read up to 300 earlier issues; beyond that a cap stays undecided.
 - Not yet seen live:
   - **A person pressing Sign in Jira.** It needs a second Finance member on the test site.
-  - **Our objects in Rovo Search.** The graph accepted them, but still reported all three as not indexed more than two hours later (23 December 2026, 13:55 in Cairo).
+  - **Our objects in Rovo Search.** The graph accepted them, but on 24 December 2026 it still reported all four as not indexed, including the three it had accepted by 23 December.
   - **The Rovo agent in chat.** Rovo chat is not available on the test site. Tests cover the agent's actions with mocked replies.
   - **A space with linked teams.**
-  - **The new interface inside Jira.** It is the same app as on the web page and was checked in a local copy of the Jira frame with sample data, not on a Jira site.
-  - **This build's newest changes:** approvals that cover the description and comments, numbered approval revisions, the check of page restrictions, the confirmation for invented requests, and rule and digest pages without marker lines. They are tested against stand-ins, and came after the screenshots above.
+  - **This build's newest changes:** approvals that cover the description and comments, numbered approval revisions, the check of page restrictions, the confirmation for invented requests, and rule pages without marker lines. They are tested against stand-ins, and the pictures above do not show them.
+- Our test site runs the development build. Production comes from the same commit but is not installed there.
 - One new test issue could not be linked to a goal, because Atlassian Home for Jira Cloud is turned off on the test site. The goal test used issues that were already linked.
 
 The manifest declares no external hosts, and the language model runs on Atlassian's platform. Every scope is listed in [manifest.yml](manifest.yml).
