@@ -41,7 +41,9 @@ export default function PublishDrawer({ r, open, onClose, onPublished }) {
   const publish = async () => {
     setBusy(true);
     setNote('');
-    const response = await r.publish({ spaceId: forge ? spaceId : 'demo', title: r.title, projectKey: projectKey || undefined, graphAudience: shared ? 'SITE' : undefined, allowSampleRehearsal: invented && sampleOk });
+    const shortDigest = String(r.receipt?.contentHash ?? '').slice(0, 8);
+    const pageTitle = r.policyId === 'custom' && shortDigest ? `${r.title} · ${projectKey || 'All'} · ${shortDigest}` : r.title;
+    const response = await r.publish({ spaceId: forge ? spaceId : 'demo', title: pageTitle, projectKey: projectKey || undefined, graphAudience: shared ? 'SITE' : undefined, allowSampleRehearsal: invented && sampleOk });
     setBusy(false);
     if (!response.ok) { setNote(response.error.message); return; }
     const said = publishNote(response.data, shared);

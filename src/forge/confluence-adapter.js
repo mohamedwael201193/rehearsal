@@ -148,7 +148,15 @@ export function createConfluenceAdapter({ requestConfluence }) {
     if (res.status === 409) {
       throw new ConfluenceError('CONFLICT', 'The page changed or a page with this title already exists. Nothing was overwritten.', 409);
     }
-    if (!res.ok) throw new ConfluenceError('CONFLUENCE_FAILED', `Confluence ${what} failed with HTTP ${res.status}.${httpHint(res.status)}`, res.status);
+    if (!res.ok) {
+      let detail = '';
+      try {
+        const errBody = await res.json();
+        const raw = errBody?.errors?.[0]?.title || errBody?.errors?.[0]?.detail || errBody?.message || '';
+        if (typeof raw === 'string' && raw.trim()) detail = ` ${raw.trim().slice(0, 140)}`;
+      } catch {}
+      throw new ConfluenceError('CONFLUENCE_FAILED', `Confluence ${what} failed with HTTP ${res.status}.${detail}${httpHint(res.status)}`, res.status);
+    }
     return res.json();
   }
 

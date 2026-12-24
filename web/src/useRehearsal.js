@@ -333,7 +333,8 @@ export function useRehearsal(bridge) {
     setError(null);
     const response = await bridge.saveTeamOverride({ accountId, teams: list });
     if (!response.ok) {
-      fail(response.error);
+      setError(response.error ?? { code: 'INTERNAL', message: 'Something went wrong. Try again.' });
+      setStatus('ready');
       return response;
     }
     setOverrides((current) => ({ ...current, [accountId]: list }));
@@ -358,13 +359,13 @@ export function useRehearsal(bridge) {
   const publish = async ({ spaceId, pageId, parentId, title, projectKey, graphAudience, allowSampleRehearsal } = {}) => {
     if (overlayActive) {
       const problem = { code: 'PUBLISH_REFUSED', message: 'Turn off the sample goal links before publishing. They are not from your site.' };
-      fail(problem);
+      setError(problem);
       return { ok: false, error: problem };
     }
     // The server replays with goal health, so a result without it is a what-if and is never published.
     if (disabledEdges.health) {
       const problem = { code: 'PUBLISH_REFUSED', message: 'Turn goal health back on before publishing. Switching it off is a what-if on this screen only.' };
-      fail(problem);
+      setError(problem);
       return { ok: false, error: problem };
     }
     setStatus('working');
@@ -375,7 +376,8 @@ export function useRehearsal(bridge) {
       knownTeams, ownerDecisions, onlyProject: projectFilter || null, graphAudience, allowSampleRehearsal, target: { spaceId, pageId, parentId, title, projectKey },
     }));
     if (!response.ok) {
-      fail(response.error);
+      setError(response.error ?? { code: 'INTERNAL', message: 'Something went wrong. Try again.' });
+      setStatus('ready');
       return response;
     }
     setStatus('ready');
